@@ -109,6 +109,8 @@ with sync_playwright() as p:
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     for pg in (host, g1, g2):
         expect(pg.get_by_text("الجولة 1 من 3")).to_be_visible(timeout=10_000)
+        expect(pg.locator("header").get_by_text("أرسلوا إجاباتهم")).to_be_visible()
+        expect(pg.locator("header")).not_to_contain_text("الأقرب صح")
     ok("question shown on all phones")
     target = int(float(sql(f"select answer_snapshot->>'numeric_target' from rounds r join rooms m on m.id=r.room_id where m.code='{code}' and round_number=1")))
     g1.locator("#answer").fill(str(target - 1).translate(DIGITS))
