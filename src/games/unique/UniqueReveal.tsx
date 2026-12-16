@@ -144,7 +144,7 @@ function VerdictSwitch({
       disabled={busy}
       onClick={() => onReview(g, on ? 'wrong' : 'correct')}
       className={cn(
-        'relative h-9 w-16 shrink-0 rounded-full transition-colors disabled:opacity-60',
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 before:absolute before:-inset-2.5 before:content-[""]',
         on ? 'bg-[#23854d]' : off ? 'bg-[#c93a3a]' : 'bg-line ring-2 ring-reward',
       )}
     >
@@ -152,8 +152,8 @@ function VerdictSwitch({
         layout
         transition={{ type: 'spring', stiffness: 600, damping: 35 }}
         className={cn(
-          'absolute top-1 size-7 rounded-full bg-white shadow',
-          on || !off ? 'start-1' : 'end-1',
+          'absolute top-0.5 size-5 rounded-full bg-white shadow',
+          on || !off ? 'start-0.5' : 'end-0.5',
         )}
       />
     </button>
