@@ -276,6 +276,6 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Re-verified: database suites (5 consecutive runs, made two random-dependent admin tests deterministic), unit tests, and all three browser suites.
 
 ### One-use point picks for الأقرب صح
-- Migration 006 requires a point value on submission. Each player has 1 through the configured round count. Accepted picks are spent even on a loss. Each tied winner earns their chosen amount. Replay resets the pool.
+- Migration 006 records one spent value per eligible player per round. An omitted pick or missed submission uses the lowest unused value. A missed submission earns zero even if a draft was saved. Each player has 1 through the configured round count. Accepted picks are spent even on a loss. Each tied winner earns their chosen amount. Replay resets the pool.
 - The lobby explains the rule. The question screen disables used values, persists the choice with the answer and shows it after confirmation. Reveal shows picks and points separately.
-- Local verification: production build, 25 unit tests, engine and admin SQL, 20-player concurrency, three mobile browser contexts with refresh and retry. A ten-round SQL game confirmed four high picks beat six low picks 34–21.
+- Local verification: production build, 25 unit tests, engine and admin SQL, 20-player concurrency, three mobile browser contexts with refresh and retry. A ten-round SQL game confirmed four high picks beat six low picks 34–21. An offline player used all ten values for zero points.

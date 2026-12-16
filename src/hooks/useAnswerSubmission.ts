@@ -17,13 +17,14 @@ export type SubmitStatus = 'editing' | 'pending' | 'confirmed' | 'rejected'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function useAnswerSubmission(round: RoundView, playerId: string, graceMs: number, onSettled: () => void) {
+export function useAnswerSubmission(round: RoundView, lowest: number | undefined, playerId: string, graceMs: number, onSettled: () => void) {
   const roundId = round.id
   const deadline = Date.parse(round.deadline_at)
   const confirmedAnswer = round.my_submission?.answer ?? null
 
   const confirmedPick = round.my_submission?.point_pick ?? null
-  const [pick, setPickState] = useState<number | null>(confirmedPick)
+  const [selected, setPickState] = useState<number | null>(confirmedPick)
+  const pick = selected ?? lowest ?? null
   const [answer, setAnswerState] = useState('')
   const [status, setStatus] = useState<SubmitStatus>(confirmedAnswer !== null ? 'confirmed' : 'editing')
   const [message, setMessage] = useState<string | null>(null)

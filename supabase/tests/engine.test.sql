@@ -107,7 +107,7 @@ select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_ran
 select tests.login(:g1);
 select tests.expect_error(format('select public.submit_answer(%L, ''abc'', gen_random_uuid(), 1)', :'round1'), 'invalid_number');
 select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid(), 4)', :'round1'), 'invalid_point_pick');
-select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid(), null)', :'round1'), 'invalid_point_pick');
+select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid(), 0)', :'round1'), 'invalid_point_pick');
 -- g1 answers target - 10 written in Arabic-Indic digits.
 select translate((:target1 - 10)::text, '0123456789', '٠١٢٣٤٥٦٧٨٩') as g1_answer \gset
 select public.submit_answer(:'round1', :'g1_answer', 'aaaaaaaa-0000-0000-0000-000000000001', 3) ->> 'receipt_id' as g1_receipt \gset
@@ -156,11 +156,13 @@ select tests.login(:host);
 select public.next_round(:'room_id');
 select (public.get_room_snapshot(:'code') -> 'round' ->> 'id') as round2 \gset
 select tests.ok((public.get_room_snapshot(:'code') -> 'round' ->> 'eligible_count')::int = 4, 'late joiner plays from the next round');
-select public.submit_answer(:'round2', '10', gen_random_uuid(), 1);
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[1]'::jsonb, 'missed first round spends 1');
+select tests.expect_error(format('select public.submit_answer(%L, ''10'', gen_random_uuid(), 1)', :'round2'), 'point_pick_used');
+select tests.ok(public.submit_answer(:'round2', '10', gen_random_uuid()) ->> 'point_pick' = '2', 'omitting pick uses next lowest');
 select tests.login(:g1);
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[3]'::jsonb, 'own picks survive reconnect');
 select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid(), 3)', :'round2'), 'point_pick_used');
-select public.submit_answer(:'round2', '20', gen_random_uuid(), 1);
+select tests.ok(public.submit_answer(:'round2', '20', gen_random_uuid(), null) ->> 'point_pick' = '1', 'null pick fills lowest gap');
 select tests.login(:g2);  select public.submit_answer(:'round2', '30', gen_random_uuid(), 1);
 select tests.login(:late);
 select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'ANSWERING', 'round stays open until all answer');
@@ -175,6 +177,9 @@ update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds'
  where room_id = :'room_id' and round_number = 3;
 set role authenticated;
 select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'REVEAL', 'round 3 revealed');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[1, 2, 3]'::jsonb, 'two misses and one answer exhaust pool');
+select tests.ok((select bool_and(e->>'answer' is null and e->>'points' = '0' and e->>'point_pick' is not null)
+  from jsonb_array_elements(public.get_room_snapshot(:'code') #> '{round,reveal,results}') e), 'misses reveal spent values without answers or points');
 select public.next_round(:'room_id');
 select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
 select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'FINISHED', 'game finishes after last round');
@@ -206,6 +211,8 @@ do $$
 declare
   h uuid := gen_random_uuid();
   g uuid := gen_random_uuid();
+  offline uuid := gen_random_uuid();
+  absent_id uuid;
   room jsonb;
   rid uuid;
   rd public.rounds;
@@ -217,6 +224,8 @@ begin
   rid := (room ->> 'room_id')::uuid;
   perform tests.login(g);
   perform public.join_room(room ->> 'code', 'عمر', '🐼');
+  perform tests.login(offline);
+  absent_id := (public.join_room(room ->> 'code', 'سارة', '🐸') ->> 'player_id')::uuid;
   perform tests.login(h);
   perform public.update_room_settings(rid, 'closest', 10, 60);
   perform public.start_game(rid);
@@ -230,13 +239,20 @@ begin
     perform tests.login(g);
     perform public.submit_answer(rd.id, (target + case when i <= 6 then 0 else 1 end)::text, gen_random_uuid(), i);
     perform tests.login(h);
+    -- The third player never reconnects. The host reconciles each deadline.
+    update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = rd.id;
+    perform public.get_room_snapshot(room ->> 'code');
     perform public.next_round(rid);
   end loop;
   final := public.get_room_snapshot(room ->> 'code');
   perform tests.ok((select (p ->> 'score')::int from jsonb_array_elements(final -> 'players') p
                     where p ->> 'role' = 'host') = 34, 'four high picks earn 34');
   perform tests.ok((select (p ->> 'score')::int from jsonb_array_elements(final -> 'players') p
-                    where p ->> 'role' = 'player') = 21, 'six low picks earn 21');
+                    where p ->> 'role' = 'player' and p ->> 'id' <> absent_id::text) = 21, 'six low picks earn 21');
+  perform tests.ok((select array_agg(sc.point_pick order by r.round_number) = array[1,2,3,4,5,6,7,8,9,10]
+                           and sum(sc.points) = 0
+                    from public.round_scores sc join public.rounds r on r.id = sc.round_id
+                    where sc.player_id = absent_id), 'offline player spends 1 through 10 in order, earns zero');
 end;
 $$;
 \echo 'ALL ENGINE TESTS PASSED'

@@ -67,7 +67,7 @@ export function ClosestReveal({
               <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.display_name}</p>
-                {r.point_pick !== null && <p className="text-xs text-ink-soft">اختار {r.point_pick}</p>}
+                {r.point_pick !== null && <p className="text-xs text-ink-soft">{r.answer === null ? 'تلقائيًا' : 'القيمة'} {r.point_pick}</p>}
               </div>
               {r.answer === null ? (
                 <span className="text-sm text-ink-soft">لم يُجب</span>

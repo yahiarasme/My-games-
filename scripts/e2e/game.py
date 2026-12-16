@@ -92,7 +92,7 @@ with sync_playwright() as p:
     ok("question shown on all phones")
     target = int(float(sql(f"select answer_snapshot->>'numeric_target' from rounds r join rooms m on m.id=r.room_id where m.code='{code}' and round_number=1")))
     g1.locator("#answer").fill(str(target - 1).translate(DIGITS))
-    expect(g1.get_by_role("button", name="أرسل الإجابة")).to_be_disabled()
+    expect(g1.get_by_role("button", name="أرسل الإجابة")).to_be_enabled()
     g1.get_by_role("button", name="قيمة 3", exact=True).click()
     g1.screenshot(path=f"{OUT}/04-question.png")
     g1.get_by_role("button", name="أرسل الإجابة").click()
@@ -103,7 +103,7 @@ with sync_playwright() as p:
     g2.get_by_role("button", name="قيمة 3", exact=True).click()
     g2.get_by_role("button", name="أرسل الإجابة").click()
     host.locator("#answer").fill(str(target + 100))
-    host.get_by_role("button", name="قيمة 1", exact=True).click()
+    expect(host.get_by_role("button", name="قيمة 1", exact=True)).to_have_attribute("aria-pressed", "true")
     host.get_by_role("button", name="أرسل الإجابة").click()
     for pg in (host, g1, g2):
         expect(pg.get_by_text("نتيجة الجولة 1 من 3")).to_be_visible(timeout=10_000)
@@ -138,11 +138,13 @@ with sync_playwright() as p:
     expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible(timeout=15_000)
     ok("offline submit retried with same key and confirmed after reconnect")
 
+    host.get_by_role("button", name="قيمة 3", exact=True).click()
     # Host never answers; deadline passes; a guest's poll reveals the round
     sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=2")
     for pg in (host, g1, g2):
         expect(pg.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
     expect(host.get_by_text("لم تصل إجابتك في هذه الجولة.")).to_be_visible()
+    expect(host.get_by_text("تلقائيًا 2")).to_be_visible()
     ok("deadline reconciliation reveals without host input")
     subs = sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}'")
     assert subs == "5", subs
@@ -150,6 +152,7 @@ with sync_playwright() as p:
 
     # Round 3 and final
     host.get_by_role("button", name="الجولة التالية").click()
+    expect(host.get_by_role("button", name="قيمة 3", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(g1.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=10_000)
     sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
     expect(host.get_by_role("button", name="النتائج النهائية")).to_be_visible(timeout=15_000)

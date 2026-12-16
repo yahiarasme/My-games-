@@ -280,7 +280,7 @@ export function Lobby({
         <p className="text-sm leading-relaxed text-ink-soft">{game.tagline}</p>
         <p className="rounded-2xl bg-bg p-3 text-sm leading-relaxed">
           لكل لاعب قيم من 1 إلى {room.settings.rounds}. اختر قيمة مع كل إجابة.
-          إذا كنت الأقرب تكسب نقاطها، وتُستخدم مرة واحدة حتى لو خسرت. يفوز صاحب أعلى مجموع.
+          إذا كنت الأقرب تكسب نقاطها، وتُستخدم مرة واحدة حتى لو خسرت. إذا لم تختر أو لم تُجب، تُستخدم أقل قيمة متبقية. يفوز صاحب أعلى مجموع.
         </p>
       </Card>
     </Screen>

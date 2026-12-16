@@ -21,7 +21,7 @@ Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
 
 - Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
 - Host picks the game, rounds (3/5/10), answer time (20–60 s) and difficulty.
-- Each player picks a value from 1 to the configured round count with every answer. Each value can be used once. Closest players earn their own picks, and the highest total wins.
+- Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. Closest players earn their own picks, and the highest total wins.
 - Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
 - Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
 - Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.

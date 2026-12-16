@@ -67,8 +67,11 @@ function AnswerFooter({
   locked: boolean
   refresh: () => Promise<void>
 }) {
+  const lowest = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
+    .find(value => !round.my_used_picks.includes(value))
   const { answer, setAnswer, pick, setPick, submit, status, message } = useAnswerSubmission(
     round,
+    lowest,
     snap.me.player_id,
     snap.room.settings.submit_grace_ms,
     () => void refresh(),
@@ -98,7 +101,7 @@ function AnswerFooter({
       {status === 'editing' ? (
         <fieldset disabled={locked}>
           <legend className="mb-2 text-sm font-medium">
-            اختر نقاطك <span className="text-xs text-ink-soft">· كل قيمة مرة واحدة</span>
+            اختر نقاطك <span className="text-xs text-ink-soft">· بدون إجابة تُستخدم {lowest}</span>
           </legend>
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(snap.room.settings.rounds, 5)}, 1fr)` }}>
             {Array.from({ length: snap.room.settings.rounds }, (_, i) => {

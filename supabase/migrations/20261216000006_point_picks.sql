@@ -1,14 +1,28 @@
--- Existing submissions retain their original scoring. New picks are required by the RPC.
+-- Keep unanswered rounds in the score ledger without creating fake submissions.
+alter table public.round_scores add column point_pick int check (point_pick between 1 and 20);
 alter table public.submissions add column point_pick int check (point_pick between 1 and 20);
 
 create or replace function app_private.used_picks(p_room uuid, p_session int, p_player uuid)
 returns int[] language sql stable security definer set search_path = '' as $$
-  select coalesce(array_agg(s.point_pick order by s.point_pick), '{}')
-  from public.rounds rd join public.submissions s on s.round_id = rd.id
-  where rd.room_id = p_room and rd.session_number = p_session
-    and s.player_id = p_player and s.point_pick is not null;
+  select coalesce(array_agg(pick order by pick), '{}')
+  from (
+    select coalesce(sc.point_pick, s.point_pick) as pick
+    from public.rounds rd
+    left join public.round_scores sc on sc.round_id = rd.id and sc.player_id = p_player
+    left join public.submissions s on s.round_id = rd.id and s.player_id = p_player
+    where rd.room_id = p_room and rd.session_number = p_session
+  ) picks where pick is not null;
 $$;
 revoke all on function app_private.used_picks(uuid, int, uuid) from public, anon, authenticated;
+
+create or replace function app_private.lowest_pick(p_round public.rounds, p_player uuid)
+returns int language sql stable security definer set search_path = '' as $$
+  select min(n)
+  from public.rooms r cross join lateral generate_series(1, (r.settings ->> 'rounds')::int) n
+  where r.id = p_round.room_id
+    and n <> all(app_private.used_picks(p_round.room_id, p_round.session_number, p_player));
+$$;
+revoke all on function app_private.lowest_pick(public.rounds, uuid) from public, anon, authenticated;
 
 create or replace function app_private.score_closest(p_round public.rounds)
 returns void language sql security definer set search_path = '' as $$
@@ -24,16 +38,17 @@ returns void language sql security definer set search_path = '' as $$
   ), best as (
     select min(distance) as d from subs
   )
-  insert into public.round_scores (round_id, player_id, points, detail)
+  insert into public.round_scores (round_id, player_id, points, detail, point_pick)
   select p_round.id, e.player_id,
          case when s.distance is not null and s.distance = (select d from best) then coalesce(s.point_pick, 1) else 0 end,
-         jsonb_build_object('distance', s.distance, 'submitted', s.player_id is not null)
+         jsonb_build_object('distance', s.distance, 'submitted', s.player_id is not null),
+         coalesce(s.point_pick, app_private.lowest_pick(p_round, e.player_id))
     from eligible e left join subs s using (player_id)
   on conflict (round_id, player_id) do nothing;
 $$;
 
 drop function public.submit_answer(uuid, text, uuid);
-create or replace function public.submit_answer(p_round_id uuid, p_answer text, p_idempotency_key uuid, p_point_pick int)
+create or replace function public.submit_answer(p_round_id uuid, p_answer text, p_idempotency_key uuid, p_point_pick int default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   rd public.rounds;
@@ -78,6 +93,7 @@ begin
   end case;
 
   -- There is only one open round per session. Its lock serializes submissions and finalization.
+  p_point_pick := coalesce(p_point_pick, app_private.lowest_pick(rd, me.id));
   if p_point_pick is null or p_point_pick not between 1 and (r.settings ->> 'rounds')::int then
     perform app_private.fail('invalid_point_pick');
   end if;
@@ -176,7 +192,7 @@ begin
                      'player_id', sc.player_id,
                      'answer', s.raw_answer,
                      'value', s.numeric_answer,
-                     'point_pick', s.point_pick,
+                     'point_pick', sc.point_pick,
                      'distance', sc.detail -> 'distance',
                      'points', sc.points)
                    order by (sc.detail ->> 'distance')::numeric nulls last), '[]')
