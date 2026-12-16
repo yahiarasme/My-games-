@@ -303,3 +303,9 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Point picks stay a الأقرب صح mechanic; المتكرر غلط ignores them.
 - Verified locally: database suites 3 runs in a row (101 checks incl. normalization, alias duplicates, three-way duplicates, unknown → host accept, accept-as-existing, revert, override of a system match, host-only, invalid requests, review after moving on refused, bank unchanged, tables closed to clients), 28 unit tests, production build, and browser e2e `game`, `resilience`, `admin`, `unique` (3 phones).
 - Not yet verified: live Supabase (migration 010 not applied), real phones.
+
+### Fresh questions across matches (2026-12-16, migration 011)
+- Owner's ask: picks stay random, a question never repeats within a match, and the same group replaying a pack (3–4 times or more) should rarely see a question again. Owner chose to track history per player (every player, host included), not per host only, because the host changes within a group.
+- `app_private.question_views (auth_user_id, question_id, times_seen, last_seen_at)`, filled by a trigger on `public.rounds` insert for every player in the room. A player is their anonymous auth user, so history lives per phone/browser; a new phone, cleared storage or a private window starts fresh.
+- `start_game` ranks the pool by: how many players currently in the room have seen the question (fewest first), then the day it was last seen by them (oldest first), then `random()`. "The group" is simply whoever is in the room, so players joining or leaving are handled without defining groups. When everything was seen, the oldest-seen come back; a match never fails for lack of fresh questions. With 300 questions and 10 rounds, the same group gets ~30 matches without a repeat.
+- Tests: `supabase/tests/fresh_questions.test.sql` (run by `scripts/test-db.sh`).
