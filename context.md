@@ -30,7 +30,7 @@ Start with private gatherings and validate the experience before expanding to a 
 | الأقرب صح | The smallest absolute distance to a known numeric target wins. | Number |
 | الأغلبية تكسب | The most frequently selected answer wins. There is no objectively correct answer. | Multiple choice initially; free text later |
 
-Proposed scoring defaults: one point per eligible winner, zero for invalid or absent submissions, all tied winners score, unanimous majority scores for all. These are not final owner-approved rules. Use per-question aliases and careful Arabic normalization for text answers. Host reviews unknown answers before scoring where needed. See `plan.md` for eligibility, ties and review details.
+الأقرب صح uses one-use picks (1 through the configured round count) per player. Each closest player earns their own pick. Proposed defaults for the other modes: one point per eligible winner, zero for invalid or absent submissions, all tied winners score, unanimous majority scores for all. These are not final owner-approved rules. Use per-question aliases and careful Arabic normalization for text answers. Host reviews unknown answers before scoring where needed. See `plan.md` for eligibility, ties and review details.
 
 ## 4. Experience and scope
 

@@ -21,7 +21,9 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 ## الأقرب صح — closest number wins ✅ implemented (slice 1)
 
 - Input: a number. Arabic-Indic and Persian digits, the Arabic decimal mark `٫` and thousands separators (`,` `٬` spaces) are accepted. Up to 15 integer digits and 6 decimals; negatives allowed.
-- Score: every eligible player tied for the smallest absolute distance from the target scores 1. Everyone else scores 0.
+- Score: every eligible player tied for the smallest absolute distance from the target earns their own chosen value. Everyone else scores 0.
+- Each player starts with values 1 through the host’s configured round count, even if the filtered bank runs short. Each accepted answer spends one value, win or lose. Drafts and missed rounds spend nothing. Picks are private until reveal. Play again resets every player’s choices.
+- Highest total wins. Equal totals share a rank.
 - Reveal: target with unit, every answer sorted by distance, points per player.
 - Rule module: `app_private.score_closest`.
 

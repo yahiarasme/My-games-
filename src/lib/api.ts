@@ -42,10 +42,11 @@ export const api = {
 
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 
-  submitAnswer: (roundId: string, answer: string, idempotencyKey: string) =>
+  submitAnswer: (roundId: string, answer: string, idempotencyKey: string, pick: number) =>
     rpc<SubmitReceipt>('submit_answer', {
       p_round_id: roundId,
       p_answer: answer,
+      p_point_pick: pick,
       p_idempotency_key: idempotencyKey,
     }),
 

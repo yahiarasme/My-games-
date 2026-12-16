@@ -29,7 +29,7 @@ Build a reusable platform for private group games based on knowledge, social pre
 | Game | Input | Scoring proposal |
 |---|---|---|
 | المتكرر غلط | Free text | Each valid canonical answer submitted by exactly one eligible player earns 1 point; duplicates and invalid answers earn 0. |
-| الأقرب صح | Number | All eligible players tied for the smallest absolute distance from the target earn 1 point. |
+| الأقرب صح | Number | All eligible players tied for the smallest absolute distance from the target earn their own one-use point picks. |
 | الأغلبية تكسب | Multiple choice initially; free text later | No objectively correct answer. All players selecting the most frequent option earn 1 point; tied leading options earn equally. |
 
 No submission earns zero. A unanimous majority earns points for all by default. For a round with no eligible submissions, everyone earns zero. These are proposed defaults; confirm alternative scoring before coding. Freeze eligible players at round start; late joiners spectate until next round. Disqualified answers are excluded from scoring and frequency counts. Normalize Arabic digits, whitespace, diacritics and common alef variants; use per-question aliases for semantic equivalence. Do not merge distinct answers indiscriminately. Unknown free-text answers may be reviewed by host before scoring. Review actions are auditable. No AI inference required at runtime.
@@ -274,3 +274,8 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Categories removed (2026-12-16, owner decision)
 - Migration 005 drops the `categories` table, `questions.category`, the category admin RPCs and the lobby category filter; question snapshots no longer carry a category. Questions are grouped by game, difficulty and packs.
 - Re-verified: database suites (5 consecutive runs, made two random-dependent admin tests deterministic), unit tests, and all three browser suites.
+
+### One-use point picks for الأقرب صح
+- Migration 006 requires a point value on submission. Each player has 1 through the configured round count. Accepted picks are spent even on a loss. Each tied winner earns their chosen amount. Replay resets the pool.
+- The lobby explains the rule. The question screen disables used values, persists the choice with the answer and shows it after confirmation. Reveal shows picks and points separately.
+- Local verification: production build, 25 unit tests, engine and admin SQL, 20-player concurrency, three mobile browser contexts with refresh and retry. A ten-round SQL game confirmed four high picks beat six low picks 34–21.

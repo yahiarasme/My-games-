@@ -19,6 +19,7 @@ export interface PlayerView {
 
 export interface RevealResult {
   player_id: string
+  point_pick: number | null
   answer: string | null
   value: number | null
   distance: number | null
@@ -42,9 +43,11 @@ export interface RoundView {
   eligible_count: number
   submitted_count: number
   i_am_eligible: boolean
+  my_used_picks: number[]
   my_submission: {
     receipt_id: string
     answer: string
+    point_pick: number | null
     idempotency_key: string
     accepted_at: string
   } | null
@@ -79,6 +82,7 @@ export interface JoinResult {
 }
 
 export interface SubmitReceipt {
+  point_pick: number | null
   status: 'confirmed'
   receipt_id: string
   answer: string

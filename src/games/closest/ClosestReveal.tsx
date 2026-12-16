@@ -65,7 +65,10 @@ export function ClosestReveal({
               )}
             >
               <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" />
-              <span className="flex-1 truncate font-medium">{p.display_name}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{p.display_name}</p>
+                {r.point_pick !== null && <p className="text-xs text-ink-soft">اختار {r.point_pick}</p>}
+              </div>
               {r.answer === null ? (
                 <span className="text-sm text-ink-soft">لم يُجب</span>
               ) : (
@@ -76,7 +79,7 @@ export function ClosestReveal({
                   </span>
                 </span>
               )}
-              {won && <span className="num rounded-full bg-success px-2 py-0.5 text-sm font-bold text-ink">+{r.points}</span>}
+              <span dir="ltr" className={cn('num rounded-full px-2 py-0.5 text-sm font-bold', won ? 'bg-success text-ink' : 'text-ink-soft')}>+{r.points}</span>
             </motion.li>
           )
         })}

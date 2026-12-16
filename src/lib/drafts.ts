@@ -7,6 +7,7 @@ import { createStore, del, get, set } from 'idb-keyval'
  */
 export interface AnswerDraft {
   answer: string
+  pick: number | null
   status: 'draft' | 'pending'
   idempotencyKey?: string
   updatedAt: number
