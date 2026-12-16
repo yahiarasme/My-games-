@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { csvToQuestions, parseCsv, questionsToCsv, TEMPLATE_CSV, toCsv } from './csv'
+import type { AdminQuestion } from './types'
+
+describe('parseCsv', () => {
+  it('handles BOM, quotes, escaped quotes, commas and newlines inside quotes, CRLF', () => {
+    const text = '﻿a,b,c\r\n"x, y","he said ""hi""","line1\nline2"\r\n\r\n1,,3\n'
+    expect(parseCsv(text)).toEqual([
+      ['a', 'b', 'c'],
+      ['x, y', 'he said "hi"', 'line1\nline2'],
+      ['1', '', '3'],
+    ])
+  })
+
+  it('round-trips through toCsv', () => {
+    const rows = [['سؤال، بفاصلة', 'عادي', ' مسافة '], ['"اقتباس"', '', 'سطر\nجديد']]
+    expect(parseCsv(toCsv(rows))).toEqual(rows)
+  })
+})
+
+describe('csvToQuestions', () => {
+  it('maps the template rows, including aliases and options', () => {
+    const { rows, missing } = csvToQuestions(TEMPLATE_CSV)
+    expect(missing).toEqual([])
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toMatchObject({ game_type: 'closest', numeric_target: '114', numeric_unit: 'سورة', status: 'published' })
+    expect(rows[1].accepted_answers).toEqual([
+      { answer: 'مصر', aliases: ['جمهورية مصر العربية'] },
+      { answer: 'السعودية', aliases: ['المملكة العربية السعودية', 'المملكة'] },
+      { answer: 'الأردن', aliases: [] },
+    ])
+    expect(rows[2]).toMatchObject({ options: ['الفطار', 'الغدا', 'العشا'], pack: 'أسئلة خفيفة' })
+  })
+
+  it('reports missing required columns', () => {
+    expect(csvToQuestions('foo,bar\n1,2').missing).toEqual(['game_type', 'category', 'difficulty', 'question'])
+  })
+
+  it('exports what it imports', () => {
+    const q: AdminQuestion = {
+      id: '1', game_type: 'unique_answer', prompt: 'اذكر دولة عربية', category: 'جغرافيا', difficulty: 'easy',
+      status: 'draft', numeric_unit: null, options: null, source: null, pack_id: null, pack_name: 'حزمة',
+      numeric_target: null, accepted_answers: [{ answer: 'مصر', aliases: ['ج.م.ع', 'مصر العربية'] }],
+      times_played: 0, created_at: '', updated_at: '',
+    }
+    const back = csvToQuestions(questionsToCsv([q])).rows[0]
+    expect(back).toMatchObject({ game_type: 'unique_answer', prompt: q.prompt, pack: 'حزمة', accepted_answers: q.accepted_answers })
+  })
+})

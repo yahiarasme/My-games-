@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type Route = { name: 'home' } | { name: 'room'; code: string }
+export type Route = { name: 'home' } | { name: 'room'; code: string } | { name: 'admin' }
 
 /** App base path: '/' locally, '/My-games-/' on GitHub Pages (set by VITE_BASE at build time). */
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -10,7 +10,9 @@ const stripBase = (pathname: string) =>
   BASE && pathname.startsWith(BASE) ? pathname.slice(BASE.length) || '/' : pathname
 
 function parse(pathname: string): Route {
-  const m = stripBase(pathname).match(/^\/r\/([A-Za-z0-9]{6})\/?$/)
+  const path = stripBase(pathname)
+  if (/^\/admin\/?$/.test(path)) return { name: 'admin' }
+  const m = path.match(/^\/r\/([A-Za-z0-9]{6})\/?$/)
   if (m) return { name: 'room', code: m[1].toUpperCase() }
   return { name: 'home' }
 }

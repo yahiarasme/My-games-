@@ -20,6 +20,15 @@ Arabic-first, mobile-first party games for friends and family. One person create
    To test on phones on the same Wi-Fi: `npm run dev -- --host` and open the Network URL.
 3. **Deploy**: pushing to `main` publishes to GitHub Pages (`.github/workflows/pages.yml`) at `https://yahiarasme.github.io/My-games-/`. The Supabase URL and publishable key are in the workflow (public by design); repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` override them. Pages source must be set to **GitHub Actions** (Settings → Pages). Cloudflare Pages or Vercel also work: build `npm run build`, output `dist`; SPA rewrites are in `public/_redirects` and `vercel.json`.
 
+## Admin panel (`/admin`)
+
+Add and manage questions at `https://yahiarasme.github.io/My-games-/admin`.
+
+First admin, once:
+1. Supabase → Authentication → Users → **Add user** → create user with your email and a password (tick auto-confirm).
+2. SQL Editor: `insert into app_private.admins (user_id, email) select id, email from auth.users where email = 'you@example.com';`
+3. Sign in at `/admin`. Add more admins the same way; remove one with `delete from app_private.admins where email = '…';`
+
 ## Docs
 
 - `context.md`: product brief and non-negotiables

@@ -1,0 +1,102 @@
+import { createClient } from '@supabase/supabase-js'
+import type {
+  AdminQuestion,
+  CategoryRow,
+  ImportResult,
+  Overview,
+  PackRow,
+  QuestionFilters,
+  QuestionInput,
+  QuestionStatus,
+  FieldError,
+} from './types'
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+
+/**
+ * Separate auth session for the admin (own storage key), so signing in as admin
+ * never replaces a player's anonymous game identity in the same browser.
+ */
+export const adminSupabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lamma-admin-auth' },
+})
+
+const MESSAGES: Record<string, string> = {
+  admin_only: 'هذا الحساب ليس مشرفًا.',
+  not_authenticated: 'سجّل الدخول أولًا.',
+  question_in_use: 'هذا السؤال لُعب من قبل فلا يمكن حذفه. أرشفه بدلًا من ذلك.',
+  category_in_use: 'لا يمكن حذف تصنيف فيه أسئلة. انقل الأسئلة أو ادمجه في تصنيف آخر.',
+  already_exists: 'الاسم مستخدم بالفعل.',
+  not_found: 'العنصر غير موجود. ربما حُذف.',
+  import_too_large: 'الملف كبير. الحد ١٠٠٠ سؤال في المرة.',
+  invalid_name: 'الاسم غير صالح.',
+  invalid_request: 'طلب غير صالح.',
+  invalid_login: 'البريد أو كلمة المرور غير صحيحة.',
+  network: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.',
+  unknown: 'حدث خطأ غير متوقع.',
+}
+
+export class AdminError extends Error {
+  readonly code: string
+  constructor(code: string) {
+    super(MESSAGES[code] ?? MESSAGES.unknown)
+    this.code = code
+  }
+}
+
+function toAdminError(err: unknown): AdminError {
+  if (err instanceof AdminError) return err
+  const m = (err as { message?: string } | null)?.message ?? ''
+  if (m in MESSAGES) return new AdminError(m)
+  if (/invalid login credentials/i.test(m)) return new AdminError('invalid_login')
+  if (/fetch|network|load failed/i.test(m)) return new AdminError('network')
+  return new AdminError('unknown')
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  try {
+    const { data, error } = await adminSupabase.rpc(fn, args)
+    if (error) throw error
+    return data as T
+  } catch (err) {
+    throw toAdminError(err)
+  }
+}
+
+export const adminApi = {
+  async signIn(email: string, password: string) {
+    const { error } = await adminSupabase.auth.signInWithPassword({ email, password })
+    if (error) throw toAdminError(error)
+  },
+  signOut: () => adminSupabase.auth.signOut(),
+  whoami: () => rpc<{ is_admin: boolean; email: string | null }>('admin_whoami'),
+  overview: () => rpc<Overview>('admin_overview'),
+  listQuestions: (filters: QuestionFilters, limit = 50, offset = 0) =>
+    rpc<{ total: number; rows: AdminQuestion[] }>('admin_list_questions', { p_filters: filters, p_limit: limit, p_offset: offset }),
+  saveQuestion: (q: QuestionInput) =>
+    rpc<{ ok: true; id: string } | { ok: false; errors: FieldError[] }>('admin_upsert_question', { p_question: q }),
+  setStatus: (ids: string[], status: QuestionStatus) => rpc<number>('admin_set_question_status', { p_ids: ids, p_status: status }),
+  deleteQuestion: (id: string) => rpc<void>('admin_delete_question', { p_id: id }),
+  listCategories: () => rpc<CategoryRow[]>('admin_list_categories'),
+  saveCategory: (oldName: string | null, newName: string) =>
+    rpc<void>('admin_save_category', { p_old: oldName, p_new: newName }),
+  deleteCategory: (name: string) => rpc<void>('admin_delete_category', { p_name: name }),
+  listPacks: () => rpc<PackRow[]>('admin_list_packs'),
+  savePack: (p: { id?: string; name: string; description?: string; status: QuestionStatus }) =>
+    rpc<string>('admin_save_pack', { p_pack: p }),
+  deletePack: (id: string) => rpc<void>('admin_delete_pack', { p_id: id }),
+  importQuestions: (rows: QuestionInput[], commit: boolean) =>
+    rpc<ImportResult>('admin_import_questions', { p_rows: rows, p_commit: commit }),
+}
+
+export function download(filename: string, content: string, type = 'text/csv;charset=utf-8') {
+  const blob = new Blob([content], { type })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}

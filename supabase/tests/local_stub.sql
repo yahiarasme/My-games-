@@ -19,6 +19,12 @@ language sql stable as $$
 $$;
 grant execute on function auth.uid() to anon, authenticated;
 
+create or replace function auth.jwt() returns jsonb
+language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
+$$;
+grant execute on function auth.jwt() to anon, authenticated;
+
 -- Supabase grants table privileges to API roles by default; mimic that so the
 -- migration's revokes and RLS are what actually protect the data.
 alter default privileges in schema public grant all on tables to anon, authenticated;

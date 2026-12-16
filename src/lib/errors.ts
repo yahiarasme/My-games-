@@ -13,7 +13,7 @@ const MESSAGES: Record<string, string> = {
   invalid_phase: 'حالة اللعبة تغيّرت. حدّثنا الشاشة.',
   game_not_supported: 'هذه اللعبة غير متاحة بعد.',
   invalid_settings: 'إعدادات غير صالحة.',
-  no_questions: 'لا توجد أسئلة منشورة لهذه اللعبة.',
+  no_questions: 'لا توجد أسئلة منشورة تطابق اختيارك. وسّع التصنيفات أو الصعوبة.',
   question_unavailable: 'السؤال غير متاح.',
   round_not_found: 'الجولة غير موجودة.',
   not_eligible: 'انضممت أثناء الجولة، ستلعب من الجولة القادمة.',

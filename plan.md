@@ -1,7 +1,7 @@
 # Arabic Party Games — Product & Development Plan
 
 > Working title: لَمّة (provisional). Arabic-first, mobile-first multiplayer web app / PWA.
-> Status: slice 1 (الأقرب صح end to end) is implemented and tested locally (see §19). Not yet deployed or tested on real phones.
+> Status: slice 1 (الأقرب صح) and slice 7 (admin panel) are built and tested; the game is live on GitHub Pages (see §19). Not yet tested on real phones.
 
 ## 1. Product vision
 Build a reusable platform for private group games based on knowledge, social prediction and strategic thinking. Players join using a room code or QR link without creating a conventional account. The host can play while managing the room. Start with private gatherings; public matchmaking and monetization are out of scope.
@@ -118,13 +118,13 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 
 | # | Slice | Status | Gate |
 |---|---|---|---|
-| 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done (local)** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
+| 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
 | 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | Next | Alias/duplicate/review tests |
 | 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
 | 4 | Host controls: pause/resume, skip, remove player, review queue, activity log | | Role + phase tests |
 | 5 | Host failover: disconnect grace, secure recovery, atomic transfer | | Simultaneous-transfer test |
 | 6 | Integrity modes: visibility/paste signals, host alerts, Friendly/Monitoring/Strict | | Advisory-only, no auto penalty |
-| 7 | Admin: question bank, aliases, CSV import/export, draft/publish, category/difficulty filters | | Valid/invalid import, live-round isolation |
+| 7 | Admin: question bank, aliases, CSV import/export, draft/publish, category/difficulty filters | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
 | — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
 
@@ -249,3 +249,24 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Browser e2e (3 phone-sized Chrome contexts against a local Postgres stand-in, Realtime absent): create, join by link and by code, settings sync, early lock, closest wins, draft restored after refresh, offline submit confirmed after reconnect, host-offline deadline reveal, no duplicate submissions, final podium.
 
 **Not yet verified**: real Supabase Realtime delivery, real phones (iOS Safari, Android Chrome), load beyond 20 players, production hosting.
+
+### Hosting and resilience (2026-12-16)
+- Live at `https://yahiarasme.github.io/My-games-/` via GitHub Pages; every push to `main` runs the unit tests, builds and deploys (`.github/workflows/pages.yml`). Supabase project in Frankfurt; anonymous sign-ins on.
+- Resilience e2e (`scripts/e2e/resilience.py`): browser fully closed and reopened mid-round (same player, draft restored), back via home + code (no duplicate player), weak 3G (1.2 s latency), offline through a deadline (catches up on reconnect), answer arriving after deadline + grace (refused, player told why). Offline banner now pushes content down instead of covering the timer.
+- Known limit: private/incognito windows lose the guest identity when closed.
+
+### Slice 7 — admin panel (2026-12-16, built before slices 2–6 at the owner's request)
+**Built**
+- `/admin` (lazy-loaded; players never download it). Email + password sign-in on a separate auth session, so an admin's sign-in never replaces a player's guest identity in the same browser.
+- Admin = real (non-anonymous) user listed in `app_private.admins`; every admin RPC checks it server-side. Actions are written to `app_private.admin_audit`.
+- Question bank for all 3 games: الأقرب صح (number + unit), المتكرر غلط (accepted answers, each with aliases), الأغلبية تكسب (2–6 options, no correct answer). Editor with per-field server errors and a player preview; list with search, filters (game, category, status, pack), pagination and bulk publish/draft/archive; delete only if never played (else archive).
+- Categories (create, rename, merge by renaming onto another, delete when empty) and packs (draft/published/archived).
+- CSV import (UTF-8, BOM ok; lists `|`, aliases `answer=alias;alias|…`): server dry run with row-level errors, all-or-nothing commit, missing categories/packs created; CSV export in the same format.
+- Lobby: host filters by category (with playable counts) and difficulty.
+
+**Rules (provisional)**
+- A question is playable when it is published **and** either has no pack or its pack is published.
+- Duplicate = same game + same text (case-insensitive). Categories auto-create on save/import; packs auto-create as draft on import.
+
+**Verified locally**: 29 admin SQL checks (access control incl. anonymous sessions, validation per game, duplicates, categories/packs, playable rule, lobby filters, delete protection, import dry run/commit, audit); CSV unit tests; admin browser e2e (17 checks, desktop + phone); all earlier suites re-run green.
+**Not yet verified**: admin on the live Supabase (needs the first admin account), large imports (>1000 rows is refused by design).

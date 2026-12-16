@@ -3,7 +3,7 @@
 > Working name: لَمّة (provisional)
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
-> Status: slice 1 of 8 is built — الأقرب صح playable end to end, tested locally (database engine, concurrency, 3-browser e2e). Not deployed; not tested on real phones or real Supabase Realtime. Build order and log: `plan.md` §11 and §19.
+> Status: slices 1 (الأقرب صح) and 7 (admin panel) are built and tested; live at https://yahiarasme.github.io/My-games-/ . Not yet tested on real phones. Build order and log: `plan.md` §11 and §19.
 > MVP definition: the full MVP scope below, built functional-first (everything works end to end before polish).
 
 ## 1. Why this product exists

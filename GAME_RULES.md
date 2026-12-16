@@ -11,6 +11,13 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
 
+## Question bank (admin)
+
+- A question is used in games only when it is **published** and either has no pack or its pack is **published**.
+- The host can limit a game to some categories and/or difficulties; with no selection, all playable questions qualify.
+- Each round freezes a copy of its question and answer key, so editing or archiving a question never changes a game in progress.
+- المتكرر غلط answers are stored as `[{"answer": "مصر", "aliases": ["جمهورية مصر العربية"]}]`; an alias may belong to one answer only.
+
 ## الأقرب صح — closest number wins ✅ implemented (slice 1)
 
 - Input: a number. Arabic-Indic and Persian digits, the Arabic decimal mark `٫` and thousands separators (`,` `٬` spaces) are accepted. Up to 15 integer digits and 6 decimals; negatives allowed.

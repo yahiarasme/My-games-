@@ -1,10 +1,14 @@
 import { MotionConfig } from 'motion/react'
+import { lazy, Suspense } from 'react'
 import { Screen } from '@/components/Screen'
 import { Card } from '@/components/ui/card'
 import { useRoute } from '@/lib/router'
 import { isConfigured } from '@/lib/supabase'
 import { Home } from '@/screens/Home'
 import { RoomPage } from '@/screens/RoomPage'
+
+// Admin code is loaded only when someone opens /admin, so players never download it.
+const AdminApp = lazy(() => import('@/admin/AdminApp'))
 
 export default function App() {
   const route = useRoute()
@@ -21,6 +25,10 @@ export default function App() {
             </p>
           </Card>
         </Screen>
+      ) : route.name === 'admin' ? (
+        <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">جارٍ التحميل…</p>}>
+          <AdminApp />
+        </Suspense>
       ) : route.name === 'room' ? (
         <RoomPage key={route.code} code={route.code} />
       ) : (

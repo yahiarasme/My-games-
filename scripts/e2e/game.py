@@ -1,0 +1,161 @@
+"""End-to-end run of the الأقرب صح slice: 3 phones, refresh + offline recovery."""
+import re
+import subprocess
+import sys
+import time
+
+import os
+PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
+SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+os.makedirs(SHOTS_DIR, exist_ok=True)
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "http://localhost:5173"
+OUT = SHOTS_DIR
+DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def sql(q):
+    return subprocess.check_output(
+        PG + [q], text=True
+    ).strip()
+
+
+def ok(label):
+    print("ok -", label, flush=True)
+
+
+errors = []
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+
+    def phone(name):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ar", is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
+        # Expected, not failures: the "not a member yet" 400 before joining, the deliberate offline period,
+        # and the stand-in having no Realtime.
+        expected = ("websocket", "realtime", "err_connection", "err_internet_disconnected", "status of 400")
+        page.on("console", lambda m: m.type == "error" and not any(x in m.text.lower() for x in expected)
+                and errors.append(f"{name} console: {m.text}"))
+        return ctx, page
+
+    hctx, host = phone("host")
+    g1ctx, g1 = phone("g1")
+    g2ctx, g2 = phone("g2")
+
+    # Host creates a room
+    host.goto(BASE)
+    host.screenshot(path=f"{OUT}/01-home.png")
+    host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
+    host.get_by_role("button", name="الصورة 🦊").click()
+    host.get_by_role("button", name="أنشئ غرفة").click()
+    host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
+    code = host.url.rsplit("/", 1)[1]
+    ok(f"room created {code}")
+
+    # Guest 1 joins by link
+    g1.goto(f"{BASE}/r/{code}")
+    expect(g1.get_by_text("انضم للعبة")).to_be_visible()
+    g1.get_by_placeholder("مثلًا: أبو سعود").fill("سارة")
+    g1.get_by_role("button", name="الصورة 🐼").click()
+    g1.get_by_role("button", name="ادخل الغرفة").click()
+    expect(g1.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible()
+    ok("guest joined via link")
+
+    # Guest 2 joins by typing the code
+    g2.goto(BASE)
+    g2.get_by_role("tab", name="عندي رمز").click()
+    g2.get_by_placeholder("ABC234").fill(code.lower())
+    g2.get_by_placeholder("مثلًا: أبو سعود").fill("عمر")
+    g2.get_by_role("button", name="الصورة 🐯").click()
+    g2.get_by_role("button", name="انضم للغرفة").click()
+    g2.wait_for_url(re.compile(code))
+    ok("guest joined via code")
+
+    # Host sees all three (polling fallback; no Realtime locally)
+    expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
+    host.get_by_role("button", name="3 جولات").click()
+    host.get_by_role("button", name="20 ث").click()
+    expect(g1.get_by_text("3 جولات")).to_be_visible(timeout=10_000)
+    host.screenshot(path=f"{OUT}/02-lobby-host.png", full_page=True)
+    g1.screenshot(path=f"{OUT}/03-lobby-guest.png", full_page=True)
+    ok("host sees players; settings propagate to guests")
+
+    # Round 1: everyone answers → early lock
+    host.get_by_role("button", name=re.compile("ابدأ")).click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("الجولة 1 من 3")).to_be_visible(timeout=10_000)
+    ok("question shown on all phones")
+    target = int(float(sql(f"select answer_snapshot->>'numeric_target' from rounds r join rooms m on m.id=r.room_id where m.code='{code}' and round_number=1")))
+    g1.locator("#answer").fill(str(target - 1).translate(DIGITS))
+    g1.screenshot(path=f"{OUT}/04-question.png")
+    g1.get_by_role("button", name="أرسل الإجابة").click()
+    expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible()
+    ok("Arabic-digit answer confirmed by server")
+    g1.screenshot(path=f"{OUT}/05-confirmed.png")
+    g2.locator("#answer").fill(str(target + 5))
+    g2.get_by_role("button", name="أرسل الإجابة").click()
+    host.locator("#answer").fill(str(target + 100))
+    host.get_by_role("button", name="أرسل الإجابة").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("نتيجة الجولة 1 من 3")).to_be_visible(timeout=10_000)
+    expect(g1.get_by_text("كنت الأقرب! 🎯")).to_be_visible()
+    time.sleep(1)
+    g1.screenshot(path=f"{OUT}/06-reveal.png", full_page=True)
+    ok("early lock + reveal; closest player wins")
+
+    # Round 2: draft survives refresh; offline submission confirms after reconnect
+    host.get_by_role("button", name="الجولة التالية").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=10_000)
+    g2.locator("#answer").fill("4242")
+    time.sleep(0.4)
+    g2.reload()
+    expect(g2.locator("#answer")).to_have_value("4242", timeout=10_000)
+    ok("draft restored after refresh (same player)")
+    g2.get_by_role("button", name="أرسل الإجابة").click()
+    expect(g2.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible()
+
+    g1ctx.set_offline(True)
+    g1.locator("#answer").fill("1000")
+    g1.get_by_role("button", name="أرسل الإجابة").click()
+    expect(g1.get_by_text("لا يوجد اتصال بالإنترنت", exact=False)).to_be_visible(timeout=10_000)
+    g1.screenshot(path=f"{OUT}/07-offline-pending.png")
+    assert sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}' and r.round_number=2") == "1"
+    g1ctx.set_offline(False)
+    expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible(timeout=15_000)
+    ok("offline submit retried with same key and confirmed after reconnect")
+
+    # Host never answers; deadline passes; a guest's poll reveals the round
+    sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=2")
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
+    expect(host.get_by_text("لم تصل إجابتك في هذه الجولة.")).to_be_visible()
+    ok("deadline reconciliation reveals without host input")
+    subs = sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}'")
+    assert subs == "5", subs
+    ok("no duplicate submissions from retries (5 total)")
+
+    # Round 3 and final
+    host.get_by_role("button", name="الجولة التالية").click()
+    expect(g1.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=10_000)
+    sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
+    expect(host.get_by_role("button", name="النتائج النهائية")).to_be_visible(timeout=15_000)
+    host.get_by_role("button", name="النتائج النهائية").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("انتهت اللعبة!")).to_be_visible(timeout=10_000)
+    time.sleep(1.5)
+    g1.screenshot(path=f"{OUT}/08-final.png", full_page=True)
+    ok("final podium on all phones")
+
+    browser.close()
+
+if errors:
+    print("PAGE ERRORS:")
+    print("\n".join(errors))
+    sys.exit(1)
+print("E2E PASSED")

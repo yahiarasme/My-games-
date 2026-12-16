@@ -1,5 +1,6 @@
 import { Crown } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { RoomCode } from '@/components/RoomCode'
@@ -13,6 +14,59 @@ import { cn } from '@/lib/cn'
 import type { RoomSnapshot } from '@/lib/types'
 
 const ROUND_OPTIONS = [3, 5, 10]
+const DIFFICULTIES = [
+  { id: 'easy', label: 'سهل' },
+  { id: 'medium', label: 'متوسط' },
+  { id: 'hard', label: 'صعب' },
+] as const
+
+/** Multi-select chips; nothing selected means "all". */
+function MultiChips({
+  label,
+  options,
+  selected,
+  disabled,
+  onChange,
+}: {
+  label: string
+  options: { id: string; label: string; count?: number }[]
+  selected: string[]
+  disabled: boolean
+  onChange: (v: string[]) => void
+}) {
+  const all = selected.length === 0
+  const chip = (active: boolean) =>
+    cn(
+      'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
+      active ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
+    )
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-medium text-ink-soft">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={disabled} aria-pressed={all} className={chip(all)} onClick={() => onChange([])}>
+          الكل
+        </button>
+        {options.map((o) => {
+          const on = selected.includes(o.id)
+          return (
+            <button
+              key={o.id}
+              type="button"
+              disabled={disabled}
+              aria-pressed={on}
+              className={chip(on)}
+              onClick={() => onChange(on ? selected.filter((x) => x !== o.id) : [...selected, o.id])}
+            >
+              {o.label}
+              {o.count !== undefined && <span className="num text-xs opacity-70">{o.count}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
 const SECOND_OPTIONS = [20, 30, 45, 60]
 
 function Chips({
@@ -69,13 +123,25 @@ export function Lobby({
   const game = gameMeta(room.game_type)
   const showPresence = online.size > 0
 
-  const save = (patch: Partial<{ game: typeof room.game_type; rounds: number; seconds: number }>) =>
+  const selectedCategories = room.settings.categories ?? []
+  const selectedDifficulties = room.settings.difficulties ?? []
+  const [categories, setCategories] = useState<{ name: string; count: number }[]>([])
+  useEffect(() => {
+    if (!isHost) return
+    api.listCategories(room.game_type).then(setCategories).catch(() => setCategories([]))
+  }, [isHost, room.game_type])
+
+  const save = (
+    patch: Partial<{ game: typeof room.game_type; rounds: number; seconds: number; categories: string[]; difficulties: string[] }>,
+  ) =>
     run(() =>
       api.updateSettings(
         room.id,
         patch.game ?? room.game_type,
         patch.rounds ?? room.settings.rounds,
         patch.seconds ?? room.settings.answer_seconds,
+        patch.categories ?? selectedCategories,
+        patch.difficulties ?? selectedDifficulties,
       ),
     )
 
@@ -192,6 +258,22 @@ export function Lobby({
               disabled={busy}
               onPick={(v) => save({ seconds: v })}
             />
+            {categories.length > 1 && (
+              <MultiChips
+                label="التصنيفات"
+                options={categories.map((c) => ({ id: c.name, label: c.name, count: c.count }))}
+                selected={selectedCategories}
+                disabled={busy}
+                onChange={(v) => save({ categories: v })}
+              />
+            )}
+            <MultiChips
+              label="الصعوبة"
+              options={DIFFICULTIES.map((d) => ({ id: d.id, label: d.label }))}
+              selected={selectedDifficulties}
+              disabled={busy}
+              onChange={(v) => save({ difficulties: v })}
+            />
           </>
         ) : (
           <div className="flex items-center gap-3">
@@ -204,6 +286,16 @@ export function Lobby({
                 <span className="num">{room.settings.rounds}</span> جولات ·{' '}
                 <span className="num">{room.settings.answer_seconds}</span> ثانية لكل سؤال
               </span>
+              {(selectedCategories.length > 0 || selectedDifficulties.length > 0) && (
+                <span className="text-sm text-ink-soft">
+                  {[
+                    selectedCategories.join('، '),
+                    selectedDifficulties.map((d) => DIFFICULTIES.find((x) => x.id === d)?.label).join('، '),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
             </div>
           </div>
         )}

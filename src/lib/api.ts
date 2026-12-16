@@ -25,13 +25,26 @@ export const api = {
 
   snapshot: (code: string) => rpc<RoomSnapshot>('get_room_snapshot', { p_code: code }),
 
-  updateSettings: (roomId: string, gameType: GameTypeId, rounds: number, answerSeconds: number) =>
+  updateSettings: (
+    roomId: string,
+    gameType: GameTypeId,
+    rounds: number,
+    answerSeconds: number,
+    categories: string[],
+    difficulties: string[],
+  ) =>
     rpc<void>('update_room_settings', {
       p_room_id: roomId,
       p_game_type: gameType,
       p_rounds: rounds,
       p_answer_seconds: answerSeconds,
+      p_categories: categories,
+      p_difficulties: difficulties,
     }),
+
+  /** Playable categories for a game, with published question counts. No answers. */
+  listCategories: (gameType: GameTypeId) =>
+    rpc<{ name: string; count: number }[]>('list_categories', { p_game_type: gameType }),
 
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 
