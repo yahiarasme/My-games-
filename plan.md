@@ -222,3 +222,29 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 
 ## 19. Host answer adjudication (MVP)
 After locking submissions, reveal answers and enter review before finalizing points. Smart Review (proposed default) highlights unknown answers and allows host overrides; Manual Review requires explicit review of all answers; Automatic uses rule results without review. Host may accept/reject text answers, assign canonical groups to merge or split equivalent answers, and invalidate submissions for integrity reasons with a recorded reason. Numeric target corrections are logged and trigger recalculation. Majority choices have no objective correctness. Review actions must be server-authorized, visible to players, reversible before finalization, and never expose answers before lock. Recalculate all eligible scores from reviewed answers, not incremental overrides. Finalize once transactionally. Test duplicate regrouping, unknown acceptance, host self-review, unauthorized mutations, and repeated finalization.
+
+
+## 20. Implementation handoff — 2026-12-16 (actual status)
+This section supersedes older statements that no backend exists. Do not confuse planned features with implemented features.
+
+### Repository
+- Continue on `feature/game-foundation`, existing draft PR #1 into main. Do not create a duplicate PR or merge unfinished work.
+- React/TypeScript/Vite local pass-and-play prototype in src/main.tsx, style.css, rules.ts, questions.ts, rules.test.ts. Nine sample questions, three scoring modes, Motion, CI workflow. Not a multiplayer UI. Build/test results not verified in this handoff.
+- Owner wants real multiplayer, not another local demo. Host must play and adjudicate answers. Preserve Arabic RTL and visual/motion requirements above.
+
+### Live Supabase
+- Separate Lamma Games organization, project ref nzmryulximnxdwycojig, Frankfurt, active. OAuth reconnection resolved access; do not touch Fill Up. No secrets in repo.
+- Applied migration `lamma_private_game_foundation`: private schema lamma_private, tables rooms, players, questions, rounds, answers, review_events. All six verified to have RLS enabled. Security advisor reported informational RLS-without-policy findings (intentional closed tables at this stage).
+- Applied migration `lamma_room_management`: private SECURITY DEFINER function lamma_private.room_action and public SECURITY INVOKER RPC public.lamma_room. Both accept (p_action text, p_code text default null, p_name text default null, p_game text default null, p_target uuid default null). Authenticated role only, auth.uid() checked, room membership checked, room row locked on join/state/transfer. Actions create, join, state, transfer. Returns JSON code, game, phase, host_id, me, players [{id,name,last_seen}]. Create uses six uppercase hex characters; join caps at 20 and blocks new members after lobby; existing members can recover; transfer requires current host and target member. Last_seen updated on calls. Migration success confirmed, functional tests NOT run.
+- Schema details: rooms(id,code,host_id,game,phase,round_number,deadline,created_at,settings); players(room_id,user_id,name,joined_at,last_seen,visible); questions(id,game,prompt,solution,options,difficulty); rounds(room_id,number,question_id,deadline,finalized_at); answers(room_id,round_number,user_id,answer,submitted_at,accepted,canonical,excluded,points); review_events(id,room_id,round_number,actor_id,target_id,action,detail,created_at).
+- Live SQL migrations were applied remotely, not yet checked into repository. Retrieve exact migration SQL from Supabase migration history or introspect schema/functions and commit reproducible migrations before extending. Do not blindly reapply existing DDL. Verify actual grants and function definitions.
+
+### Next implementation priorities
+1. Enable and verify anonymous auth, configure abuse protection and rate limits. Use publishable key only in client, persistent auth session. Test RPC with two distinct authenticated users and unauthorized caller. Harden code generation (collision retry, larger alphabet), rate limits, room expiry, input validation, state polling lock contention and presence privacy.
+2. Implement real create/join/lobby UI, QR, host settings, stable session and reconnection. Connect to RPC; use scoped Realtime or bounded polling initially, clearly distinguish. No direct table access. Add server state version and snapshots.
+3. Implement transactional round start, deadline, answer submission receipts, immutable question snapshots, private answer keys, host review, scoring/finalization, pause/skip, host failover. Current RPC does NOT implement start or any round actions. No questions seeded remotely yet.
+4. Implement integrity alerts, drafts/retries, admin question bank, responsive visual polish and PWA; chat/reactions V2. Test real two-device flow, permission boundaries, concurrent submissions, deadlines, recovery, and CI before release.
+5. Update plan/context with actual results and keep PR current. Owner wants execution and tangible working increments, not repeated planning responses.
+
+### Known limitations
+No frontend Supabase integration, no anonymous auth verification, no realtime, no QR, no server scoring, no host review UI, no end-to-end tests or deployment verification. The existing local demo is not the requested MVP. Remote schema is a starting point and needs review against all requirements above.
