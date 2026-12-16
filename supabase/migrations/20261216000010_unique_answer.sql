@@ -21,7 +21,7 @@ begin
   v := lower(coalesce(p_raw, ''));
   v := translate(v, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789');
   -- Tashkeel (fathatan … sukun, extended marks), superscript alef and tatweel.
-  v := regexp_replace(v, '[ً-ٰٟـ]', '', 'g');
+  v := regexp_replace(v, '[\u064B-\u065F\u0670\u0640]', '', 'g');
   -- Letter seats that people write interchangeably.
   v := translate(v, 'أإآٱىةؤئ', 'اااايهوي');
   -- Punctuation becomes a word break.
