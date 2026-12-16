@@ -8,6 +8,7 @@ import { roomUrl } from '@/lib/router'
 export function RoomCode({ code }: { code: string }) {
   const url = roomUrl(code)
   const [qr, setQr] = useState<string | null>(null)
+  const [manual, setManual] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -23,10 +24,11 @@ export function RoomCode({ code }: { code: string }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url)
+      setManual(false)
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      /* clipboard unavailable: the code is visible anyway */
+      setManual(true)
     }
   }
 
@@ -35,16 +37,16 @@ export function RoomCode({ code }: { code: string }) {
       try {
         await navigator.share({ title: 'لَمّة', text: `تعال العب معنا! رمز الغرفة: ${code}`, url })
         return
-      } catch {
-        /* cancelled */
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
       }
     }
     await copy()
   }
 
   return (
-    <Card className="flex items-center gap-4">
-      <div className="flex flex-1 flex-col gap-1">
+    <Card className="flex flex-wrap items-center gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm text-ink-soft">رمز الغرفة</span>
         <span className="num text-start text-4xl font-bold tracking-[0.2em]" aria-label={code.split('').join(' ')}>
           {code}
@@ -66,6 +68,12 @@ export function RoomCode({ code }: { code: string }) {
           aria-label="رمز QR للانضمام إلى الغرفة"
           dangerouslySetInnerHTML={{ __html: qr }}
         />
+      )}
+      {manual && (
+        <label className="flex w-full flex-col gap-2 text-sm">
+          تعذّر النسخ التلقائي. انسخ رابط الدعوة من هنا
+          <input dir="ltr" className="rounded-xl bg-bg p-3" readOnly value={url} onFocus={e => e.target.select()} />
+        </label>
       )}
     </Card>
   )

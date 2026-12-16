@@ -12,7 +12,7 @@ SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
 os.makedirs(SHOTS_DIR, exist_ok=True)
 from playwright.sync_api import expect, sync_playwright
 
-BASE = "http://localhost:5173"
+BASE = os.environ.get("E2E_BASE", "http://localhost:5173").rstrip("/")
 OUT = SHOTS_DIR
 DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
@@ -57,12 +57,25 @@ with sync_playwright() as p:
     host.get_by_role("button", name="3 جولات").click()
     host.get_by_role("button", name="20 ث").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
-    host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
-    code = host.url.rsplit("/", 1)[1]
+    host.wait_for_url(re.compile(r"/\?room=[A-Z0-9]{6}$"))
+    code = host.url.rsplit("=", 1)[1]
     ok(f"room created {code}")
 
     # Guest 1 joins by link
-    g1.goto(f"{BASE}/r/{code}")
+    hctx.grant_permissions(["clipboard-read", "clipboard-write"])
+    host.bring_to_front()
+    host.get_by_role("button", name="نسخ الرابط").click()
+    expect(host.get_by_text("تم", exact=True)).to_be_visible()
+    invite = host.evaluate("navigator.clipboard.readText()")
+    assert invite == host.url == f"{BASE}/?room={code}", invite
+    host.evaluate("Object.defineProperty(navigator, 'share', {value: async data => {window.shared = data.url}})")
+    host.get_by_role("button", name="دعوة").click()
+    assert host.evaluate("window.shared") == invite
+    response = g1.goto(invite)
+    assert response.status == 200
+    expect(g1.get_by_text("انضم للعبة")).to_be_visible()
+    expect(g1.get_by_text(code, exact=True)).to_be_visible()
+    g1.reload()
     expect(g1.get_by_text("انضم للعبة")).to_be_visible()
     g1.get_by_placeholder("مثلًا: أبو سعود").fill("سارة")
     g1.get_by_role("button", name="الصورة 🐼").click()

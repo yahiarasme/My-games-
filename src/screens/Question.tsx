@@ -29,7 +29,12 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
           <span className="text-lg font-bold">
             الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
           </span>
-          <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
+          <p className="flex items-center gap-2 text-sm text-ink-soft" aria-live="polite" aria-atomic="true">
+            <span>أرسلوا إجاباتهم</span>
+            <span dir="ltr" className="num font-semibold text-ink">
+              {round.submitted_count}/{round.eligible_count}
+            </span>
+          </p>
         </div>
         <Timer remainingMs={remaining} totalMs={totalMs} />
       </header>
@@ -131,23 +136,6 @@ function AnswerFooter({
       >
         {label}
       </Button>
-    </div>
-  )
-}
-
-function SubmittedProgress({ submitted, total }: { submitted: number; total: number }) {
-  const pct = total > 0 ? (submitted / total) * 100 : 0
-  return (
-    <div className="flex flex-col gap-1.5" aria-live="polite">
-      <div className="flex justify-between text-sm text-ink-soft">
-        <span>أرسلوا إجاباتهم</span>
-        <span className="num font-semibold text-ink">
-          {submitted}/{total}
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line">
-        <motion.div className="h-full rounded-full bg-ink" animate={{ width: `${pct}%` }} transition={{ duration: 0.3 }} />
-      </div>
     </div>
   )
 }
