@@ -33,7 +33,19 @@ export interface RevealResult {
   value: number | null
   distance: number | null
   points: number
+  /** المتكرر غلط only */
+  normalized?: string | null
+  status?: AnswerStatus
+  source?: 'system' | 'host' | null
+  canonical?: string | null
+  /** the accepted answer the system matched, whatever the host decided */
+  matched?: string | null
+  same_count?: number | null
 }
+
+/** accepted = counts; unknown = waiting for the host; rejected = wrong; none = no answer. */
+export type AnswerStatus = 'accepted' | 'unknown' | 'rejected' | 'none'
+export type ReviewVerdict = 'correct' | 'wrong' | 'auto'
 
 export interface RoundView {
   id: string
@@ -62,6 +74,7 @@ export interface RoundView {
   } | null
   reveal?: {
     numeric_target: number | null
+    accepted_answers?: string[]
     results: RevealResult[]
   }
 }

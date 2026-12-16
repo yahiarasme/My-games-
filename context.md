@@ -117,7 +117,7 @@ Players can join quickly, complete all three games, recover from temporary conne
 
 **Next (in order)**
 1. Test with real phones at a real gathering.
-2. Slice 2: المتكرر غلط (Arabic normalization, aliases, host review of unknown answers).
+2. Slice 2: المتكرر غلط is built on a branch (migration 010, host review/override of verdicts); needs merging and migration 010 on the live database.
 3. Slice 3: الأغلبية تكسب. Then host controls, host failover, integrity modes, release polish (PWA, motion pass, accessibility).
 
 **Known limits**: private/incognito windows lose the guest identity when closed; the Supabase Free project pauses after 7 days without activity (data kept).

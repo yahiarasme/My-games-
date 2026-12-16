@@ -70,7 +70,7 @@ with sync_playwright() as p:
     admin.get_by_label("كلمة المرور").fill("correct-horse")
     admin.get_by_role("button", name="دخول").click()
     expect(admin.get_by_role("button", name="نظرة عامة")).to_be_visible()
-    expect(admin.get_by_text("متاحة للعب")).to_be_visible()
+    expect(admin.get_by_text("متاحة للعب").first).to_be_visible()
     admin.screenshot(path=f"{SHOTS}/a1-overview.png", full_page=True)
     ok("admin signs in and sees the overview")
 

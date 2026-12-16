@@ -260,8 +260,8 @@ $$;
 select gen_random_uuid() as owner8 \gset
 set role authenticated;
 select tests.login(:'owner8');
-select public.list_library() #>> '{rows,0,id}' as game8 \gset
-select tests.ok(public.library_cover(:'game8') = public.list_library() #> '{rows,0}',
+select r->>'id' as game8 from jsonb_array_elements(public.list_library() -> 'rows') r where r->>'game_type'='closest' \gset
+select tests.ok(public.library_cover(:'game8') = (select r from jsonb_array_elements(public.list_library() -> 'rows') r where r->>'id'=:'game8'),
                 'lobby and host get exactly the same public card');
 select tests.ok(public.library_cover(gen_random_uuid()) = '{"cover":null}'::jsonb, 'unknown card reveals no metadata');
 select tests.expect_error(format('select public.host_configured_game(%L,''هند'',''🦊'',3,1,''{}'')',:'game8'),'invalid_settings');
@@ -283,7 +283,7 @@ declare
   rd public.rounds;
 begin
   perform tests.login(gen_random_uuid());
-  room_id20 := (public.host_configured_game((public.list_library() #>> '{rows,0,id}')::uuid,
+  room_id20 := (public.host_configured_game((select (r->>'id')::uuid from jsonb_array_elements(public.list_library() -> 'rows') r where r->>'game_type'='closest'),
     'هند','🦊',20,30,'{}')->>'room_id')::uuid;
   perform public.start_game(room_id20);
   for i in 1..20 loop
@@ -296,4 +296,134 @@ begin
     '20 distinct questions and 20 distinct picks yield 210 points');
 end;
 $$;
+-- المتكرر غلط ----------------------------------------------------------------------
+reset role;
+select tests.ok(app_private.normalize_answer('  الإمَارَات  العربيّة! ') = app_private.normalize_answer('امارات العربيه'),
+                'normalization ignores tashkeel, alef/taa forms, a leading ال, punctuation and spacing');
+select tests.ok(app_private.normalize_answer('عبد الله') = app_private.normalize_answer('عبدالله'), 'spaces are not meaningful');
+select tests.ok(app_private.normalize_answer('٣ ليبـــيا') = '3ليبيا', 'Arabic digits and tatweel normalize');
+select tests.ok(app_private.normalize_answer('مصر') <> app_private.normalize_answer('مصري'), 'distinct words stay distinct');
+
+update public.questions set status = 'draft' where game_type = 'unique_answer';
+do $$
+declare
+  q jsonb := '{"game_type":"unique_answer","difficulty":"easy","status":"published","accepted_answers":[
+    {"answer":"مصر","aliases":["جمهورية مصر العربية"]},{"answer":"المغرب","aliases":[]},
+    {"answer":"تونس","aliases":[]},{"answer":"ليبيا","aliases":[]}]}';
+begin
+  perform app_private.save_question((app_private.validate_question(q || '{"prompt":"اختبار فريد أول"}') -> 'q'), null);
+  perform app_private.save_question((app_private.validate_question(q || '{"prompt":"اختبار فريد ثان"}') -> 'q'), null);
+end;
+$$;
+select md5(string_agg(k.accepted_answers::text, ',' order by k.question_id)) as keys_before
+  from public.private_answer_keys k join public.questions q on q.id = k.question_id
+ where q.game_type = 'unique_answer' \gset
+
+do $$
+declare
+  h uuid := gen_random_uuid(); a uuid := gen_random_uuid(); b uuid := gen_random_uuid();
+  c uuid := gen_random_uuid(); d uuid := gen_random_uuid(); e uuid := gen_random_uuid();
+  room jsonb; rid uuid; code text; rd public.rounds; snap jsonb; pts jsonb; d_norm text; c_norm text; pid uuid;
+begin
+  perform tests.login(h);
+  room := public.create_room('هند', '🦊'); rid := (room ->> 'room_id')::uuid; code := room ->> 'code';
+  perform tests.login(a); perform public.join_room(code, 'أحمد', '🐼');
+  perform tests.login(b); perform public.join_room(code, 'بسمة', '🐸');
+  perform tests.login(c); perform public.join_room(code, 'كريم', '🐯');
+  perform tests.login(d); perform public.join_room(code, 'دينا', '🐨');
+  perform tests.login(e); perform public.join_room(code, 'عمر', '🐵');
+  perform tests.login(h);
+  perform public.update_room_settings(rid, 'unique_answer', 2, 30);
+  perform public.start_game(rid);
+  select * into strict rd from public.rounds where room_id = rid and round_number = 1;
+
+  perform tests.expect_error(format('select public.submit_answer(%L, ''   '', gen_random_uuid())', rd.id), 'invalid_answer');
+  perform tests.expect_error(format('select public.submit_answer(%L, ''!!؟'', gen_random_uuid())', rd.id), 'invalid_answer');
+  perform tests.ok((public.submit_answer(rd.id, 'مِصْر', gen_random_uuid(), 99) ->> 'point_pick') is null,
+                   'point picks are ignored outside الأقرب صح');
+  perform tests.login(a); perform public.submit_answer(rd.id, 'جمهورية مصر العربية', gen_random_uuid());
+  perform tests.login(b); perform public.submit_answer(rd.id, 'المغرب', gen_random_uuid());
+  perform tests.login(c); perform public.submit_answer(rd.id, 'ليبـــيا', gen_random_uuid());
+  perform tests.login(d); perform public.submit_answer(rd.id, 'الجزائر', gen_random_uuid());
+
+  perform tests.login(h);
+  snap := public.get_room_snapshot(code);
+  perform tests.ok(snap -> 'round' -> 'reveal' is null and position('المغرب' in snap::text) = 0
+                   and position('accepted_answers' in snap::text) = 0,
+                   'host sees neither answers nor the key before reveal');
+
+  update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = rd.id;
+  snap := public.get_room_snapshot(code);
+  select jsonb_object_agg(r ->> 'player_id', r) into pts from jsonb_array_elements(snap #> '{round,reveal,results}') r;
+  pid := (select id from public.players where auth_user_id = h);
+  perform tests.ok((pts -> pid::text ->> 'points')::int = 0 and (pts -> pid::text ->> 'same_count')::int = 2,
+                   'an alias of the same answer is a duplicate (0 points each)');
+  perform tests.ok((pts -> (select id from public.players where auth_user_id = b)::text ->> 'points')::int = 1,
+                   'a unique accepted answer scores 1');
+  perform tests.ok((pts -> (select id from public.players where auth_user_id = c)::text ->> 'points')::int = 1,
+                   'tatweel does not stop a match');
+  perform tests.ok(pts -> (select id from public.players where auth_user_id = d)::text ->> 'status' = 'unknown',
+                   'an answer outside the key waits for the host');
+  perform tests.ok(pts -> (select id from public.players where auth_user_id = e)::text ->> 'status' = 'none',
+                   'no submission scores 0');
+  perform tests.ok(jsonb_array_length(snap #> '{round,reveal,accepted_answers}') = 4, 'reveal lists the accepted answers');
+  d_norm := pts -> (select id from public.players where auth_user_id = d)::text ->> 'normalized';
+  c_norm := pts -> (select id from public.players where auth_user_id = c)::text ->> 'normalized';
+
+  perform tests.expect_error(format('select public.next_round(%L)', rid), 'review_pending');
+  perform tests.login(b);
+  perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'')', rd.id, d_norm), 'host_only');
+  perform tests.login(h);
+  perform tests.expect_error(format('select public.review_answers(%L, array[''شيء'' ], ''correct'')', rd.id), 'invalid_request');
+  perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''maybe'')', rd.id, d_norm), 'invalid_request');
+  perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'', ''الجزائر'')', rd.id, d_norm), 'invalid_request');
+
+  -- Host accepts an unknown answer, then counts it as an existing answer, then reverts it.
+  perform public.review_answers(rd.id, array[d_norm], 'correct');
+  perform tests.ok((select points from public.round_scores sc join public.players p on p.id = sc.player_id
+                     where sc.round_id = rd.id and p.auth_user_id = d) = 1, 'host can accept an unknown answer');
+  perform public.review_answers(rd.id, array[d_norm], 'correct', 'المغرب');
+  perform tests.ok((select sum(points) from public.round_scores sc join public.players p on p.id = sc.player_id
+                     where sc.round_id = rd.id and p.auth_user_id in (b, d)) = 0,
+                   'accepting it as an existing answer makes both duplicates');
+  perform public.review_answers(rd.id, array[d_norm], 'auto');
+  perform tests.expect_error(format('select public.next_round(%L)', rid), 'review_pending');
+  perform public.review_answers(rd.id, array[d_norm], 'correct');
+  -- Host overrides a verdict the system was sure about.
+  perform public.review_answers(rd.id, array[c_norm], 'wrong');
+  snap := public.get_room_snapshot(code);
+  perform tests.ok((select jsonb_object_agg(p ->> 'display_name', (p ->> 'score')::int) from jsonb_array_elements(snap -> 'players') p)
+                   = '{"هند":0,"أحمد":0,"بسمة":1,"كريم":0,"دينا":1,"عمر":0}'::jsonb,
+                   'match totals follow the host''s verdicts');
+  perform tests.ok((select count(*) from public.activity_logs where round_id = rd.id and action = 'answer.review') = 5,
+                   'every review is logged');
+
+  perform public.next_round(rid);
+  perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'')', rd.id, c_norm), 'invalid_phase');
+
+  -- Round 2: three identical answers all score zero.
+  select * into strict rd from public.rounds where room_id = rid and round_number = 2;
+  perform public.submit_answer(rd.id, 'تونس', gen_random_uuid());
+  perform tests.login(a); perform public.submit_answer(rd.id, 'تُونِس', gen_random_uuid());
+  perform tests.login(b); perform public.submit_answer(rd.id, ' تونس.', gen_random_uuid());
+  perform tests.login(c); perform public.submit_answer(rd.id, 'مصر', gen_random_uuid());
+  perform tests.login(d); perform public.submit_answer(rd.id, 'ليبيا', gen_random_uuid());
+  perform tests.login(e); perform public.submit_answer(rd.id, 'المغرب', gen_random_uuid());
+  perform tests.ok((select state from public.rounds where id = rd.id) = 'REVEAL', 'early lock reveals once everyone answers');
+  perform tests.ok((select array_agg(points order by p.joined_at) from public.round_scores sc
+                      join public.players p on p.id = sc.player_id where sc.round_id = rd.id) = array[0,0,0,1,1,1],
+                   'three identical answers score zero; unique ones score 1');
+  perform tests.login(h);
+  perform public.next_round(rid);
+  perform tests.ok((select phase from public.rooms where id = rid) = 'FINISHED', 'game finishes after the last round');
+end;
+$$;
+select tests.ok((select md5(string_agg(k.accepted_answers::text, ',' order by k.question_id))
+                   from public.private_answer_keys k join public.questions q on q.id = k.question_id
+                  where q.game_type = 'unique_answer') = :'keys_before',
+                'host verdicts never change the question bank');
+set role authenticated;
+select tests.expect_error($$select * from public.answer_reviews$$, 'permission denied');
+select tests.expect_error($$select * from public.activity_logs$$, 'permission denied');
+reset role;
 \echo 'ALL ENGINE TESTS PASSED'

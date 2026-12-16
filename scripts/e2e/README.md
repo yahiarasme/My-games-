@@ -10,11 +10,12 @@ npm i --no-save pg && pip install playwright            # once
 printf 'VITE_SUPABASE_URL=http://localhost:54321\nVITE_SUPABASE_ANON_KEY=local\n' > .env.local
 node scripts/e2e/stand-in.mjs &                          # :54321
 npx vite --port 5173 &                                   # :5173
-for t in game resilience admin; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
+for t in game resilience admin unique; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
 ```
 
 - `game.py`: 3 phones play a full game (join by link and code, early lock, refresh, offline, host offline).
 - `resilience.py`: browser fully closed and reopened, back via home + code, weak 3G, offline through a deadline, late answer.
+- `unique.py`: المتكرر غلط with 3 phones (alias duplicate, unknown answer, host accepts, overrides and reverts a verdict).
 - `admin.py`: admin login, editor for all 3 games, categories, packs, CSV import errors/commit, export, lobby filters.
 
 Test logins: `admin@lamma.test` / `player@lamma.test`, password `correct-horse` (stand-in only).

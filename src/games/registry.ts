@@ -26,7 +26,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'جاوب صح، بس بإجابة ما حدّ غيرك قالها.',
     accent: 'var(--color-purple)',
     emoji: '🦄',
-    available: false,
+    available: true,
   },
   {
     id: 'majority',

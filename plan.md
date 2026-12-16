@@ -119,7 +119,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | # | Slice | Status | Gate |
 |---|---|---|---|
 | 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
-| 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | Next | Alias/duplicate/review tests |
+| 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Built** (PR, not yet live) | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
 | 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
 | 4 | Host controls: pause/resume, skip, remove player, review queue, activity log | | Role + phase tests |
 | 5 | Host failover: disconnect grace, secure recovery, atomic transfer | | Simultaneous-transfer test |
@@ -295,3 +295,11 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - The lobby uses the same detailed GameInfo card as host setup. Pack question count and play history are separate from the room’s chosen rounds and timer.
 - Migration 009 keeps the cover response compatible with older clients. The lobby loads the public card by ID once per mount. Hidden packs return only a null cover.
 - Local SQL checks compare the response to the public library card and check draft visibility. Browser tests check the host and guests joining by link and code.
+
+### Slice 2 — المتكرر غلط (unique answers)
+- Migration 010: `normalize_answer` (case, Arabic/Persian digits, tashkeel, tatweel, أ/إ/آ/ٱ→ا, ى→ي, ة→ه, ؤ→و, ئ→ي, punctuation, a leading ال, all spaces), `score_unique` (each accepted canonical answer given by exactly one eligible player scores 1; aliases of the same answer are duplicates), enabled game type, 12 seeded published questions and a published library card.
+- Answers outside the key are `unknown` (0 points) until the host judges them on the reveal screen. **Owner decision (2026-12-16):** the host can override the system's verdict on any answer: correct, correct *as* an existing accepted answer (so it can be a duplicate), wrong, or back to the system. The round is rescored and the match totals and ranking follow. Verdicts live in `answer_reviews` for that round only and are never written to the question bank. Every review is written to `activity_logs`.
+- Only the round on screen can be reviewed. `next_round` refuses (`review_pending`) while any answer is unjudged; the host has a one-tap “mark the rest wrong”.
+- Point picks stay a الأقرب صح mechanic; المتكرر غلط ignores them.
+- Verified locally: database suites 3 runs in a row (101 checks incl. normalization, alias duplicates, three-way duplicates, unknown → host accept, accept-as-existing, revert, override of a system match, host-only, invalid requests, review after moving on refused, bank unchanged, tables closed to clients), 28 unit tests, production build, and browser e2e `game`, `resilience`, `admin`, `unique` (3 phones).
+- Not yet verified: live Supabase (migration 010 not applied), real phones.
