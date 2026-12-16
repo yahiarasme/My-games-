@@ -4,6 +4,7 @@ import { Timer } from '@/components/Timer'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
+import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -15,12 +16,14 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
   const remaining = useCountdown(round.deadline_at)
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
   const locked = remaining <= 0
+  // المتكرر غلط: once I've answered, show everyone's answers as they arrive instead of a waiting screen.
+  const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
 
   return (
     <Screen
       screenKey={`q-${round.id}`}
       footer={
-        round.i_am_eligible ? (
+        round.i_am_eligible && !showLive ? (
           <AnswerFooter key={round.id} snap={snap} round={round} locked={locked} refresh={refresh} />
         ) : undefined
       }
@@ -49,6 +52,8 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
           <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
         </Card>
       </motion.div>
+
+      {showLive && <LiveAnswers round={round} players={snap.players} meId={snap.me.player_id} />}
 
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">انضممت أثناء هذه الجولة. شاهد الآن، وستلعب من الجولة القادمة.</Card>

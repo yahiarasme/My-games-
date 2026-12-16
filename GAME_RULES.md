@@ -10,6 +10,7 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 - No submission scores 0. A round with no submissions scores 0 for everyone.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
+  - Exception (المتكرر غلط only, owner decision 2026-12-16): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
 
 ## Question bank (admin)
 

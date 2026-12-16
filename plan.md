@@ -318,3 +318,9 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Scoring: `score_unique` pays the stake in a final round (+stake if accepted and unique, −stake otherwise; stake 0 never moves). Host review and the green/red switch work exactly as in normal rounds and rescore the wager. `next_round` still waits for pending reviews.
 - RPCs: `vote_final_difficulty`, `set_final_stake`. Client: `screens/Wager.tsx`. Only المتكرر غلط has the wager.
 - Tests: `supabase/tests/final_wager.test.sql` (in `scripts/test-db.sh`) and browser e2e `scripts/e2e/wager.py` (3 phones). Verified locally: all DB suites, typecheck, build, e2e wager/unique/game/resilience. Not verified: live Supabase, real phones.
+
+### Live answers after submitting — المتكرر غلط (2026-12-16, migration 013) — not yet applied live
+- Owner's ask: instead of a waiting screen, a player who has answered sees everyone's answers appear as they submit.
+- `get_room_snapshot` adds `round.live_answers` (player id + text, in submission order) **only** when the caller has submitted in an ANSWERING unique-answer round. Non-submitters, spectators and non-unique games get nothing; the key and verdicts are still reveal-only. This deliberately relaxes the "no other players' answers before REVEAL" rule for this one case; the engine test now asserts both sides.
+- Client: `games/unique/LiveAnswers.tsx`, shown on the question screen in place of the answer footer once `my_submission` exists. Realtime already refetches on every submission.
+- Tests: engine test (submitter sees answers, non-submitter doesn't, no verdict/key) and `scripts/e2e/unique.py` (3 phones).

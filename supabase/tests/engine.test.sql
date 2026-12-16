@@ -348,9 +348,17 @@ begin
 
   perform tests.login(h);
   snap := public.get_room_snapshot(code);
-  perform tests.ok(snap -> 'round' -> 'reveal' is null and position('المغرب' in snap::text) = 0
-                   and position('accepted_answers' in snap::text) = 0,
-                   'host sees neither answers nor the key before reveal');
+  perform tests.ok(snap -> 'round' -> 'reveal' is null and position('accepted_answers' in snap::text) = 0,
+                   'host never sees the key or verdicts before reveal');
+  perform tests.ok(jsonb_array_length(snap #> '{round,live_answers}') = 5
+                   and position('المغرب' in (snap #> '{round,live_answers}')::text) > 0
+                   and position('verdict' in snap::text) = 0 and position('status' in (snap #> '{round,live_answers}')::text) = 0,
+                   'a player who already answered sees the others'' answers so far (text only)');
+  perform tests.login(e);
+  snap := public.get_room_snapshot(code);
+  perform tests.ok(snap #> '{round,live_answers}' is null and position('المغرب' in snap::text) = 0,
+                   'a player who has not answered yet sees no one else''s answer');
+  perform tests.login(h);
 
   update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = rd.id;
   snap := public.get_room_snapshot(code);

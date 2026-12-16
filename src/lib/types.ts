@@ -74,6 +74,8 @@ export interface RoundView {
   submitted_count: number
   i_am_eligible: boolean
   my_used_picks: number[]
+  /** المتكرر غلط: what others have submitted so far; only sent once I have submitted myself */
+  live_answers?: { player_id: string; answer: string }[]
   my_submission: {
     receipt_id: string
     answer: string

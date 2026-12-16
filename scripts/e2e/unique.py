@@ -69,7 +69,15 @@ with sync_playwright() as p:
     g1.screenshot(path=f"{OUT}/unique-01-question.png")
     host.get_by_role("button", name="أرسل الإجابة").click()
     g1.get_by_role("button", name="أرسل الإجابة").click()
-    expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible()
+    # Answered players move to a live board of everyone's answers; g2 hasn't answered and sees none.
+    expect(g1.get_by_text("الإجابات لحد دلوقتي")).to_be_visible()
+    expect(g1.get_by_text("مِصْر")).to_be_visible(timeout=10_000)
+    expect(host.get_by_text("جمهورية مصر العربية")).to_be_visible(timeout=10_000)
+    expect(g1.get_by_text("لسه 1 بيجاوبوا")).to_be_visible()
+    expect(g2.get_by_text("الإجابات لحد دلوقتي")).to_have_count(0)
+    expect(g2.get_by_text("مِصْر")).to_have_count(0)
+    g1.screenshot(path=f"{OUT}/unique-01b-live-answers.png", full_page=True)
+    ok("answered players see others' answers live; a player who hasn't answered sees none")
     g2.locator("#answer").fill("فرنسا")
     g2.get_by_role("button", name="أرسل الإجابة").click()
     for pg in (host, g1, g2):
