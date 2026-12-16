@@ -1,0 +1,2 @@
+# Agent instructions
+Read context.md and relevant plan.md sections first. Keep rules independent of UI. This branch is a local, pass-and-play prototype only; never represent it as online multiplayer or secure against cheating. Keep runtime AI usage zero. No secrets or answer keys in production client bundles. Add tests and document actual verification. Provisional scoring: one point, all ties win. No paid services without approval.
