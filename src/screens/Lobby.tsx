@@ -1,4 +1,7 @@
-import { Crown } from 'lucide-react'
+import { Clock3, Layers, Settings } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { navigate, roomPath, useRoute } from '@/lib/router'
+import { RoomSettingsPage } from './RoomSettingsPage'
 import { AnimatePresence, motion } from 'motion/react'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -11,101 +14,6 @@ import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { RoomSnapshot } from '@/lib/types'
-
-const ROUND_OPTIONS = [3, 5, 10]
-const DIFFICULTIES = [
-  { id: 'easy', label: 'سهل' },
-  { id: 'medium', label: 'متوسط' },
-  { id: 'hard', label: 'صعب' },
-] as const
-
-/** Multi-select chips; nothing selected means "all". */
-function MultiChips({
-  label,
-  options,
-  selected,
-  disabled,
-  onChange,
-}: {
-  label: string
-  options: { id: string; label: string; count?: number }[]
-  selected: string[]
-  disabled: boolean
-  onChange: (v: string[]) => void
-}) {
-  const all = selected.length === 0
-  const chip = (active: boolean) =>
-    cn(
-      'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
-      active ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
-    )
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium text-ink-soft">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={disabled} aria-pressed={all} className={chip(all)} onClick={() => onChange([])}>
-          الكل
-        </button>
-        {options.map((o) => {
-          const on = selected.includes(o.id)
-          return (
-            <button
-              key={o.id}
-              type="button"
-              disabled={disabled}
-              aria-pressed={on}
-              className={chip(on)}
-              onClick={() => onChange(on ? selected.filter((x) => x !== o.id) : [...selected, o.id])}
-            >
-              {o.label}
-              {o.count !== undefined && <span className="num text-xs opacity-70">{o.count}</span>}
-            </button>
-          )
-        })}
-      </div>
-    </fieldset>
-  )
-}
-const SECOND_OPTIONS = [20, 30, 45, 60]
-
-function Chips({
-  label,
-  options,
-  value,
-  suffix,
-  disabled,
-  onPick,
-}: {
-  label: string
-  options: number[]
-  value: number
-  suffix: string
-  disabled: boolean
-  onPick: (v: number) => void
-}) {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium text-ink-soft">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <button
-            key={o}
-            type="button"
-            disabled={disabled}
-            aria-pressed={value === o}
-            onClick={() => onPick(o)}
-            className={cn(
-              'min-h-11 min-w-16 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
-              value === o ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
-            )}
-          >
-            <span className="num">{o}</span> {suffix}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 export function Lobby({
   snap,
@@ -122,22 +30,29 @@ export function Lobby({
   const game = gameMeta(room.game_type)
   const showPresence = online.size > 0
 
-  const available = Math.min(room.settings.library_count ?? 10, 10)
-  const roundOptions = [...new Set([...ROUND_OPTIONS.filter(n => n <= available), available, room.settings.rounds])].sort((a, b) => a - b)
-  const selectedDifficulties = room.settings.difficulties ?? []
+  const route = useRoute()
+  const [cover, setCover] = useState<string | null>(null)
+  const id = room.settings.library_id
+  useEffect(() => {
+    if (!id) return
+    let active = true
+    api
+      .cover(id)
+      .then((data) => {
+        if (active) setCover(data.cover)
+      })
+      .catch(() => {
+        // Keep the game's icon if the cover is unavailable.
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
 
-  const save = (
-    patch: Partial<{ rounds: number; seconds: number; difficulties: string[] }>,
-  ) =>
-    run(() =>
-      api.updateSettings(
-        room.id,
-        room.game_type,
-        patch.rounds ?? room.settings.rounds,
-        patch.seconds ?? room.settings.answer_seconds,
-        patch.difficulties ?? selectedDifficulties,
-      ),
-    )
+  if (isHost && route.name === 'room' && route.settings) {
+    return <RoomSettingsPage room={room} refresh={refresh} />
+  }
+  const name = room.settings.library_name ?? game.name
 
   return (
     <Screen
@@ -173,8 +88,35 @@ export function Lobby({
     >
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
-        <span className="rounded-full bg-surface px-3 py-1 text-sm ring-1 ring-line">{isHost ? 'أنت المضيف' : 'لاعب'}</span>
+        {isHost && (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+            <Settings size={17} aria-hidden /> الإعدادات
+          </Button>
+        )}
       </header>
+
+      <Card className="flex items-center gap-4 p-4">
+        {cover ? (
+          <img src={cover} alt="غلاف اللعبة" className="size-20 shrink-0 rounded-2xl object-cover" />
+        ) : (
+          <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-2xl bg-blue/15 text-4xl">
+            {game.emoji}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold break-words">{name}</h1>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
+            <span className="flex items-center gap-1">
+              <Layers size={15} aria-hidden />
+              {room.settings.rounds} جولات
+            </span>
+            <span className="flex items-center gap-1">
+              <Clock3 size={15} aria-hidden />
+              {room.settings.answer_seconds} ثانية
+            </span>
+          </div>
+        </div>
+      </Card>
 
       <RoomCode code={room.code} />
 
@@ -182,7 +124,7 @@ export function Lobby({
         <h2 className="font-bold">
           اللاعبون <span className="num text-ink-soft">({players.length}/20)</span>
         </h2>
-        <ul className="grid grid-cols-4 gap-3">
+        <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
           <AnimatePresence initial={false}>
             {players.map((p) => (
               <motion.li
@@ -192,76 +134,22 @@ export function Lobby({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.6 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-                className="flex flex-col items-center gap-1"
+                className="flex min-w-0 flex-col items-center gap-1.5"
               >
-                <span className="relative">
-                  <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
-                  {p.id === room.host_player_id && (
-                    <Crown className="absolute -top-2 -end-1 size-5 fill-reward text-ink" aria-label="المضيف" />
-                  )}
-                </span>
-                <span className={cn('w-full truncate text-center text-xs', p.id === me.player_id && 'font-bold')}>
+                <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                <span
+                  title={p.display_name}
+                  className={cn('w-full truncate text-center text-sm', p.id === me.player_id && 'font-bold')}
+                >
                   {p.display_name}
                 </span>
+                {p.id === room.host_player_id && (
+                  <span className="rounded-full bg-primary/25 px-3 py-1 text-xs font-bold text-ink">المضيف</span>
+                )}
               </motion.li>
             ))}
           </AnimatePresence>
         </ul>
-      </Card>
-
-      <Card className="flex flex-col gap-5">
-        <h2 className="font-bold">اللعبة</h2>
-        {isHost ? (
-          <>
-            <p className="text-lg font-bold break-words">{game.emoji} {room.settings.library_name ?? game.name}</p>
-            <Chips
-              label="عدد الجولات"
-              options={roundOptions}
-              value={room.settings.rounds}
-              suffix="جولات"
-              disabled={busy}
-              onPick={(v) => save({ rounds: v })}
-            />
-            <Chips
-              label="وقت الإجابة"
-              options={SECOND_OPTIONS}
-              value={room.settings.answer_seconds}
-              suffix="ث"
-              disabled={busy}
-              onPick={(v) => save({ seconds: v })}
-            />
-            <MultiChips
-              label="الصعوبة"
-              options={DIFFICULTIES.map((d) => ({ id: d.id, label: d.label }))}
-              selected={selectedDifficulties}
-              disabled={busy}
-              onChange={(v) => save({ difficulties: v })}
-            />
-          </>
-        ) : (
-          <div className="flex items-center gap-3">
-            <span className="text-3xl" aria-hidden>
-              {game.emoji}
-            </span>
-            <div className="flex flex-col">
-              <span className="font-bold">{room.settings.library_name ?? game.name}</span>
-              <span className="text-sm text-ink-soft">
-                <span className="num">{room.settings.rounds}</span> جولات ·{' '}
-                <span className="num">{room.settings.answer_seconds}</span> ثانية لكل سؤال
-              </span>
-              {selectedDifficulties.length > 0 && (
-                <span className="text-sm text-ink-soft">
-                  {selectedDifficulties.map((d) => DIFFICULTIES.find((x) => x.id === d)?.label).join('، ')}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-        <p className="text-sm leading-relaxed text-ink-soft">{game.tagline}</p>
-        <p className="rounded-2xl bg-bg p-3 text-sm leading-relaxed">
-          لكل لاعب قيم من 1 إلى {room.settings.rounds}. اختر قيمة مع كل إجابة.
-          إذا كنت الأقرب تكسب نقاطها، وتُستخدم مرة واحدة حتى لو خسرت. إذا لم تختر أو لم تُجب، تُستخدم أقل قيمة متبقية. يفوز صاحب أعلى مجموع.
-        </p>
       </Card>
     </Screen>
   )

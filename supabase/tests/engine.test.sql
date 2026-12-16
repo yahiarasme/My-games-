@@ -255,4 +255,22 @@ begin
                     where sc.player_id = absent_id), 'offline player spends 1 through 10 in order, earns zero');
 end;
 $$;
+
+-- Creating a configured room is atomic, including the host identity.
+select gen_random_uuid() as owner8 \gset
+set role authenticated;
+select tests.login(:'owner8');
+select public.list_library() #>> '{rows,0,id}' as game8 \gset
+select tests.ok(public.library_cover(:'game8') ? 'cover','library thumbnail is independent of room snapshots');
+select tests.expect_error(format('select public.host_configured_game(%L,''هند'',''🦊'',3,1,''{}'')',:'game8'),'invalid_settings');
+reset role;
+select tests.ok(not exists(select 1 from public.players where auth_user_id=:'owner8'),'invalid settings roll back host and room');
+set role authenticated;
+select public.host_configured_game(:'game8','هند','🦊',3,45,array['hard']) as configured \gset
+select public.get_room_snapshot(:'configured'::jsonb->>'code') #> '{room,settings}' as initial8 \gset
+select tests.ok(:'initial8'::jsonb @> '{"rounds":3,"answer_seconds":45,"difficulties":["hard"]}', 'settings applied before guests join');
+select tests.login(gen_random_uuid());
+select public.join_room(:'configured'::jsonb->>'code','عمر','🐯');
+select tests.expect_error(format('select public.update_room_settings(%L,''closest'',5,20)',:'configured'::jsonb->>'room_id'),'host_only');
+reset role;
 \echo 'ALL ENGINE TESTS PASSED'
