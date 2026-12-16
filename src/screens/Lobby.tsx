@@ -108,7 +108,7 @@ export function Lobby({
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
             <span className="flex items-center gap-1">
               <Layers size={15} aria-hidden />
-              {room.settings.rounds} جولات
+              {room.settings.rounds} {room.settings.rounds > 10 ? 'جولة' : 'جولات'}
             </span>
             <span className="flex items-center gap-1">
               <Clock3 size={15} aria-hidden />

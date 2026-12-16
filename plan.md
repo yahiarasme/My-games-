@@ -289,3 +289,4 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Migration 008 adds atomic room creation with validated options and a separate public cover lookup. Existing room creation and settings functions remain compatible.
 - The host picks options on the selected game's page. A separate /r/:code/settings route lets the host save or discard a draft while everyone can still join. The waiting room shows the pack name and cover, round/time summary, invitation and roster. The host has a text badge.
 - Verified locally with database tests, browser tests for sharing, host-only edits, discarding a draft, guest updates, and a custom pack cover, plus the production build and 25 unit tests.
+- The host can select 20 rounds when the pack has at least 20 playable questions. Local SQL verified 20 unique questions and picks totaling 210 points. The mobile browser test covered setup, editing and a 20-point win.

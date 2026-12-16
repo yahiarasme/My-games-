@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/cn'
 import type { GameOptions } from '@/lib/types'
 
-const ROUND_OPTIONS = [3, 5, 10]
+const ROUND_OPTIONS = [3, 5, 10, 20]
 const DIFFICULTIES = [
   { id: 'easy', label: 'سهل' },
   { id: 'medium', label: 'متوسط' },
@@ -69,7 +69,7 @@ function Chips({
   label: string
   options: number[]
   value: number
-  suffix: string
+  suffix: string | ((value: number) => string)
   disabled: boolean
   onPick: (v: number) => void
 }) {
@@ -85,11 +85,11 @@ function Chips({
             aria-pressed={value === o}
             onClick={() => onPick(o)}
             className={cn(
-              'min-h-11 min-w-16 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
+              'min-h-11 min-w-14 flex-1 rounded-xl px-1 text-sm font-semibold ring-1 transition disabled:opacity-60',
               value === o ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
             )}
           >
-            <span className="num">{o}</span> {suffix}
+            <span className="num">{o}</span> {typeof suffix === 'function' ? suffix(o) : suffix}
           </button>
         ))}
       </div>
@@ -108,7 +108,7 @@ export function GameOptionsForm({
   onChange: (options: GameOptions) => void
   disabled: boolean
 }) {
-  const available = Math.min(count, 10)
+  const available = Math.min(count, Math.max(...ROUND_OPTIONS))
   const rounds = [...new Set([...ROUND_OPTIONS.filter((n) => n <= available), available, options.rounds])].sort(
     (a, b) => a - b,
   )
@@ -118,7 +118,7 @@ export function GameOptionsForm({
         label="عدد الجولات"
         options={rounds}
         value={options.rounds}
-        suffix="جولات"
+        suffix={(n) => n > 10 ? 'جولة' : 'جولات'}
         disabled={disabled}
         onPick={(rounds) => onChange({ ...options, rounds })}
       />
