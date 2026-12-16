@@ -159,5 +159,14 @@ export function useRoom(code: string) {
     return () => window.clearTimeout(t)
   }, [deadlineAt, graceMs, refresh, snapshot?.room.state_version])
 
+  // Same for the final-question wager stages.
+  const wagerDeadline = snapshot?.room.phase === 'WAGER' ? snapshot.wager?.deadline_at : null
+  useEffect(() => {
+    if (!wagerDeadline) return
+    const due = Date.parse(wagerDeadline) + 400 - serverNow()
+    const t = window.setTimeout(() => void refresh(), Math.max(1_000, due))
+    return () => window.clearTimeout(t)
+  }, [wagerDeadline, refresh, snapshot?.room.state_version])
+
   return { snapshot, fatal, connection, onlinePlayers, refresh }
 }

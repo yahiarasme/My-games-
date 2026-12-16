@@ -28,7 +28,13 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-lg font-bold">
-            الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+            {round.is_final ? (
+              'السؤال الأخير 🎲'
+            ) : (
+              <>
+                الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+              </>
+            )}
           </span>
           <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
         </div>

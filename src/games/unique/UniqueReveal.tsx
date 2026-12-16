@@ -36,8 +36,11 @@ export function UniqueReveal({
 
   let headline: string
   if (!mine) headline = 'تشاهد هذه الجولة. ستلعب من الجولة القادمة.'
-  else if (mine.answer === null) headline = 'ما وصلتش إجابتك في الجولة دي.'
+  else if (mine.answer === null) headline = round.is_final && mine.stake === 20 ? 'ما جاوبتش وخسرت الرهان −٢٠ 😬' : 'ما وصلتش إجابتك في الجولة دي.'
   else if (mine.status === 'unknown') headline = 'إجابتك مستنية حكم المضيف ⏳'
+  else if (round.is_final && mine.stake === 0) headline = 'رهانك ٠. نقطك زي ما هي 🛡️'
+  else if (round.is_final && mine.status === 'accepted' && mine.points > 0) headline = 'كسبت الرهان! +٢٠ 🎉'
+  else if (round.is_final && mine.stake === 20) headline = 'خسرت الرهان −٢٠ 😬'
   else if (mine.status === 'rejected') headline = mine.source === 'host' ? 'المضيف اعتبر إجابتك غلط' : 'إجابتك غلط'
   else if (mine.points > 0) headline = 'إجابة صح ومحدش قالها غيرك! 🦄'
   else headline = `صح، بس ${(mine.same_count ?? 2) - 1 === 1 ? 'فيه حد تاني قالها' : `قالها ${(mine.same_count ?? 2) - 1} غيرك`} 😅`
@@ -81,14 +84,20 @@ export function UniqueReveal({
                 dir="ltr"
                 className={cn(
                   'num grid size-11 shrink-0 place-items-center rounded-full text-lg font-bold text-white',
-                  g.status === 'unknown' ? 'bg-line text-ink-soft' : r.points > 0 ? 'bg-[#23854d]' : 'bg-[#c93a3a]',
+                  g.status === 'unknown' || (round.is_final && r.points === 0)
+                    ? 'bg-line text-ink-soft'
+                    : r.points > 0 ? 'bg-[#23854d]' : 'bg-[#c93a3a]',
+                  round.is_final && 'text-base',
                 )}
                 aria-label={`${r.points} نقطة`}
               >
-                {g.status === 'unknown' ? '…' : r.points}
+                {g.status === 'unknown' ? '…' : round.is_final && r.points > 0 ? `+${r.points}` : r.points}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={cn('truncate text-sm', r.player_id === meId && 'font-bold')}>{p.display_name}</p>
+                <p className={cn('truncate text-sm', r.player_id === meId && 'font-bold')}>
+                  {p.display_name}
+                  {round.is_final && <span className="num ms-2 text-ink-soft">رهان {r.stake ?? 0}</span>}
+                </p>
                 <p className={cn('text-xl font-bold break-words', tone)}>{r.answer}</p>
               </div>
               {isHost ? (

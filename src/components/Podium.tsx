@@ -34,7 +34,7 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
                 className={`flex w-full flex-col items-center justify-start rounded-t-2xl pt-2 ${STEP_HEIGHT[Math.min(place, 2)]} ${STEP_COLOR[Math.min(place, 2)]}`}
               >
                 <span className="num text-2xl font-bold">{p.rank}</span>
-                <span className="text-xs font-medium"><span className="num">{p.score}</span> نقطة</span>
+                <span className="text-xs font-medium"><span className="num" dir="ltr">{p.score}</span> نقطة</span>
               </div>
             </motion.div>
           )
