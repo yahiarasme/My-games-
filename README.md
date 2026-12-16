@@ -1,37 +1,87 @@
 # لَمّة — Arabic party games
 
-Arabic-first, mobile-first party games for friends and family. One person creates a room, everyone joins from their phone with a code or QR, and the server keeps score.
+Arabic-first, mobile-first party games for friends and family. One person creates a room, everyone joins from their phone with a code or QR, and the server keeps score. No accounts for players.
 
-**Status:** الأقرب صح is playable end to end. المتكرر غلط and الأغلبية تكسب are next. See `plan.md` §11 for the roadmap and §19 for what is built and tested.
+**Play:** https://yahiarasme.github.io/My-games-/
+**Admin:** https://yahiarasme.github.io/My-games-/admin
 
-## Run it
+## Status
+
+| | |
+|---|---|
+| الأقرب صح (closest number wins) | ✅ Playable end to end |
+| المتكرر غلط (unique answers win) | ⏳ Next. Questions can already be prepared in the admin panel |
+| الأغلبية تكسب (majority wins) | ⏳ After that. Questions can already be prepared |
+| Admin panel (question bank, packs, CSV) | ✅ Live |
+| Real phones / real Realtime at a gathering | Not tested yet |
+
+Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
+
+## What players get
+
+- Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
+- Host picks the game, rounds (3/5/10), answer time (20–60 s) and difficulty.
+- Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
+- Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
+- Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.
+
+## Admin panel
+
+Sign in at `/admin` with an email and password that has been made an admin.
+
+- Questions for all three games: الأقرب صح (number + unit), المتكرر غلط (accepted answers + alternative spellings), الأغلبية تكسب (2–6 options).
+- Search and filter by game, difficulty, status and pack; publish, draft or archive in bulk.
+- Packs: a question inside a pack is only used in games when the pack is published.
+- CSV import (template inside the panel): every row is checked and nothing is saved until all rows are valid. CSV export in the same format.
+- Questions that were already played can be archived but not deleted.
+
+**Add an admin:**
+1. Supabase → Authentication → Users → **Add user** (email + password, tick auto-confirm).
+2. SQL Editor: `insert into app_private.admins (user_id, email) select id, email from auth.users where email = 'you@example.com';`
+3. Remove one: `delete from app_private.admins where email = '…';`
+
+## Stack
+
+React 19 + TypeScript + Vite · Tailwind v4 · Motion · Supabase (Postgres, anonymous Auth, Realtime, RPC) · IndexedDB drafts · GitHub Pages.
+
+All game rules, deadlines and scoring run in Postgres functions. Players never write to tables directly and never see answers before the reveal, including the host.
+
+## Run it yourself
 
 1. **Supabase project**
-   - Authentication → Sign In / Providers: turn on **Anonymous sign-ins**.
-   - SQL Editor: run `supabase/migrations/20261216000001_core.sql`, then `20261216000002_seed_closest.sql`. With the Supabase CLI instead: `supabase link` then `supabase db push`.
-   - Database → Publications: check that `rooms` is in `supabase_realtime` (the migration adds it).
-   - Authentication → Rate Limits: anonymous sign-ins are limited per IP (30/hour by default). Everyone at one gathering shares a Wi-Fi IP, so raise it if you test a lot in one evening.
+   - Authentication → Sign In / Providers: turn on **Allow anonymous sign-ins**.
+   - Run the migrations in `supabase/migrations/` in order (SQL Editor, or `supabase link` + `supabase db push`):
+     1. `…001_core.sql`: schema, security, game engine
+     2. `…002_seed_closest.sql`: 24 starter questions
+     3. `…003_pin_helper_search_path.sql`
+     4. `…004_admin.sql`: admin panel, packs, CSV import
+     5. `…005_remove_categories.sql`
+   - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash
    npm install
-   cp .env.example .env.local   # Project URL + anon key from Project Settings → API
-   npm run dev
+   cp .env.example .env.local   # Project URL + anon/publishable key from Supabase → Project Settings → API
+   npm run dev                  # add -- --host to open it from phones on the same Wi-Fi
    ```
-   To test on phones on the same Wi-Fi: `npm run dev -- --host` and open the Network URL.
-3. **Deploy**: pushing to `main` publishes to GitHub Pages (`.github/workflows/pages.yml`) at `https://yahiarasme.github.io/My-games-/`. The Supabase URL and publishable key are in the workflow (public by design); repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` override them. Pages source must be set to **GitHub Actions** (Settings → Pages). Cloudflare Pages or Vercel also work: build `npm run build`, output `dist`; SPA rewrites are in `public/_redirects` and `vercel.json`.
+3. **Deploy:** every push to `main` runs the tests, builds and publishes to GitHub Pages (`.github/workflows/pages.yml`). Settings → Pages → Source must be **GitHub Actions**. The Supabase URL and publishable key in the workflow are public by design; repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` override them. Never put the service-role key in the app.
 
-## Admin panel (`/admin`)
+## Tests
 
-Add and manage questions at `https://yahiarasme.github.io/My-games-/admin`.
+```bash
+npm test                 # unit tests (number parsing, ranking, CSV)
+npm run typecheck && npm run lint && npm run build
+PGHOST=… PGPORT=… PGUSER=postgres npm run test:db   # game engine + admin SQL tests + 20-player concurrency, on a local PostgreSQL 16
+```
 
-First admin, once:
-1. Supabase → Authentication → Users → **Add user** → create user with your email and a password (tick auto-confirm).
-2. SQL Editor: `insert into app_private.admins (user_id, email) select id, email from auth.users where email = 'you@example.com';`
-3. Sign in at `/admin`. Add more admins the same way; remove one with `delete from app_private.admins where email = '…';`
+Browser end-to-end tests (full game, weak connection/closing the browser, admin panel) run against a local stand-in: see `scripts/e2e/README.md`.
+
+## Free-tier notes
+
+Supabase Free comfortably covers several 20-player rooms at once. A Free project pauses after a week with no activity; data is kept, and you resume it from the dashboard. GitHub Pages is free for public repos.
 
 ## Docs
 
-- `context.md`: product brief and non-negotiables
-- `plan.md`: full scope, roadmap, implementation log
+- `context.md`: product brief, non-negotiables, current state. Read first.
+- `plan.md`: full scope, roadmap (§11), implementation log (§19)
 - `AGENTS.md`: code layout, commands, rules for contributors and AI agents
-- `GAME_RULES.md`: rules per game
+- `GAME_RULES.md`: rules per game and the question bank

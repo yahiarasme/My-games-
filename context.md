@@ -3,7 +3,7 @@
 > Working name: لَمّة (provisional)
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
-> Status: slices 1 (الأقرب صح) and 7 (admin panel) are built and tested; live at https://yahiarasme.github.io/My-games-/ . Not yet tested on real phones. Build order and log: `plan.md` §11 and §19.
+> Status (2026-12-16): الأقرب صح and the admin panel are live at https://yahiarasme.github.io/My-games-/ (admin at `/admin`). Not yet tested on real phones at a real gathering. See §12 for the current state; build order and log in `plan.md` §11 and §19.
 > MVP definition: the full MVP scope below, built functional-first (everything works end to end before polish).
 
 ## 1. Why this product exists
@@ -68,13 +68,13 @@ Use Motion for React and CSS; optional lightweight Lottie assets if justified. P
 - Friendly mode disables behavioral monitoring; Monitoring mode (default) alerts only; Strict mode permits reviewed invalidation with a reason. No automatic penalty for ambiguous signals.
 - Do not expose other answers or private answer keys before reveal, including to the host. Validate every server operation; keep credentials private, enforce RLS, rate limits and membership checks.
 
-## 8. Technical direction (proposed)
+## 8. Technical direction
 
-React + TypeScript + Vite; Tailwind CSS; shadcn/ui; Motion; Supabase PostgreSQL/Auth/Realtime with transactional SQL/RPC and Edge Functions as needed; IndexedDB; PWA service worker; GitHub; Vitest and Playwright. Cloudflare Pages or Vercel for static frontend hosting. Verify current quotas and hosting terms before deployment; free-tier suitability is not a performance guarantee.
+In use: React 19 + TypeScript + Vite; Tailwind v4 tokens with shadcn-style primitives; Motion; Lucide; Supabase PostgreSQL + anonymous Auth + Realtime with all game logic in SQL RPCs; IndexedDB drafts; Vitest, psql engine tests and Playwright e2e; hosting on GitHub Pages (deploy on every push to `main`). Still planned: PWA service worker, Edge Functions only if needed. Free tiers are not a performance guarantee; verify quotas before a public launch.
 
 Shared engine owns room lifecycle, round state, timers, eligibility, submission receipts and results. Separate rule modules handle validation and scoring for each game. Persist authoritative state and use Realtime for notifications; fetch snapshots for recovery. Enforce legal state transitions and finalize scores transactionally exactly once. Choose and validate a server-side deadline reconciliation mechanism. Keep private answer keys separate from exposed question data. Do not cache hidden answers in the PWA.
 
-Core entities: rooms, players, game_types, game_sessions, question_packs, questions, private_answer_keys, answer_aliases, rounds, submissions, round_scores, activity_logs. V2 adds chat_messages, chat_mutes, reactions and moderation_actions.
+Implemented entities: rooms (with session number), players, game_types, questions, private_answer_keys (aliases stored with accepted answers), question_packs, rounds (frozen question + answer snapshots), submissions, round_scores, join_attempts, app_private.admins, app_private.admin_audit. Still planned: activity_logs for host actions. V2 adds chat_messages, chat_mutes, reactions and moderation_actions.
 
 ## 9. Working with AI coding agents
 
@@ -92,10 +92,32 @@ Repository docs: `plan.md` (scope, roadmap, implementation log), `context.md` (t
 
 ## 10. Decisions still open
 
-Final product name and branding; typography and asset direction; exact scoring values and tie/unanimous rules; late-join policy; host transfer and retention thresholds; final question packs; hosting provider. Keep the current plan defaults provisional. Do not silently treat them as owner-approved changes.
+Still open: final product name and branding; typography and asset direction; exact scoring values and tie/unanimous rules; host transfer and retention thresholds; final question packs; custom domain. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
 
-Provisional choices made while building slice 1 (also in `plan.md` §19): lazy deadline reconciliation on snapshot reads (no scheduler needed), 1 s submit grace for in-flight answers, early lock on by default, host may start solo, late joiners spectate until the next round, Alexandria as the working font.
+Owner decisions (2026-12-16): MVP is the full scope, built functional-first; **no categories** (questions are grouped by game, difficulty and packs); admin sign-in by email + password; hosting on GitHub Pages; Supabase project in Frankfurt.
+
+Provisional choices made while building (also in `plan.md` §19): lazy deadline reconciliation on snapshot reads (no scheduler needed), 1 s submit grace for in-flight answers, early lock on by default, host may start solo, late joiners spectate until the next round, a question is playable only when it is published and its pack (if any) is published, Alexandria as the working font.
 
 ## 11. Definition of a successful private beta
 
 Players can join quickly, complete all three games, recover from temporary connection loss without losing server-confirmed answers or scores, and see fair synchronized results. The host receives useful but non-accusatory integrity signals. The UI is simple, Arabic-first and responsive, with purposeful animations on ordinary phones. Targets include join under 10 seconds, recovery under 3 seconds after stable connectivity returns in test conditions, 20 players per room and zero runtime AI tokens. These are goals, not measured outcomes.
+
+## 12. Current state (2026-12-16)
+
+**Live and tested**
+- الأقرب صح end to end: rooms, join by link/QR/code, lobby settings (game, rounds, time, difficulty), server-timed rounds, idempotent answers, exactly-once scoring, reveal, leaderboard, podium, play again.
+- Recovery: refresh, fully closing the browser, weak 3G, offline through a deadline, host offline; answers that arrive late are refused and the player is told why.
+- Admin panel at `/admin`: questions for all 3 games (number + unit, accepted answers + aliases, 2–6 options), packs, draft/published/archived, bulk status, CSV import with row-level errors (all-or-nothing) and export, audit log.
+- Tests: unit (Vitest), SQL engine + admin suites + 20-player concurrency, browser e2e (game, resilience, admin). The database suites ran 5 times in a row with no failures.
+
+**Infrastructure**
+- Code: github.com/yahiarasme/My-games- (`main` auto-deploys to GitHub Pages).
+- Supabase project `nzmryulximnxdwycojig` (Frankfurt), anonymous sign-ins on, migrations 001–005 applied, one admin (the owner). An older, unrelated attempt lives in schema `lamma_private` (empty); leave it alone unless the owner asks to remove it.
+- The Supabase project currently belongs to the owner's company account; moving the organization to his personal email is pending.
+
+**Next (in order)**
+1. Test with real phones at a real gathering.
+2. Slice 2: المتكرر غلط (Arabic normalization, aliases, host review of unknown answers).
+3. Slice 3: الأغلبية تكسب. Then host controls, host failover, integrity modes, release polish (PWA, motion pass, accessibility).
+
+**Known limits**: private/incognito windows lose the guest identity when closed; the Supabase Free project pauses after 7 days without activity (data kept).
