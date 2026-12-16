@@ -1,0 +1,192 @@
+-- Engine tests for slice 1 (الأقرب صح). Run with scripts/test-db.sh.
+\set ON_ERROR_STOP 1
+\set QUIET 1
+set client_min_messages = warning;
+
+create schema if not exists tests;
+grant usage on schema tests to anon, authenticated;
+
+create or replace function tests.login(p_uid uuid) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', coalesce(p_uid::text, ''), false);
+$$;
+
+create or replace function tests.expect_error(p_sql text, p_code text) returns void language plpgsql as $$
+declare v_msg text;
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    v_msg := sqlerrm;
+    if v_msg not like p_code || '%' then
+      raise exception 'FAIL: expected "%" from [%], got "%"', p_code, p_sql, v_msg;
+    end if;
+    return;
+  end;
+  raise exception 'FAIL: expected "%" but [%] succeeded', p_code, p_sql;
+end;
+$$;
+
+create or replace function tests.ok(p_cond boolean, p_label text) returns void language plpgsql as $$
+begin
+  if p_cond is not true then raise exception 'FAIL: %', p_label; end if;
+  raise notice 'ok - %', p_label;
+end;
+$$;
+grant execute on all functions in schema tests to anon, authenticated;
+set client_min_messages = notice;
+
+\set host  '''11111111-1111-1111-1111-111111111111'''
+\set g1    '''22222222-2222-2222-2222-222222222222'''
+\set g2    '''33333333-3333-3333-3333-333333333333'''
+\set late  '''44444444-4444-4444-4444-444444444444'''
+\set other '''55555555-5555-5555-5555-555555555555'''
+
+set role authenticated;
+
+-- Auth -----------------------------------------------------------------------
+select tests.login(null);
+select tests.expect_error($$select public.create_room('هند', '🦊')$$, 'not_authenticated');
+
+-- Room creation and joining ---------------------------------------------------
+select tests.login(:host);
+select tests.expect_error($$select public.create_room('   ', '🦊')$$, 'invalid_name');
+select r->>'code' as code, r->>'room_id' as room_id, r->>'player_id' as host_pid
+  from (select public.create_room('  هند   علي ', '🦊') r) x \gset
+select tests.ok(:'code' ~ '^[A-Z2-9]{6}$', 'room code is 6 unambiguous characters');
+
+select tests.login(:g1);
+select tests.expect_error($$select public.join_room('ZZZZZZ', 'سارة', '🐼')$$, 'room_not_found');
+select (public.join_room(lower(:'code'), 'سارة', '🐼')) ->> 'player_id' as g1_pid \gset
+select tests.ok((public.join_room(:'code', 'اسم جديد', '🐸') ->> 'player_id') = :'g1_pid',
+                'rejoining returns the same player (stable identity)');
+select tests.ok((public.join_room(:'code', 'اسم جديد', '🐸') ->> 'rejoined')::boolean, 'rejoin is flagged');
+
+select tests.login(:g2);
+select (public.join_room(:'code', 'عمر', '🐯')) ->> 'player_id' as g2_pid \gset
+
+-- Direct table access is denied ------------------------------------------------
+select tests.expect_error($$select * from public.players$$, 'permission denied');
+select tests.expect_error($$select * from public.private_answer_keys$$, 'permission denied');
+select tests.expect_error($$select * from public.questions$$, 'permission denied');
+select tests.expect_error($$select * from public.submissions$$, 'permission denied');
+select tests.expect_error($$update public.rooms set phase = 'FINISHED'$$, 'permission denied');
+select tests.expect_error($$select app_private.finalize_round(gen_random_uuid())$$, 'permission denied');
+select tests.ok((select count(*) from public.rooms) = 1, 'member sees only their own room row');
+
+select tests.login(:other);
+select tests.ok((select count(*) from public.rooms) = 0, 'non-member sees no room rows');
+select tests.expect_error(format('select public.get_room_snapshot(%L)', :'code'), 'not_a_member');
+
+-- Host-only controls -------------------------------------------------------------
+select tests.login(:g1);
+select tests.expect_error(format('select public.start_game(%L)', :'room_id'), 'host_only');
+select tests.expect_error(format('select public.update_room_settings(%L, ''closest'', 3, 30)', :'room_id'), 'host_only');
+
+select tests.login(:host);
+select tests.expect_error(format('select public.update_room_settings(%L, ''majority'', 3, 30)', :'room_id'), 'game_not_supported');
+select tests.expect_error(format('select public.update_room_settings(%L, ''closest'', 50, 30)', :'room_id'), 'invalid_settings');
+select public.update_room_settings(:'room_id', 'closest', 3, 30);
+select public.start_game(:'room_id');
+
+-- Round 1: answering ------------------------------------------------------------
+select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
+select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'ANSWERING', 'game starts in ANSWERING');
+select tests.ok((:'snap'::jsonb -> 'round' ->> 'total_rounds')::int = 3, 'three rounds picked');
+select tests.ok(position('numeric_target' in :'snap') = 0, 'host snapshot never contains the answer key before reveal');
+select (:'snap'::jsonb -> 'round' ->> 'id') as round1 \gset
+
+reset role;
+select (answer_snapshot ->> 'numeric_target')::numeric as target1 from public.rounds where id = :'round1' \gset
+set role authenticated;
+
+-- Late joiner spectates until the next round.
+select tests.login(:late);
+select (public.join_room(:'code', 'ليلى', '🐨')) ->> 'player_id' as late_pid \gset
+select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid())', :'round1'), 'not_eligible');
+
+select tests.login(:g1);
+select tests.expect_error(format('select public.submit_answer(%L, ''abc'', gen_random_uuid())', :'round1'), 'invalid_number');
+-- g1 answers target - 10 written in Arabic-Indic digits.
+select translate((:target1 - 10)::text, '0123456789', '٠١٢٣٤٥٦٧٨٩') as g1_answer \gset
+select public.submit_answer(:'round1', :'g1_answer', 'aaaaaaaa-0000-0000-0000-000000000001') ->> 'receipt_id' as g1_receipt \gset
+select tests.ok((public.submit_answer(:'round1', :'g1_answer', 'aaaaaaaa-0000-0000-0000-000000000001') ->> 'receipt_id') = :'g1_receipt',
+                'retrying with the same idempotency key returns the original receipt');
+select tests.expect_error(format('select public.submit_answer(%L, ''1'', gen_random_uuid())', :'round1'), 'already_submitted');
+
+select tests.login(:g2);
+select public.submit_answer(:'round1', (:target1 + 10)::text, gen_random_uuid());
+
+select tests.login(:host);
+select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
+select tests.ok((:'snap'::jsonb -> 'round' ->> 'submitted_count')::int = 2, 'submitted count visible, not content');
+select tests.ok(position(:'g1_answer' in :'snap') = 0, 'host cannot see other answers before reveal');
+
+-- Deadline passes (simulated) → host has not answered; late answers are rejected.
+reset role;
+update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = :'round1';
+set role authenticated;
+select tests.expect_error(format('select public.submit_answer(%L, ''1'', gen_random_uuid())', :'round1'), 'round_closed');
+
+-- A non-host member's snapshot reconciles the round (host could be offline).
+select tests.login(:g2);
+select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
+select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'REVEAL', 'expired round is revealed on read');
+select tests.ok((:'snap'::jsonb -> 'round' -> 'reveal' ->> 'numeric_target')::numeric = :target1, 'target revealed after deadline');
+select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(:'snap'::jsonb -> 'round' -> 'reveal' -> 'results') e
+                  where e ->> 'player_id' = :'g1_pid') = 1, 'tied closest player 1 scores');
+select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(:'snap'::jsonb -> 'round' -> 'reveal' -> 'results') e
+                  where e ->> 'player_id' = :'g2_pid') = 1, 'tied closest player 2 scores');
+select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(:'snap'::jsonb -> 'round' -> 'reveal' -> 'results') e
+                  where e ->> 'player_id' = :'host_pid') = 0, 'no submission scores zero');
+select tests.ok(jsonb_array_length(:'snap'::jsonb -> 'round' -> 'reveal' -> 'results') = 3, 'late joiner excluded from round 1');
+
+-- Exactly-once scoring.
+reset role;
+select tests.ok(not app_private.finalize_round(:'round1'), 'finalize is a no-op the second time');
+select tests.ok((select count(*) from public.round_scores where round_id = :'round1') = 3, 'one score row per eligible player');
+set role authenticated;
+
+-- Round 2: early lock when everyone (now including the late joiner) answers.
+select tests.login(:g1);
+select tests.expect_error(format('select public.next_round(%L)', :'room_id'), 'host_only');
+select tests.login(:host);
+select public.next_round(:'room_id');
+select (public.get_room_snapshot(:'code') -> 'round' ->> 'id') as round2 \gset
+select tests.ok((public.get_room_snapshot(:'code') -> 'round' ->> 'eligible_count')::int = 4, 'late joiner plays from the next round');
+select public.submit_answer(:'round2', '10', gen_random_uuid());
+select tests.login(:g1);  select public.submit_answer(:'round2', '20', gen_random_uuid());
+select tests.login(:g2);  select public.submit_answer(:'round2', '30', gen_random_uuid());
+select tests.login(:late);
+select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'ANSWERING', 'round stays open until all answer');
+select public.submit_answer(:'round2', '٤٠', gen_random_uuid());
+select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'REVEAL', 'early lock reveals when everyone answered');
+
+-- Round 3 then finish; totals and play again.
+select tests.login(:host);
+select public.next_round(:'room_id');
+reset role;
+update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds'
+ where room_id = :'room_id' and round_number = 3;
+set role authenticated;
+select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'REVEAL', 'round 3 revealed');
+select public.next_round(:'room_id');
+select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
+select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'FINISHED', 'game finishes after last round');
+reset role;
+select tests.ok((select sum((p ->> 'score')::int) from jsonb_array_elements(:'snap'::jsonb -> 'players') p)
+                = (select sum(points) from public.round_scores sc join public.rounds r on r.id = sc.round_id where r.room_id = :'room_id'),
+                'leaderboard totals equal stored round scores');
+set role authenticated;
+
+select tests.login(:other);
+select tests.expect_error(format('select public.join_room(%L, ''جديد'', ''🐙'')', :'code'), 'game_finished');
+
+select tests.login(:host);
+select public.play_again(:'room_id');
+select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
+select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'LOBBY', 'play again returns to lobby');
+select tests.ok((select sum((p ->> 'score')::int) from jsonb_array_elements(:'snap'::jsonb -> 'players') p) = 0,
+                'new session starts from zero');
+
+reset role;
+\echo 'ALL ENGINE TESTS PASSED'

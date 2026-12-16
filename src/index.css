@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/alexandria';
+
+/* Proposed tokens from plan.md §16 — provisional, not final branding. */
+@theme {
+  --font-sans: 'Alexandria Variable', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+
+  --color-bg: #f7f5ef;
+  --color-surface: #ffffff;
+  --color-ink: #212121;
+  --color-ink-soft: #5c5a55;
+  --color-line: #e9e5da;
+  --color-primary: #ff8243;
+  --color-primary-strong: #e8692a;
+  --color-purple: #9570e8;
+  --color-blue: #45b9e8;
+  --color-success: #55bc83;
+  --color-error: #f06565;
+  --color-reward: #f6c653;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 0 rgb(33 33 33 / 0.04), 0 8px 24px -12px rgb(33 33 33 / 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  /* Numbers read left-to-right even inside RTL text. */
+  .num {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+}

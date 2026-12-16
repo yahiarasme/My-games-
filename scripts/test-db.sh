@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Runs the database engine tests against a throwaway local PostgreSQL database.
+# Usage: PGHOST=/tmp/pg PGPORT=54329 PGUSER=postgres scripts/test-db.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+DB="lamma_test_$$"
+psql -q -d postgres -c "create database $DB" >/dev/null
+trap 'psql -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null' EXIT
+
+run() { psql -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
+
+run -f supabase/tests/local_stub.sql >/dev/null
+for f in supabase/migrations/*.sql; do run -f "$f" >/dev/null; done
+
+echo "== engine tests"
+run -f supabase/tests/engine.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
+echo "== concurrency: 20 players submit at once, each retrying twice"
+uid() { printf '00000000-0000-0000-0000-%012d' "$1"; }
+as_user() { printf "set role authenticated; select set_config('request.jwt.claim.sub','%s',false);" "$1"; }
+
+CODE=$(run -tA -c "$(as_user "$(uid 1)") select public.create_room('مضيف','🦊')->>'code';" | tail -1)
+ROOM=$(run -tA -c "select id from public.rooms where code='$CODE';")
+for i in $(seq 2 20); do
+  run -tA -c "$(as_user "$(uid "$i")") select public.join_room('$CODE','لاعب $i','🐼');" >/dev/null
+done
+run -tA -c "$(as_user "$(uid 1)") select public.update_room_settings('$ROOM','closest',1,60); select public.start_game('$ROOM');" >/dev/null
+ROUND=$(run -tA -c "select id from public.rounds where room_id='$ROOM';")
+
+for i in $(seq 1 20); do
+  key=$(printf 'bbbbbbbb-0000-0000-0000-%012d' "$i")
+  for attempt in 1 2; do
+    run -tA -c "$(as_user "$(uid "$i")") select public.submit_answer('$ROUND','$((i * 7))','$key');" >/dev/null &
+  done
+done
+wait
+
+read -r SUBS SCORES PHASE <<<"$(run -tA -F' ' -c "select
+  (select count(*) from public.submissions where round_id='$ROUND'),
+  (select count(*) from public.round_scores where round_id='$ROUND'),
+  (select phase from public.rooms where id='$ROOM');")"
+echo "submissions=$SUBS scores=$SCORES phase=$PHASE"
+[[ "$SUBS" == 20 && "$SCORES" == 20 && "$PHASE" == REVEAL ]] || { echo 'FAIL: concurrency'; exit 1; }
+echo 'ok - each submission recorded once, scores finalised once, round revealed'
+echo 'ALL DATABASE TESTS PASSED'

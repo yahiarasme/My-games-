@@ -3,7 +3,8 @@
 > Working name: لَمّة (provisional)
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
-> Status: planning only. No implementation, deployment, or test results are confirmed.
+> Status: slice 1 of 8 is built — الأقرب صح playable end to end, tested locally (database engine, concurrency, 3-browser e2e). Not deployed; not tested on real phones or real Supabase Realtime. Build order and log: `plan.md` §11 and §19.
+> MVP definition: the full MVP scope below, built functional-first (everything works end to end before polish).
 
 ## 1. Why this product exists
 
@@ -87,11 +88,13 @@ Read `context.md` first, then relevant sections of `plan.md`. Inspect the existi
 - Do not commit secrets or expose service-role credentials. Use migrations, CI and separate development/production configuration.
 - Update documentation when decisions change. Record assumptions, unresolved issues and actual verification results; never claim unrun tests passed.
 
-Suggested repository docs: `plan.md` (detailed scope), `context.md` (this brief), `AGENTS.md` (agent instructions), `ARCHITECTURE.md`, `GAME_RULES.md`, `EDGE_CASES.md`, `DESIGN_SYSTEM.md`, `MOTION_SYSTEM.md`. Only the first two are confirmed to have been prepared in this conversation.
+Repository docs: `plan.md` (scope, roadmap, implementation log), `context.md` (this brief), `AGENTS.md` (how to work in the code, commands, adding a game), `GAME_RULES.md` (rules per game and their implementation status). Still to write as the code grows: `ARCHITECTURE.md`, `EDGE_CASES.md`, `DESIGN_SYSTEM.md`, `MOTION_SYSTEM.md`.
 
 ## 10. Decisions still open
 
-Final product name and branding; typography and asset direction; exact scoring values and tie/unanimous rules; late-join policy; host transfer and retention thresholds; final question packs; hosting provider and scheduling implementation. Keep the current plan defaults provisional. Do not silently treat them as owner-approved changes.
+Final product name and branding; typography and asset direction; exact scoring values and tie/unanimous rules; late-join policy; host transfer and retention thresholds; final question packs; hosting provider. Keep the current plan defaults provisional. Do not silently treat them as owner-approved changes.
+
+Provisional choices made while building slice 1 (also in `plan.md` §19): lazy deadline reconciliation on snapshot reads (no scheduler needed), 1 s submit grace for in-flight answers, early lock on by default, host may start solo, late joiners spectate until the next round, Alexandria as the working font.
 
 ## 11. Definition of a successful private beta
 

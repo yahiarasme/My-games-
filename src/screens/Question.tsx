@@ -1,0 +1,129 @@
+import { motion } from 'motion/react'
+import { Screen } from '@/components/Screen'
+import { Timer } from '@/components/Timer'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { ClosestInput } from '@/games/closest/ClosestInput'
+import { gameMeta } from '@/games/registry'
+import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
+import { useCountdown } from '@/hooks/useCountdown'
+import type { RoomSnapshot, RoundView } from '@/lib/types'
+
+const DIFFICULTY = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' } as const
+
+export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: RoundView; refresh: () => Promise<void> }) {
+  const remaining = useCountdown(round.deadline_at)
+  const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
+  const locked = remaining <= 0
+  const game = gameMeta(round.game_type)
+
+  return (
+    <Screen
+      screenKey={`q-${round.id}`}
+      footer={
+        round.i_am_eligible ? (
+          <AnswerFooter key={round.id} snap={snap} round={round} locked={locked} refresh={refresh} />
+        ) : undefined
+      }
+    >
+      <header className="flex items-center justify-between pt-2">
+        <div className="flex flex-col">
+          <span className="text-sm font-medium" style={{ color: 'color-mix(in oklab, ' + game.accent + ' 60%, black)' }}>
+            {game.emoji} {game.name}
+          </span>
+          <span className="text-lg font-bold">
+            الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+          </span>
+        </div>
+        <Timer remainingMs={remaining} totalMs={totalMs} />
+      </header>
+
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+        <Card className="flex flex-col gap-3">
+          <div className="flex gap-2 text-xs">
+            <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{round.question.category}</span>
+            <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
+          </div>
+          <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
+        </Card>
+      </motion.div>
+
+      {!round.i_am_eligible && (
+        <Card className="text-center text-ink-soft">انضممت أثناء هذه الجولة. شاهد الآن، وستلعب من الجولة القادمة.</Card>
+      )}
+
+      <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
+    </Screen>
+  )
+}
+
+function AnswerFooter({
+  snap,
+  round,
+  locked,
+  refresh,
+}: {
+  snap: RoomSnapshot
+  round: RoundView
+  locked: boolean
+  refresh: () => Promise<void>
+}) {
+  const { answer, setAnswer, submit, status, message } = useAnswerSubmission(
+    round,
+    snap.me.player_id,
+    snap.room.settings.submit_grace_ms,
+    () => void refresh(),
+  )
+
+  const label =
+    status === 'confirmed'
+      ? 'وصلت إجابتك ✓'
+      : status === 'pending'
+        ? 'جارٍ الإرسال…'
+        : status === 'rejected'
+          ? 'لم تُقبل الإجابة'
+          : locked
+            ? 'انتهى الوقت'
+            : 'أرسل الإجابة'
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ClosestInput
+        value={answer}
+        onChange={setAnswer}
+        onSubmit={submit}
+        status={status}
+        locked={locked}
+        unit={round.question.unit}
+      />
+      <p className="min-h-5 text-center text-sm text-ink-soft" role="status" aria-live="polite">
+        {message ?? (status === 'confirmed' ? 'بانتظار باقي اللاعبين…' : locked && status === 'editing' ? 'انتهى الوقت قبل الإرسال' : '')}
+      </p>
+      <Button
+        block
+        variant={status === 'confirmed' ? 'secondary' : 'primary'}
+        onClick={submit}
+        disabled={status !== 'editing' || locked || !answer.trim()}
+      >
+        {label}
+      </Button>
+    </div>
+  )
+}
+
+function SubmittedProgress({ submitted, total }: { submitted: number; total: number }) {
+  const pct = total > 0 ? (submitted / total) * 100 : 0
+  return (
+    <div className="flex flex-col gap-2" aria-live="polite">
+      <div className="flex justify-between text-sm text-ink-soft">
+        <span>أرسلوا إجاباتهم</span>
+        <span className="num font-semibold text-ink">
+          {submitted}/{total}
+        </span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-line">
+        <motion.div className="h-full rounded-full bg-ink" animate={{ width: `${pct}%` }} transition={{ duration: 0.3 }} />
+      </div>
+    </div>
+  )
+}
