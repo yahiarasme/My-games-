@@ -5,15 +5,16 @@ import type { Connection } from '@/hooks/useRoom'
 export function ConnectionBanner({ connection }: { connection: Connection }) {
   const show = connection === 'reconnecting' || connection === 'offline'
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center pt-[max(env(safe-area-inset-top),0.5rem)]">
-      <AnimatePresence>
+    // In the page flow (sticky), so it pushes the header down instead of covering the timer.
+    <div aria-live="polite" className="sticky top-0 z-50">
+      <AnimatePresence initial={false}>
         {show && (
           <motion.div
-            initial={{ y: -40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -40, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg"
+            className="flex items-center justify-center gap-2 overflow-hidden bg-ink px-4 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 text-sm font-medium text-white"
           >
             {connection === 'offline' ? (
               <>
