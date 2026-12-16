@@ -2,8 +2,15 @@ import { useSyncExternalStore } from 'react'
 
 export type Route = { name: 'home' } | { name: 'room'; code: string }
 
+/** App base path: '/' locally, '/My-games-/' on GitHub Pages (set by VITE_BASE at build time). */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+
+const withBase = (path: string) => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
+const stripBase = (pathname: string) =>
+  BASE && pathname.startsWith(BASE) ? pathname.slice(BASE.length) || '/' : pathname
+
 function parse(pathname: string): Route {
-  const m = pathname.match(/^\/r\/([A-Za-z0-9]{6})\/?$/)
+  const m = stripBase(pathname).match(/^\/r\/([A-Za-z0-9]{6})\/?$/)
   if (m) return { name: 'room', code: m[1].toUpperCase() }
   return { name: 'home' }
 }
@@ -16,10 +23,12 @@ window.addEventListener('popstate', () => {
   listeners.forEach((l) => l())
 })
 
+/** `path` is app-relative ('/', '/r/ABC234'); the base path is added here. */
 export function navigate(path: string, opts: { replace?: boolean } = {}) {
-  if (opts.replace) window.history.replaceState(null, '', path)
-  else window.history.pushState(null, '', path)
-  current = parse(path)
+  const full = withBase(path)
+  if (opts.replace) window.history.replaceState(null, '', full)
+  else window.history.pushState(null, '', full)
+  current = parse(full)
   listeners.forEach((l) => l())
   window.scrollTo(0, 0)
 }
@@ -35,4 +44,4 @@ export function useRoute(): Route {
 }
 
 export const roomPath = (code: string) => `/r/${code}`
-export const roomUrl = (code: string) => `${window.location.origin}${roomPath(code)}`
+export const roomUrl = (code: string) => `${window.location.origin}${withBase(roomPath(code))}`

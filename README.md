@@ -18,7 +18,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
    npm run dev
    ```
    To test on phones on the same Wi-Fi: `npm run dev -- --host` and open the Network URL.
-3. **Deploy** (static): Cloudflare Pages or Vercel, build `npm run build`, output `dist`. SPA rewrites are already in `public/_redirects` and `vercel.json`. Set the two `VITE_` variables in the host's settings.
+3. **Deploy**: pushing to `main` publishes to GitHub Pages (`.github/workflows/pages.yml`) at `https://yahiarasme.github.io/My-games-/`. The Supabase URL and publishable key are in the workflow (public by design); repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` override them. Pages source must be set to **GitHub Actions** (Settings → Pages). Cloudflare Pages or Vercel also work: build `npm run build`, output `dist`; SPA rewrites are in `public/_redirects` and `vercel.json`.
 
 ## Docs
 
