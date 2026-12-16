@@ -58,6 +58,8 @@ with sync_playwright() as p:
 
     # Setup: host creates, g1 joins by link, g2 joins on a weak 3G link.
     host.goto(BASE)
+    host.get_by_role("button", name="استضف لعبة").click()
+    host.get_by_role("button", name="الأقرب صح").first.click()
     host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
     host.get_by_role("button", name="أنشئ غرفة").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
@@ -125,7 +127,7 @@ with sync_playwright() as p:
     g1ctx.close()
     g1ctx, g1 = open_g1()
     g1.goto(BASE)
-    g1.get_by_role("tab", name="عندي رمز").click()
+    g1.get_by_role("button", name="انضم لغرفة").click()
     g1.get_by_placeholder("ABC234").fill(code)
     g1.get_by_role("button", name="انضم للغرفة").click()
     expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible(timeout=10_000)

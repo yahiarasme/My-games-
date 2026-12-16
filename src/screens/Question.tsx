@@ -29,7 +29,7 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
       <header className="flex items-center justify-between pt-2">
         <div className="flex flex-col">
           <span className="text-sm font-medium" style={{ color: 'color-mix(in oklab, ' + game.accent + ' 60%, black)' }}>
-            {game.emoji} {game.name}
+            {game.emoji} {snap.room.settings.library_name ?? game.name}
           </span>
           <span className="text-lg font-bold">
             الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>

@@ -32,7 +32,7 @@ export default function App() {
       ) : route.name === 'room' ? (
         <RoomPage key={route.code} code={route.code} />
       ) : (
-        <Home />
+        <Home key={route.name} mode={route.name} />
       )}
     </MotionConfig>
   )

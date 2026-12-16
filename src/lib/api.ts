@@ -1,6 +1,6 @@
 import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
-import type { GameTypeId, JoinResult, RoomSnapshot, SubmitReceipt } from './types'
+import type { GameTypeId, LibraryPage, JoinResult, RoomSnapshot, SubmitReceipt } from './types'
 
 const TIMEOUT_MS = 10_000
 
@@ -17,8 +17,9 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export const api = {
-  createRoom: (displayName: string, avatar: string) =>
-    rpc<JoinResult>('create_room', { p_display_name: displayName, p_avatar: avatar }),
+  library: (search: string, offset: number) => rpc<LibraryPage>('list_library', { p_search: search, p_offset: offset }),
+  createRoom: (id: string, displayName: string, avatar: string) =>
+    rpc<JoinResult>('host_library_game', { p_game_id: id, p_display_name: displayName, p_avatar: avatar }),
 
   joinRoom: (code: string, displayName: string, avatar: string) =>
     rpc<JoinResult>('join_room', { p_code: code, p_display_name: displayName, p_avatar: avatar }),

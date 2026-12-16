@@ -6,7 +6,7 @@ import { RoomCode } from '@/components/RoomCode'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { GAMES, gameMeta } from '@/games/registry'
+import { gameMeta } from '@/games/registry'
 import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
@@ -122,15 +122,17 @@ export function Lobby({
   const game = gameMeta(room.game_type)
   const showPresence = online.size > 0
 
+  const available = Math.min(room.settings.library_count ?? 10, 10)
+  const roundOptions = [...new Set([...ROUND_OPTIONS.filter(n => n <= available), available, room.settings.rounds])].sort((a, b) => a - b)
   const selectedDifficulties = room.settings.difficulties ?? []
 
   const save = (
-    patch: Partial<{ game: typeof room.game_type; rounds: number; seconds: number; difficulties: string[] }>,
+    patch: Partial<{ rounds: number; seconds: number; difficulties: string[] }>,
   ) =>
     run(() =>
       api.updateSettings(
         room.id,
-        patch.game ?? room.game_type,
+        room.game_type,
         patch.rounds ?? room.settings.rounds,
         patch.seconds ?? room.settings.answer_seconds,
         patch.difficulties ?? selectedDifficulties,
@@ -211,32 +213,10 @@ export function Lobby({
         <h2 className="font-bold">اللعبة</h2>
         {isHost ? (
           <>
-            <div className="grid grid-cols-3 gap-2">
-              {GAMES.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  disabled={!g.available || busy}
-                  aria-pressed={room.game_type === g.id}
-                  onClick={() => save({ game: g.id })}
-                  className={cn(
-                    'flex flex-col items-center gap-1 rounded-2xl p-3 text-center ring-1 transition disabled:cursor-not-allowed',
-                    room.game_type === g.id ? 'ring-2 ring-ink' : 'ring-line',
-                    !g.available && 'opacity-50',
-                  )}
-                  style={{ backgroundColor: `color-mix(in oklab, ${g.accent} 18%, white)` }}
-                >
-                  <span className="text-2xl" aria-hidden>
-                    {g.emoji}
-                  </span>
-                  <span className="text-xs font-bold">{g.name}</span>
-                  {!g.available && <span className="text-[11px] text-ink-soft">قريبًا</span>}
-                </button>
-              ))}
-            </div>
+            <p className="text-lg font-bold break-words">{game.emoji} {room.settings.library_name ?? game.name}</p>
             <Chips
               label="عدد الجولات"
-              options={ROUND_OPTIONS}
+              options={roundOptions}
               value={room.settings.rounds}
               suffix="جولات"
               disabled={busy}
@@ -264,7 +244,7 @@ export function Lobby({
               {game.emoji}
             </span>
             <div className="flex flex-col">
-              <span className="font-bold">{game.name}</span>
+              <span className="font-bold">{room.settings.library_name ?? game.name}</span>
               <span className="text-sm text-ink-soft">
                 <span className="num">{room.settings.rounds}</span> جولات ·{' '}
                 <span className="num">{room.settings.answer_seconds}</span> ثانية لكل سؤال

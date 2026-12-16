@@ -1,4 +1,6 @@
-import { motion } from 'motion/react'
+import { ArrowLeft, ArrowRight, Crown, Ticket } from 'lucide-react'
+import { GameInfo, GameLibrary } from '@/components/GameLibrary'
+import type { LibraryGame } from '@/lib/types'
 import { useState } from 'react'
 import { Brand } from '@/components/Brand'
 import { IdentityFields } from '@/components/IdentityFields'
@@ -6,24 +8,25 @@ import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { GAMES } from '@/games/registry'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { loadIdentity, saveIdentity } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
-export function Home() {
+export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
   const [initial] = useState(loadIdentity)
-  const [mode, setMode] = useState<'create' | 'join'>('create')
+  const [game, setGame] = useState<LibraryGame | null>(null)
   const [name, setName] = useState(initial.name)
   const [avatar, setAvatar] = useState(initial.avatar)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
-  const canSubmit = name.trim().length > 0 && (mode === 'create' || cleanCode.length === 6)
+  const cleanCode = code
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6)
+  const canSubmit = name.trim().length > 0 && (game !== null || cleanCode.length === 6)
 
   const submit = async () => {
     if (!canSubmit || busy) return
@@ -31,10 +34,9 @@ export function Home() {
     setError(null)
     saveIdentity({ name: name.trim(), avatar })
     try {
-      const res =
-        mode === 'create'
-          ? await api.createRoom(name.trim(), avatar)
-          : await api.joinRoom(cleanCode, name.trim(), avatar)
+      const res = game
+        ? await api.createRoom(game.id, name.trim(), avatar)
+        : await api.joinRoom(cleanCode, name.trim(), avatar)
       navigate(roomPath(res.code))
     } catch (err) {
       setError(errorMessage(err))
@@ -42,89 +44,130 @@ export function Home() {
     }
   }
 
-  return (
-    <Screen
-      footer={
-        <Button block onClick={submit} disabled={!canSubmit || busy}>
-          {busy ? 'لحظة…' : mode === 'create' ? 'أنشئ غرفة' : 'انضم للغرفة'}
-        </Button>
-      }
-    >
-      <header className="flex flex-col gap-2 pt-4">
-        <Brand />
-        <p className="text-lg text-ink-soft">ألعاب جماعية سريعة للمّة الأهل والأصحاب.</p>
-      </header>
-
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1" aria-label="الألعاب">
-        {GAMES.map((g, i) => (
-          <motion.div
-            key={g.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 * i }}
-            className="flex w-40 shrink-0 flex-col gap-1 rounded-3xl p-4"
-            style={{ backgroundColor: `color-mix(in oklab, ${g.accent} 22%, white)` }}
-          >
-            <span className="text-3xl" aria-hidden>
-              {g.emoji}
-            </span>
-            <span className="font-bold">{g.name}</span>
-            <span className="text-xs leading-relaxed text-ink-soft">{g.tagline}</span>
-            {!g.available && <span className="mt-1 w-fit rounded-full bg-ink/10 px-2 py-0.5 text-xs">قريبًا</span>}
-          </motion.div>
-        ))}
-      </div>
-
-      <Card className="flex flex-col gap-5">
-        <div role="tablist" aria-label="طريقة البدء" className="grid grid-cols-2 gap-1 rounded-2xl bg-bg p-1">
+  if (mode === 'home')
+    return (
+      <Screen>
+        <header className="pt-6">
+          <Brand />
+        </header>
+        <div className="my-auto flex flex-col gap-4 pb-16">
+          <h1 className="text-3xl font-bold">كيف تحب تبدأ؟</h1>
+          <p className="mb-3 text-ink-soft">اجمع أصحابك والعبوا من جوالاتكم.</p>
           {(
             [
-              ['create', 'غرفة جديدة'],
-              ['join', 'عندي رمز'],
+              ['/host', 'استضف لعبة', 'اختر اللعبة وشارك رمز الغرفة', Crown, 'bg-primary'],
+              ['/join', 'انضم لغرفة', 'أدخل الرمز اللي أرسله لك المضيف', Ticket, 'bg-purple/20'],
             ] as const
-          ).map(([id, label]) => (
+          ).map(([path, title, hint, Icon, color]) => (
             <button
-              key={id}
-              role="tab"
-              aria-selected={mode === id}
-              onClick={() => {
-                setMode(id)
-                setError(null)
-              }}
-              className={cn(
-                'min-h-11 rounded-xl text-sm font-semibold transition',
-                mode === id ? 'bg-surface shadow-sm' : 'text-ink-soft',
-              )}
+              key={path}
+              onClick={() => navigate(path)}
+              aria-label={title}
+              className={
+                'flex min-h-36 items-center gap-4 rounded-[2rem] p-5 text-start transition active:scale-[.98] ' + color
+              }
             >
-              {label}
+              <span className="grid size-14 shrink-0 -rotate-6 place-items-center rounded-2xl bg-surface">
+                <Icon size={30} />
+              </span>
+              <span className="flex-1">
+                <strong className="block text-xl">{title}</strong>
+                <span className="mt-2 block text-sm leading-relaxed">{hint}</span>
+              </span>
+              <ArrowLeft size={22} />
             </button>
           ))}
         </div>
+      </Screen>
+    )
 
-        {mode === 'join' && (
-          <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-ink-soft">رمز الغرفة</span>
-            <Input
-              value={cleanCode}
-              onChange={(e) => setCode(e.target.value)}
-              dir="ltr"
-              autoCapitalize="characters"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="ABC234"
-              className="num text-center text-2xl font-bold tracking-[0.3em]"
-            />
-          </label>
-        )}
+  const back = (
+    <header className="flex items-center justify-between pt-2">
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy}
+        onClick={() => {
+          if (game) {
+            setGame(null)
+            setError(null)
+          } else navigate('/')
+        }}
+      >
+        <ArrowRight size={18} /> رجوع
+      </Button>
+      <Brand compact />
+    </header>
+  )
 
-        <IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} />
+  const browsing = mode === 'host' && !game
+  return (
+    <Screen
+      footer={
+        browsing ? undefined : (
+          <Button block onClick={submit} disabled={!canSubmit || busy}>
+            {busy ? 'لحظة…' : game ? 'أنشئ غرفة' : 'انضم للغرفة'}
+          </Button>
+        )
+      }
+    >
+      {back}
+      {mode === 'host' && (
+        <div className={browsing ? 'flex flex-col gap-4' : 'hidden'}>
+          <h1 className="text-2xl font-bold">اختر لعبة</h1>
+          <GameLibrary
+            load={api.library}
+            render={(item) => (
+              <button
+                key={item.id}
+                aria-label={item.name}
+                className="min-w-0 rounded-3xl bg-surface p-4 ring-1 ring-line transition hover:ring-ink"
+                onClick={() => {
+                  setGame(item)
+                  window.scrollTo(0, 0)
+                }}
+              >
+                <GameInfo game={item} />
+              </button>
+            )}
+          />
+        </div>
+      )}
+      {!browsing && (
+        <>
+          <h1 className="text-2xl font-bold">{game ? 'استضف اللعبة' : 'انضم لغرفة'}</h1>
+          {game && (
+            <Card>
+              <GameInfo game={game} detail />
+            </Card>
+          )}
+          <Card className="flex flex-col gap-5">
+            {mode === 'join' && (
+              <label className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-ink-soft">رمز الغرفة</span>
+                <Input
+                  value={cleanCode}
+                  onChange={(e) => setCode(e.target.value)}
+                  dir="ltr"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="ABC234"
+                  className="num text-center text-2xl font-bold tracking-[0.3em]"
+                />
+              </label>
+            )}
 
-        {error && (
-          <p role="alert" className="rounded-xl bg-error/10 px-3 py-2 text-sm text-ink">
-            {error}
-          </p>
-        )}
-      </Card>
+            <IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} />
+
+            {error && (
+              <p role="alert" className="rounded-xl bg-error/10 px-3 py-2 text-sm text-ink">
+                {error}
+              </p>
+            )}
+          </Card>
+        </>
+      )}
     </Screen>
   )
 }

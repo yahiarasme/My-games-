@@ -20,11 +20,19 @@ Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
 ## What players get
 
 - Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
-- Host picks the game, rounds (3/5/10), answer time (20–60 s) and difficulty.
+- Choose استضف لعبة to browse and search games, or انضم لغرفة to enter a code. Direct invite links still open the room.
+- Hosts select the game before creating a room, then choose rounds, answer time and difficulty. If the filtered question pool runs short, the point values match the number of rounds actually drawn.
 - Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. Closest players earn their own picks, and the highest total wins.
 - Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
 - Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
 - Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.
+
+## Publishing a game
+
+1. Open الألعاب in the admin panel, then choose لعبة جديدة. Enter the title, author, description and rules. An optional JPG, PNG or WebP cover (up to 8 MB) is cropped and compressed to a square thumbnail in the browser.
+2. Choose an existing pack, create a dedicated published pack, or use unpacked questions. The original الأقرب صح uses unpacked questions.
+3. Save and open إدارة الأسئلة. New questions inherit the selected rules and pack. Publish the game and its questions. The pack must also be published.
+4. Only enabled rules with playable questions appear to hosts. Each successful start or replay counts once. Archiving hides an entry and preserves its play count.
 
 ## Admin panel
 
@@ -58,6 +66,7 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      4. `…004_admin.sql`: admin panel, packs, CSV import
      5. `…005_remove_categories.sql`
      6. `…006_point_picks.sql` (changes the submit RPC, coordinate with the frontend release between games and refresh existing clients)
+     7. `…007_game_library.sql` (apply before deploying the library frontend)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash

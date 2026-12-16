@@ -1,3 +1,4 @@
+import type { GameForm, LibraryPage } from '@/lib/types'
 import { createClient } from '@supabase/supabase-js'
 import type {
   AdminQuestion,
@@ -22,6 +23,7 @@ export const adminSupabase = createClient(url ?? 'http://localhost:54321', anonK
 })
 
 const MESSAGES: Record<string, string> = {
+  pack_in_use: 'الحزمة مرتبطة بلعبة. غيّر مصدر أسئلة اللعبة أولًا.',
   admin_only: 'هذا الحساب ليس مشرفًا.',
   not_authenticated: 'سجّل الدخول أولًا.',
   question_in_use: 'هذا السؤال لُعب من قبل فلا يمكن حذفه. أرشفه بدلًا من ذلك.',
@@ -46,6 +48,7 @@ export class AdminError extends Error {
 function toAdminError(err: unknown): AdminError {
   if (err instanceof AdminError) return err
   const m = (err as { message?: string } | null)?.message ?? ''
+  if ((err as { code?: string })?.code === '23503') return new AdminError('pack_in_use')
   if (m in MESSAGES) return new AdminError(m)
   if (/invalid login credentials/i.test(m)) return new AdminError('invalid_login')
   if (/fetch|network|load failed/i.test(m)) return new AdminError('network')
@@ -76,6 +79,8 @@ export const adminApi = {
     rpc<{ ok: true; id: string } | { ok: false; errors: FieldError[] }>('admin_upsert_question', { p_question: q }),
   setStatus: (ids: string[], status: QuestionStatus) => rpc<number>('admin_set_question_status', { p_ids: ids, p_status: status }),
   deleteQuestion: (id: string) => rpc<void>('admin_delete_question', { p_id: id }),
+  library: (search: string, offset: number) => rpc<LibraryPage>('list_library', { p_search: search, p_offset: offset, p_admin: true }),
+  saveGame: (game: GameForm) => rpc<string>('admin_save_game', { p_game: game }),
   listPacks: () => rpc<PackRow[]>('admin_list_packs'),
   savePack: (p: { id?: string; name: string; description?: string; status: QuestionStatus }) =>
     rpc<string>('admin_save_pack', { p_pack: p }),
