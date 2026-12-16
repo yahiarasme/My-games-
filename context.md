@@ -112,12 +112,12 @@ Players can join quickly, complete all three games, recover from temporary conne
 
 **Infrastructure**
 - Code: github.com/yahiarasme/My-games- (`main` auto-deploys to GitHub Pages).
-- Supabase project `nzmryulximnxdwycojig` (Frankfurt), anonymous sign-ins on, migrations 001–005 applied, one admin (the owner). An older, unrelated attempt lives in schema `lamma_private` (empty); leave it alone unless the owner asks to remove it.
+- Supabase project `nzmryulximnxdwycojig` (Frankfurt), anonymous sign-ins on, migrations 001–010 applied (checked 2026-12-16: function bodies match the repo; the المتكرر غلط library card stays draft until this frontend is on `main`), one admin (the owner). An older, unrelated attempt lives in schema `lamma_private` (empty); leave it alone unless the owner asks to remove it.
 - The Supabase project currently belongs to the owner's company account; moving the organization to his personal email is pending.
 
 **Next (in order)**
 1. Test with real phones at a real gathering.
-2. Slice 2: المتكرر غلط is built on a branch (migration 010, host review/override of verdicts); needs merging and migration 010 on the live database.
+2. Slice 2: المتكرر غلط is built (PR #8). Migration 010 is live; after merging, publish its library card.
 3. Slice 3: الأغلبية تكسب. Then host controls, host failover, integrity modes, release polish (PWA, motion pass, accessibility).
 
 **Known limits**: private/incognito windows lose the guest identity when closed; the Supabase Free project pauses after 7 days without activity (data kept).
