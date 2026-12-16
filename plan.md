@@ -1,7 +1,7 @@
 # Arabic Party Games — Product & Development Plan
 
 > Working title: لَمّة (provisional). Arabic-first, mobile-first multiplayer web app / PWA.
-> Status: proposed implementation plan; no software has been deployed or tested.
+> Status: slice 1 (الأقرب صح end to end) is implemented and tested locally (see §19). Not yet deployed or tested on real phones.
 
 ## 1. Product vision
 Build a reusable platform for private group games based on knowledge, social prediction and strategic thinking. Players join using a room code or QR link without creating a conventional account. The host can play while managing the room. Start with private gatherings; public matchmaking and monetization are out of scope.
@@ -114,13 +114,19 @@ Suggested CSV fields: game_type, question, category, difficulty, answer_type, ac
 Enable RLS and least privilege for all exposed tables; no direct guest writes to scores, roles, deadlines or answer keys. Use server-authorized operations and scoped realtime channels. Keep service credentials server-only. Prevent room enumeration with random codes, throttled joins and expiry. Validate length/type/range for all inputs. Avoid exposing guest identifiers unnecessarily. Sanitize names and text; use plain-text rendering. Audit host/admin actions. Define cleanup jobs and backup/restore strategy.
 
 ## 11. Roadmap and acceptance gates
-- [ ] Foundation: repo, design tokens, shared game components, RTL, schema/migrations, auth/RLS, CI. Gate: guest and admin permissions tested.
-- [ ] Room system: create/join, lobby, QR, host settings, presence. Gate: multiple devices join with stable identity.
-- [ ] Game engine: state machine, timer, private answers, three scoring modules. Gate: scoring/tie/duplicate/deadline unit tests pass.
-- [ ] Reliability: snapshots, retries, receipts, drafts, host failover, integrity modes. Gate: network and refresh tests pass on real phones.
-- [ ] Admin: question bank, aliases, CSV, publish workflow. Gate: valid/invalid import and live-round isolation tested.
-- [ ] Release: mobile UI polish, MVP motion system, PWA, accessibility, load/security tests, private beta. Gate: no known critical data exposure or scoring bugs.
-- [ ] V2: room chat, reactions, moderation, social polish. Gate: phase restrictions and reconnect tested.
+**MVP definition (owner decision, 2026-12-16):** the MVP is the full scope in §2, built *functional first*: every MVP feature must work end to end before visual polish. Work ships as vertical slices; each slice must pass its gate before the next starts.
+
+| # | Slice | Status | Gate |
+|---|---|---|---|
+| 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done (local)** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
+| 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | Next | Alias/duplicate/review tests |
+| 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
+| 4 | Host controls: pause/resume, skip, remove player, review queue, activity log | | Role + phase tests |
+| 5 | Host failover: disconnect grace, secure recovery, atomic transfer | | Simultaneous-transfer test |
+| 6 | Integrity modes: visibility/paste signals, host alerts, Friendly/Monitoring/Strict | | Advisory-only, no auto penalty |
+| 7 | Admin: question bank, aliases, CSV import/export, draft/publish, category/difficulty filters | | Valid/invalid import, live-round isolation |
+| 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
+| — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
 
 ## 12. Critical test matrix
 | Scenario | Expected |
@@ -219,3 +225,27 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Verify all critical flows at narrow mobile widths, with Arabic text wrapping, keyboard open, slow networks, and reduced-motion enabled.
 - Test repeated realtime events, simultaneous player joins, reconnect mid-animation, background/resume, timer expiry during a transition, and leaderboard reorder. No duplicate celebration or blocked input; correct game state always wins.
 - Review the core screens and component showcase against the supplied visual references before private beta. Final typography, game accent mapping, character artwork and precise animation timing remain design decisions to validate with the owner.
+
+## 19. Implementation log
+
+### Slice 1 — الأقرب صح end to end (2026-12-16)
+**Built**
+- App: React 19 + TypeScript + Vite, Tailwind v4 tokens, shadcn-style primitives, Motion, Lucide, Alexandria font. Screens: home (create/join), join-by-link, lobby (code, QR, share, players, host settings), question, reveal, final podium.
+- Database (`supabase/migrations`): tables from §10, RLS on every table, no direct client writes. Clients call 8 RPCs; reads go only through `get_room_snapshot`, which never returns answer keys or other answers before reveal (host included).
+- Engine: server deadlines, idempotent `submit_answer` (unique round/player + idempotency key; same key returns the original receipt), per-round advisory lock, exactly-once scoring, late joiners spectate until next round, play again with fresh session totals.
+- Reliability: persistent anonymous session; Realtime notification on the `rooms` row + snapshot fetch; polling fallback (3 s without Realtime, 15 s safety); refetch on focus/online/page show; stale versions ignored; IndexedDB drafts with pending/confirmed states; retries with backoff + jitter reuse the same idempotency key; presence dots (advisory).
+- Motion: screen fade/slide, button spring, avatar pop, checkmark, staggered reveal, score count-up, leaderboard reorder, podium rise + bounded confetti, last-5-seconds pulse. Reduced motion respected; reveals/celebrations do not replay after refresh.
+
+**Implementation decisions (provisional, confirm with owner)**
+- *Deadline reconciliation*: lazy. Every snapshot read closes an expired round, and clients refetch at the deadline, so any connected player advances the game even if the host is offline. Late answers are rejected regardless. No `pg_cron` needed; add it later only for cleanup.
+- *Submit grace*: 1 s server-side grace after the deadline for answers already in flight (`settings.submit_grace_ms`). The client locks input at 0.
+- *Early lock*: on by default — the round reveals as soon as every eligible player has answered.
+- *Solo start*: the host may start with one player (useful for testing).
+- *Question pool*: 24 seeded, published الأقرب صح questions; each game picks `rounds` random questions, no repeats within a game.
+
+**Verified (locally, not on real phones)**
+- `scripts/test-db.sh`: 49 engine assertions (28 state checks + 21 expected refusals) (auth, RLS denials, host-only actions, answer-key hiding, Arabic digits, idempotent retry, late reject, late joiner, ties, no-submission, exactly-once scoring, early lock, totals, play again) + 20 players submitting concurrently with duplicate retries → 20 submissions, 20 scores, one reveal.
+- `npm test`: client number parsing (matches the SQL parser case for case) and ranking.
+- Browser e2e (3 phone-sized Chrome contexts against a local Postgres stand-in, Realtime absent): create, join by link and by code, settings sync, early lock, closest wins, draft restored after refresh, offline submit confirmed after reconnect, host-offline deadline reveal, no duplicate submissions, final podium.
+
+**Not yet verified**: real Supabase Realtime delivery, real phones (iOS Safari, Android Chrome), load beyond 20 players, production hosting.

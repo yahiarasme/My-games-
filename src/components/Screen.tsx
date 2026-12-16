@@ -1,0 +1,33 @@
+import { motion } from 'motion/react'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/cn'
+
+/** Mobile-first page shell with safe areas and a pinned bottom action area. */
+export function Screen({
+  children,
+  footer,
+  className,
+  screenKey,
+}: {
+  children: ReactNode
+  footer?: ReactNode
+  className?: string
+  screenKey?: string
+}) {
+  return (
+    <motion.main
+      key={screenKey}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+      className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)]"
+    >
+      <div className={cn('flex flex-1 flex-col gap-4 pb-4', className)}>{children}</div>
+      {footer && (
+        <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-4 pt-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
+          {footer}
+        </div>
+      )}
+    </motion.main>
+  )
+}

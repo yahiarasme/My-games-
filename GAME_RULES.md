@@ -1,0 +1,32 @@
+# Game rules
+
+Scoring values are provisional until the owner confirms them (`context.md` §10). The server applies every rule; clients only display results.
+
+## Shared rules (all games)
+
+- Eligible players are frozen when a round starts. Players who join mid-round spectate and play from the next round.
+- One answer per player per round. No edits after a confirmed submission.
+- The server clock decides the deadline. Answers arriving after the deadline plus a 1 s in-flight grace are rejected.
+- No submission scores 0. A round with no submissions scores 0 for everyone.
+- Early lock (on by default): the round reveals as soon as every eligible player has answered.
+- Answers and answer keys are hidden from everyone, host included, until reveal.
+
+## الأقرب صح — closest number wins ✅ implemented (slice 1)
+
+- Input: a number. Arabic-Indic and Persian digits, the Arabic decimal mark `٫` and thousands separators (`,` `٬` spaces) are accepted. Up to 15 integer digits and 6 decimals; negatives allowed.
+- Score: every eligible player tied for the smallest absolute distance from the target scores 1. Everyone else scores 0.
+- Reveal: target with unit, every answer sorted by distance, points per player.
+- Rule module: `app_private.score_closest`.
+
+## المتكرر غلط — unique valid answers win ⏳ slice 2
+
+- Input: free text.
+- Score (proposed): each valid canonical answer given by exactly one eligible player scores 1. Duplicates and invalid answers score 0.
+- Normalization (proposed): digits, whitespace, diacritics (tashkeel), tatweel and alef variants (أ إ آ ا), plus per-question aliases for real synonyms. Do not merge distinct answers loosely.
+- Unknown answers (not in the accepted list or aliases) go to a host review queue before scoring. Review actions are logged.
+
+## الأغلبية تكسب — majority wins ⏳ slice 3
+
+- Input: multiple choice first; free text later.
+- Score (proposed): everyone who picked the most-chosen option scores 1. Tied leading options all score. A unanimous choice scores for everyone.
+- There is no correct answer; questions must not define one.

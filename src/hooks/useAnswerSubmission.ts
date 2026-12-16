@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api } from '@/lib/api'
+import { serverNow } from '@/lib/clock'
+import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts'
+import { errorMessage, toApiError } from '@/lib/errors'
+import { parseAnswerNumber } from '@/lib/numbers'
+import type { RoundView } from '@/lib/types'
+import { uuid } from '@/lib/uuid'
+
+/**
+ * editing   – local draft only, never shown as submitted
+ * pending   – sent (or being retried) with a fixed idempotency key; not yet confirmed
+ * confirmed – the server returned a receipt (or the snapshot shows one)
+ * rejected  – the server refused it (e.g. round closed)
+ */
+export type SubmitStatus = 'editing' | 'pending' | 'confirmed' | 'rejected'
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export function useAnswerSubmission(round: RoundView, playerId: string, graceMs: number, onSettled: () => void) {
+  const roundId = round.id
+  const deadline = Date.parse(round.deadline_at)
+  const confirmedAnswer = round.my_submission?.answer ?? null
+
+  const [answer, setAnswerState] = useState('')
+  const [status, setStatus] = useState<SubmitStatus>(confirmedAnswer !== null ? 'confirmed' : 'editing')
+  const [message, setMessage] = useState<string | null>(null)
+
+  const alive = useRef(true)
+  const sending = useRef(false)
+  const confirmedRef = useRef(confirmedAnswer !== null)
+  const settled = useRef(onSettled)
+  settled.current = onSettled
+
+  const send = useCallback(
+    async (value: string, key: string) => {
+      if (sending.current) return
+      sending.current = true
+      let attempt = 0
+      try {
+        while (alive.current && !confirmedRef.current) {
+          try {
+            await api.submitAnswer(roundId, value, key)
+            confirmedRef.current = true
+            setStatus('confirmed')
+            setMessage(null)
+            await clearDraft(roundId, playerId)
+            settled.current()
+            return
+          } catch (e) {
+            const err = toApiError(e)
+            if (err.isNetwork) {
+              if (serverNow() > deadline + graceMs) {
+                // It may still have landed; the next snapshot tells us either way.
+                setMessage('لم نتأكد بعد من وصول إجابتك قبل انتهاء الوقت.')
+                settled.current()
+                return
+              }
+              attempt += 1
+              setMessage('الاتصال متقطع، نعيد إرسال إجابتك…')
+              await sleep(Math.min(4_000, 500 * 2 ** attempt) * (0.5 + Math.random()))
+              continue
+            }
+            if (err.code === 'already_submitted') {
+              settled.current()
+              return
+            }
+            if (err.code === 'invalid_number') {
+              setStatus('editing')
+              setMessage(errorMessage(err))
+              await saveDraft(roundId, playerId, { answer: value, status: 'draft', updatedAt: Date.now() })
+              return
+            }
+            setStatus('rejected')
+            setMessage(errorMessage(err))
+            await clearDraft(roundId, playerId)
+            settled.current()
+            return
+          }
+        }
+      } finally {
+        sending.current = false
+      }
+    },
+    [roundId, playerId, deadline, graceMs],
+  )
+
+  // The server snapshot is the source of truth for "confirmed".
+  useEffect(() => {
+    if (confirmedAnswer === null) return
+    confirmedRef.current = true
+    setAnswerState(confirmedAnswer)
+    setStatus('confirmed')
+    setMessage(null)
+    void clearDraft(roundId, playerId)
+  }, [confirmedAnswer, roundId, playerId])
+
+  // Restore a local draft (or resume a pending submission) for this round.
+  useEffect(() => {
+    alive.current = true
+    let cancelled = false
+    void loadDraft(roundId, playerId).then((draft) => {
+      if (cancelled || confirmedRef.current || !draft) return
+      setAnswerState(draft.answer)
+      if (draft.status === 'pending' && draft.idempotencyKey && serverNow() <= deadline + graceMs) {
+        setStatus('pending')
+        void send(draft.answer, draft.idempotencyKey)
+      }
+    })
+    return () => {
+      cancelled = true
+      alive.current = false
+    }
+  }, [roundId, playerId, deadline, graceMs, send])
+
+  const setAnswer = useCallback(
+    (value: string) => {
+      setAnswerState(value)
+      setMessage(null)
+      void saveDraft(roundId, playerId, { answer: value, status: 'draft', updatedAt: Date.now() })
+    },
+    [roundId, playerId],
+  )
+
+  const submit = useCallback(async () => {
+    if (status === 'pending' || status === 'confirmed') return
+    if (parseAnswerNumber(answer) === null) {
+      setMessage(errorMessage(new Error('invalid_number')))
+      return
+    }
+    const key = uuid()
+    await saveDraft(roundId, playerId, { answer, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
+    setStatus('pending')
+    setMessage(null)
+    await send(answer, key)
+  }, [answer, status, roundId, playerId, send])
+
+  return { answer, setAnswer, submit, status, message }
+}
