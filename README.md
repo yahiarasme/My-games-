@@ -68,6 +68,7 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      6. `…006_point_picks.sql` (changes the submit RPC, coordinate with the frontend release between games and refresh existing clients)
      7. `…007_game_library.sql` (apply before deploying the library frontend)
      8. `…008_host_setup.sql` (apply before deploying the host setup frontend)
+     9. `…009_lobby_card.sql` (extends the cover response with public pack details)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash

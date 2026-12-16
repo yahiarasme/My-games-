@@ -159,6 +159,7 @@ select public.admin_save_game('{"name":"اختبار جديد","author":"يحي�
 select public.list_library('اختبار جديد',0,true) #> '{rows,0}' as card \gset
 select tests.ok(:'card'::jsonb->>'pack_name'='اختبار جديد','game creates a dedicated pack');
 select tests.ok(public.list_library('اختبار جديد')->>'total'='0','draft hidden');
+select tests.ok(public.library_cover(:'gid') = '{"cover":null}'::jsonb,'draft card hidden by ID');
 select public.admin_save_game(:'card'::jsonb || '{"status":"published"}');
 select tests.ok(public.list_library('اختبار جديد')->>'total'='0','empty game hidden');
 select public.admin_upsert_question(jsonb_build_object('game_type','closest','prompt','كم عدد أسئلة هذه اللعبة؟','difficulty','easy',

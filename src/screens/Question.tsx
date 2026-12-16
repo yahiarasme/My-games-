@@ -4,7 +4,6 @@ import { Timer } from '@/components/Timer'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
-import { gameMeta } from '@/games/registry'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
 import type { RoomSnapshot, RoundView } from '@/lib/types'
@@ -15,7 +14,6 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
   const remaining = useCountdown(round.deadline_at)
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
   const locked = remaining <= 0
-  const game = gameMeta(round.game_type)
 
   return (
     <Screen
@@ -26,14 +24,12 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
         ) : undefined
       }
     >
-      <header className="flex items-center justify-between pt-2">
-        <div className="flex flex-col">
-          <span className="text-sm font-medium" style={{ color: 'color-mix(in oklab, ' + game.accent + ' 60%, black)' }}>
-            {game.emoji} {snap.room.settings.library_name ?? game.name}
-          </span>
+      <header className="flex items-center gap-5 pt-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-lg font-bold">
             الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
           </span>
+          <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
         </div>
         <Timer remainingMs={remaining} totalMs={totalMs} />
       </header>
@@ -50,8 +46,6 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">انضممت أثناء هذه الجولة. شاهد الآن، وستلعب من الجولة القادمة.</Card>
       )}
-
-      <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
     </Screen>
   )
 }
@@ -144,7 +138,7 @@ function AnswerFooter({
 function SubmittedProgress({ submitted, total }: { submitted: number; total: number }) {
   const pct = total > 0 ? (submitted / total) * 100 : 0
   return (
-    <div className="flex flex-col gap-2" aria-live="polite">
+    <div className="flex flex-col gap-1.5" aria-live="polite">
       <div className="flex justify-between text-sm text-ink-soft">
         <span>أرسلوا إجاباتهم</span>
         <span className="num font-semibold text-ink">

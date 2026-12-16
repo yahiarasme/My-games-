@@ -261,7 +261,9 @@ select gen_random_uuid() as owner8 \gset
 set role authenticated;
 select tests.login(:'owner8');
 select public.list_library() #>> '{rows,0,id}' as game8 \gset
-select tests.ok(public.library_cover(:'game8') ? 'cover','library thumbnail is independent of room snapshots');
+select tests.ok(public.library_cover(:'game8') = public.list_library() #> '{rows,0}',
+                'lobby and host get exactly the same public card');
+select tests.ok(public.library_cover(gen_random_uuid()) = '{"cover":null}'::jsonb, 'unknown card reveals no metadata');
 select tests.expect_error(format('select public.host_configured_game(%L,''هند'',''🦊'',3,1,''{}'')',:'game8'),'invalid_settings');
 reset role;
 select tests.ok(not exists(select 1 from public.players where auth_user_id=:'owner8'),'invalid settings roll back host and room');

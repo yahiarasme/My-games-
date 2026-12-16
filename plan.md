@@ -290,3 +290,8 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - The host picks options on the selected game's page. A separate /r/:code/settings route lets the host save or discard a draft while everyone can still join. The waiting room shows the pack name and cover, round/time summary, invitation and roster. The host has a text badge.
 - Verified locally with database tests, browser tests for sharing, host-only edits, discarding a draft, guest updates, and a custom pack cover, plus the production build and 25 unit tests.
 - The host can select 20 rounds when the pack has at least 20 playable questions. Local SQL verified 20 unique questions and picks totaling 210 points. The mobile browser test covered setup, editing and a 20-point win.
+
+### Shared lobby pack details
+- The lobby uses the same detailed GameInfo card as host setup. Pack question count and play history are separate from the room’s chosen rounds and timer.
+- Migration 009 keeps the cover response compatible with older clients. The lobby loads the public card by ID once per mount. Hidden packs return only a null cover.
+- Local SQL checks compare the response to the public library card and check draft visibility. Browser tests check the host and guests joining by link and code.
