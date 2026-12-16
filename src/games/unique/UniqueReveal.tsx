@@ -1,4 +1,3 @@
-import { Check, Clock, RotateCcw, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Card } from '@/components/ui/card'
@@ -31,8 +30,9 @@ export function UniqueReveal({
   const accepted = reveal.accepted_answers ?? []
   const unclaimed = unclaimedAnswers(accepted, groups)
   const silent = reveal.results.filter((r) => r.answer === null)
-  const pending = groups.filter((g) => g.status === 'unknown').length
   const mine = reveal.results.find((r) => r.player_id === meId)
+  const groupOf = new Map(groups.flatMap((g) => g.playerIds.map((id) => [id, g] as const)))
+  const rows = reveal.results.filter((r) => r.answer !== null).map((result) => ({ result, group: groupOf.get(result.player_id) }))
 
   let headline: string
   if (!mine) headline = 'تشاهد هذه الجولة. ستلعب من الجولة القادمة.'
@@ -58,58 +58,47 @@ export function UniqueReveal({
         {headline}
       </p>
 
-      {isHost && pending > 0 && (
-        <p className="rounded-2xl bg-reward/25 px-4 py-3 text-sm ring-1 ring-reward" role="note">
-          فيه <span className="num font-bold">{pending}</span> {pending === 1 ? 'إجابة' : 'إجابات'} مش في قائمة
-          الإجابات. احكم عليها بـ ✓ أو ✗. وتقدر تغيّر حكم أي إجابة تانية كمان.
-        </p>
-      )}
       {error && (
         <p role="alert" className="text-center text-sm text-error">
           {error}
         </p>
       )}
 
-      <ol className="flex flex-col gap-2" aria-label="إجابات اللاعبين">
-        {groups.map((g, i) => (
-          <motion.li
-            key={g.key}
-            initial={animateIn ? { opacity: 0, y: 10 } : false}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: animateIn ? Math.min(i * 0.06, 0.6) : 0, duration: 0.25 }}
-            className={cn(
-              'flex flex-col gap-2 rounded-2xl px-3 py-2.5 ring-1',
-              g.status === 'accepted' && g.points > 0 && 'bg-success/15 ring-success',
-              g.status === 'accepted' && g.points === 0 && 'bg-surface ring-line',
-              g.status === 'rejected' && 'bg-error/10 ring-error/40',
-              g.status === 'unknown' && 'bg-reward/15 ring-2 ring-reward',
-              g.playerIds.includes(meId) && 'ring-2',
-            )}
-          >
-            <div className="flex items-start gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-lg font-bold break-words">{g.answers.join(' / ')}</p>
-                {g.canonical && !g.answers.includes(g.canonical) && (
-                  <p className="text-xs text-ink-soft">اتحسبت: {g.canonical}</p>
+      <ol className="flex flex-col divide-y divide-line rounded-(--radius-card) bg-surface px-4 shadow-(--shadow-card)" aria-label="إجابات اللاعبين">
+        {rows.map(({ result: r, group: g }, i) => {
+          const p = byId.get(r.player_id)
+          if (!p || !g) return null
+          const tone = g.status === 'accepted' ? 'text-[#23854d]' : g.status === 'rejected' ? 'text-[#c93a3a]' : 'text-ink-soft'
+          return (
+            <motion.li
+              key={r.player_id}
+              initial={animateIn ? { opacity: 0, y: 10 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: animateIn ? Math.min(i * 0.06, 0.6) : 0, duration: 0.25 }}
+              className="flex items-center gap-3 py-3"
+            >
+              <span
+                dir="ltr"
+                className={cn(
+                  'num grid size-11 shrink-0 place-items-center rounded-full text-lg font-bold text-white',
+                  g.status === 'unknown' ? 'bg-line text-ink-soft' : r.points > 0 ? 'bg-[#23854d]' : 'bg-[#c93a3a]',
                 )}
+                aria-label={`${r.points} نقطة`}
+              >
+                {g.status === 'unknown' ? '…' : r.points}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={cn('truncate text-sm', r.player_id === meId && 'font-bold')}>{p.display_name}</p>
+                <p className={cn('text-xl font-bold break-words', tone)}>{r.answer}</p>
               </div>
-              <StatusBadge group={g} />
-            </div>
-            <div className="flex flex-wrap gap-x-3 gap-y-1">
-              {g.playerIds.map((id) => {
-                const p = byId.get(id)
-                if (!p) return null
-                return (
-                  <span key={id} className="flex items-center gap-1.5 text-sm">
-                    <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" />
-                    <span className={cn('truncate', id === meId && 'font-bold')}>{p.display_name}</span>
-                  </span>
-                )
-              })}
-            </div>
-            {isHost && <HostControls group={g} accepted={accepted} busy={busy} onReview={review} />}
-          </motion.li>
-        ))}
+              {isHost ? (
+                <VerdictSwitch group={g} busy={busy} onReview={review} />
+              ) : (
+                <PlayerAvatar avatar={p.avatar} seed={p.id} size="md" />
+              )}
+            </motion.li>
+          )
+        })}
       </ol>
 
       {silent.length > 0 && (
@@ -134,84 +123,39 @@ export function UniqueReveal({
   )
 }
 
-function StatusBadge({ group: g }: { group: AnswerGroup }) {
-  const host = g.source === 'host' ? ' · المضيف' : ''
-  if (g.status === 'unknown')
-    return (
-      <span className="flex shrink-0 items-center gap-1 rounded-full bg-reward px-2 py-0.5 text-xs font-bold text-ink">
-        <Clock className="size-3.5" aria-hidden /> مستنية المضيف
-      </span>
-    )
-  if (g.status === 'rejected')
-    return <span className="shrink-0 rounded-full bg-error/20 px-2 py-0.5 text-xs font-bold">غلط{host}</span>
-  if (g.points > 0)
-    return (
-      <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-xs font-bold text-ink">
-        <span dir="ltr" className="num">+1</span> فريدة{host}
-      </span>
-    )
-  return (
-    <span className="shrink-0 rounded-full bg-line px-2 py-0.5 text-xs font-bold">
-      مكررة <span className="num">×{g.sameCount}</span>
-      {host}
-    </span>
-  )
-}
-
-function HostControls({
+/** Green = correct, red = wrong, grey = waiting for the host. Tapping flips it. */
+function VerdictSwitch({
   group: g,
-  accepted,
   busy,
   onReview,
 }: {
   group: AnswerGroup
-  accepted: string[]
   busy: boolean
-  onReview: (g: AnswerGroup, verdict: ReviewVerdict, sameAs?: string | null) => void
+  onReview: (g: AnswerGroup, verdict: ReviewVerdict) => void
 }) {
-  const isCorrect = g.status === 'accepted'
-  const btn = 'inline-flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-50'
+  const on = g.status === 'accepted'
+  const off = g.status === 'rejected'
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
-      <button
-        type="button"
-        disabled={busy || (isCorrect && (g.source === 'system' || !g.canonical))}
-        aria-pressed={isCorrect}
-        onClick={() => onReview(g, 'correct')}
-        className={cn(btn, isCorrect ? 'bg-success text-ink ring-success' : 'bg-surface ring-line')}
-      >
-        <Check className="size-4" aria-hidden /> صح
-      </button>
-      <button
-        type="button"
-        disabled={busy || g.status === 'rejected'}
-        aria-pressed={g.status === 'rejected'}
-        onClick={() => onReview(g, 'wrong')}
-        className={cn(btn, g.status === 'rejected' ? 'bg-error text-ink ring-error' : 'bg-surface ring-line')}
-      >
-        <X className="size-4" aria-hidden /> غلط
-      </button>
-      {accepted.length > 0 && (
-        <select
-          aria-label="اتحسبت نفس إجابة"
-          disabled={busy}
-          value={g.source === 'host' && g.canonical ? g.canonical : ''}
-          onChange={(e) => e.target.value && onReview(g, 'correct', e.target.value)}
-          className="min-h-10 max-w-44 rounded-xl bg-surface px-2 text-sm ring-1 ring-line"
-        >
-          <option value="">نفس إجابة…</option>
-          {accepted.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </select>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on ? 'true' : off ? 'false' : 'mixed'}
+      aria-label={`${g.answers.join(' / ')}: ${on ? 'صح' : off ? 'غلط' : 'مستنية حكمك'}`}
+      disabled={busy}
+      onClick={() => onReview(g, on ? 'wrong' : 'correct')}
+      className={cn(
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 before:absolute before:-inset-2.5 before:content-[""]',
+        on ? 'bg-[#23854d]' : off ? 'bg-[#c93a3a]' : 'bg-line ring-2 ring-reward',
       )}
-      {g.source === 'host' && (
-        <button type="button" disabled={busy} onClick={() => onReview(g, 'auto')} className={cn(btn, 'bg-surface ring-line')}>
-          <RotateCcw className="size-4" aria-hidden /> حكم السيستم
-        </button>
-      )}
-    </div>
+    >
+      <motion.span
+        layout
+        transition={{ type: 'spring', stiffness: 600, damping: 35 }}
+        className={cn(
+          'absolute top-0.5 size-5 rounded-full bg-white shadow',
+          on || !off ? 'start-0.5' : 'end-0.5',
+        )}
+      />
+    </button>
   )
 }
