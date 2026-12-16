@@ -115,5 +115,9 @@ export interface LibraryGame {
   is_enabled: boolean
 }
 
+export type GameCard = Pick<LibraryGame,
+  'id' | 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'updated_at' | 'plays' | 'questions'
+>
+
 export type GameForm = Pick<LibraryGame, 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'pack_id' | 'status'> & { id?: string }
 export type LibraryPage = { rows: LibraryGame[]; total: number }

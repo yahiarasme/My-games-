@@ -85,6 +85,9 @@ with sync_playwright() as p:
     expect(g1.get_by_text("3 جولات")).to_be_visible(timeout=10_000)
     for page in (host, g1, g2):
         expect(page.get_by_text("المضيف", exact=True)).to_be_visible()
+        expect(page.get_by_text("الأسئلة 24", exact=True)).to_be_visible()
+        expect(page.get_by_text("مرات اللعب 0", exact=True)).to_be_visible()
+        expect(page.get_by_text("آخر تحديث", exact=False)).to_be_visible()
         expect(page.get_by_text("عدد الجولات", exact=True)).to_have_count(0)
         expect(page.get_by_role("heading", name="الأقرب صح")).to_be_visible()
     expect(g1.get_by_role("button", name="الإعدادات")).to_have_count(0)

@@ -2,17 +2,17 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft, CircleHelp, Play, Search } from 'lucide-react'
 import { gameMeta } from '@/games/registry'
 import { errorMessage } from '@/lib/errors'
-import type { LibraryGame, LibraryPage } from '@/lib/types'
+import type { GameCard, LibraryGame, LibraryPage } from '@/lib/types'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
 
-export function GameInfo({ game, detail = false }: { game: LibraryGame; detail?: boolean }) {
+export function GameInfo({ game, detail = false }: { game: GameCard; detail?: boolean }) {
   const meta = gameMeta(game.game_type)
   return (
     <div className="flex flex-col gap-3 text-start">
       <div className="flex items-center gap-3">
         {game.cover ? (
-          <img src={game.cover} alt="" className="size-20 shrink-0 rounded-3xl object-cover" />
+          <img src={game.cover} alt={detail ? 'غلاف اللعبة' : ''} className="size-20 shrink-0 rounded-3xl object-cover" />
         ) : (
           <span
             aria-hidden

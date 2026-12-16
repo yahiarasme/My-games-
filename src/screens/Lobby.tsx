@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
 import { AnimatePresence, motion } from 'motion/react'
+import { GameInfo } from '@/components/GameLibrary'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { RoomCode } from '@/components/RoomCode'
@@ -31,15 +32,15 @@ export function Lobby({
   const showPresence = online.size > 0
 
   const route = useRoute()
-  const [cover, setCover] = useState<string | null>(null)
+  const [card, setCard] = useState<Awaited<ReturnType<typeof api.gameCard>> | null>(null)
   const id = room.settings.library_id
   useEffect(() => {
     if (!id) return
     let active = true
     api
-      .cover(id)
+      .gameCard(id)
       .then((data) => {
-        if (active) setCover(data.cover)
+        if (active) setCard(data)
       })
       .catch(() => {
         // Keep the game's icon if the cover is unavailable.
@@ -95,26 +96,31 @@ export function Lobby({
         )}
       </header>
 
-      <Card className="flex items-center gap-4 p-4">
-        {cover ? (
-          <img src={cover} alt="غلاف اللعبة" className="size-20 shrink-0 rounded-2xl object-cover" />
+      <Card>
+        {card?.id ? (
+          <GameInfo game={card} detail />
         ) : (
-          <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-2xl bg-blue/15 text-4xl">
-            {game.emoji}
-          </span>
-        )}
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold break-words">{name}</h1>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
-            <span className="flex items-center gap-1">
-              <Layers size={15} aria-hidden />
-              {room.settings.rounds} {room.settings.rounds > 10 ? 'جولة' : 'جولات'}
-            </span>
-            <span className="flex items-center gap-1">
-              <Clock3 size={15} aria-hidden />
-              {room.settings.answer_seconds} ثانية
-            </span>
+          <div className="flex items-center gap-3">
+            {card?.cover ? (
+              <img src={card.cover} alt="غلاف اللعبة" className="size-20 shrink-0 rounded-3xl object-cover" />
+            ) : (
+              <span aria-hidden className="grid size-20 shrink-0 place-items-center rounded-3xl bg-blue/15 text-4xl">
+                {game.emoji}
+              </span>
+            )}
+            <h2 className="text-lg font-bold break-words">{name}</h2>
           </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+          <span className="font-semibold">هذه الغرفة</span>
+          <span className="flex items-center gap-1 text-ink-soft">
+            <Layers size={15} aria-hidden />
+            {room.settings.rounds} {room.settings.rounds > 10 ? 'جولة' : 'جولات'}
+          </span>
+          <span className="flex items-center gap-1 text-ink-soft">
+            <Clock3 size={15} aria-hidden />
+            {room.settings.answer_seconds} ثانية
+          </span>
         </div>
       </Card>
 
