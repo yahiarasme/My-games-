@@ -60,7 +60,7 @@ with sync_playwright() as p:
 
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     for pg in (host, g1, g2):
-        expect(pg.get_by_text("الجولة 1 من")).to_be_visible(timeout=10_000)
+        expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
         expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
     ok("text question shown with no point picks")
 

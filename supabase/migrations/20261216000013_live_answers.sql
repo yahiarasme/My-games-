@@ -1,5 +1,6 @@
 -- المتكرر غلط: after submitting, a player sees the answers others have submitted so far.
 -- Only for players who already answered; the answer key and verdicts stay hidden until the reveal.
+-- The المتكرر غلط reveal also lists answers in arrival order instead of correct-first.
 
 create or replace function public.get_room_snapshot(p_code text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -99,10 +100,8 @@ begin
                      'same_count', (sc.detail ->> 'same_count')::int,
                      'stake', (sc.detail ->> 'stake')::int,
                      'points', sc.points)
-                   order by sc.points desc,
-                            case sc.detail ->> 'status' when 'unknown' then 0 when 'accepted' then 1
-                                                        when 'rejected' then 2 else 3 end,
-                            sc.detail ->> 'canonical', s.normalized_answer), '[]')
+                   -- Arrival order, same as the live board: a row never jumps when the host changes a verdict.
+                   order by s.accepted_at nulls last, sc.player_id), '[]')
               from public.round_scores sc
               left join public.submissions s on s.round_id = sc.round_id and s.player_id = sc.player_id
              where sc.round_id = rd.id)));

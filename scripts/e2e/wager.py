@@ -64,7 +64,7 @@ with sync_playwright() as p:
 
     # Round 1: three different accepted answers, one point each.
     for pg in phones:
-        expect(pg.get_by_text("الجولة 1 من")).to_be_visible(timeout=10_000)
+        expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
     prompt1 = host.locator("h1").inner_text()
     a1 = accepted(prompt1)
     for pg, ans in zip(phones, a1[:3]):

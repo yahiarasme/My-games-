@@ -17,6 +17,7 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
   const locked = remaining <= 0
   // المتكرر غلط: once I've answered, show everyone's answers as they arrive instead of a waiting screen.
+  const compact = round.game_type === 'unique_answer'
   const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
 
   return (
@@ -28,6 +29,7 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
         ) : undefined
       }
     >
+      {!compact && (
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-lg font-bold">
@@ -43,14 +45,26 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
         </div>
         <Timer remainingMs={remaining} totalMs={totalMs} />
       </header>
+      )}
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-        <Card className="flex flex-col gap-3">
-          <div className="flex gap-2 text-xs">
-            <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
-          </div>
-          <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
-        </Card>
+        {compact ? (
+          // المتكرر غلط: just the question with the countdown beside it.
+          <Card className="flex items-center gap-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {round.is_final && <span className="text-sm font-semibold text-ink-soft">السؤال الأخير 🎲</span>}
+              <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
+            </div>
+            <Timer remainingMs={remaining} totalMs={totalMs} />
+          </Card>
+        ) : (
+          <Card className="flex flex-col gap-3">
+            <div className="flex gap-2 text-xs">
+              <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
+            </div>
+            <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
+          </Card>
+        )}
       </motion.div>
 
       {showLive && <LiveAnswers round={round} players={snap.players} meId={snap.me.player_id} />}
