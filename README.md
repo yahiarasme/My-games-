@@ -21,6 +21,7 @@ Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
 
 - Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
 - Host picks the game, rounds (3/5/10), answer time (20–60 s) and difficulty.
+- Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. Closest players earn their own picks, and the highest total wins.
 - Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
 - Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
 - Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.
@@ -56,6 +57,7 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      3. `…003_pin_helper_search_path.sql`
      4. `…004_admin.sql`: admin panel, packs, CSV import
      5. `…005_remove_categories.sql`
+     6. `…006_point_picks.sql` (changes the submit RPC, coordinate with the frontend release between games and refresh existing clients)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash

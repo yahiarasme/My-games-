@@ -67,8 +67,11 @@ function AnswerFooter({
   locked: boolean
   refresh: () => Promise<void>
 }) {
-  const { answer, setAnswer, submit, status, message } = useAnswerSubmission(
+  const lowest = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
+    .find(value => !round.my_used_picks.includes(value))
+  const { answer, setAnswer, pick, setPick, submit, status, message } = useAnswerSubmission(
     round,
+    lowest,
     snap.me.player_id,
     snap.room.settings.submit_grace_ms,
     () => void refresh(),
@@ -95,14 +98,42 @@ function AnswerFooter({
         locked={locked}
         unit={round.question.unit}
       />
-      <p className="min-h-5 text-center text-sm text-ink-soft" role="status" aria-live="polite">
+      {status === 'editing' ? (
+        <fieldset disabled={locked}>
+          <legend className="mb-2 text-sm font-medium">
+            اختر نقاطك <span className="text-xs text-ink-soft">· بدون إجابة تُستخدم {lowest}</span>
+          </legend>
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(snap.room.settings.rounds, 5)}, 1fr)` }}>
+            {Array.from({ length: snap.room.settings.rounds }, (_, i) => {
+              const value = i + 1
+              const used = round.my_used_picks.includes(value)
+              return (
+                <button
+                  type="button"
+                  key={value}
+                  disabled={used}
+                  aria-label={`قيمة ${value}${used ? '، مستخدمة' : ''}`}
+                  aria-pressed={pick === value}
+                  onClick={() => setPick(value)}
+                  className="num min-h-11 rounded-2xl bg-surface font-bold ring-1 ring-line aria-pressed:bg-ink aria-pressed:text-bg disabled:bg-line disabled:text-ink-soft disabled:line-through"
+                >
+                  {value}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      ) : pick !== null && (
+        <p className="text-center text-sm">قيمة إجابتك <strong className="num">{pick}</strong></p>
+      )}
+      <p className="empty:hidden min-h-5 text-center text-sm text-ink-soft" role="status" aria-live="polite">
         {message ?? (status === 'confirmed' ? 'بانتظار باقي اللاعبين…' : locked && status === 'editing' ? 'انتهى الوقت قبل الإرسال' : '')}
       </p>
       <Button
         block
         variant={status === 'confirmed' ? 'secondary' : 'primary'}
         onClick={submit}
-        disabled={status !== 'editing' || locked || !answer.trim()}
+        disabled={status !== 'editing' || locked || pick === null || !answer.trim()}
       >
         {label}
       </Button>

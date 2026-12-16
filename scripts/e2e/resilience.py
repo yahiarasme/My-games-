@@ -89,6 +89,7 @@ with sync_playwright() as p:
 
     # A) Close the WHOLE browser mid-round with a typed draft, reopen from the room link.
     g1.locator("#answer").fill("1234")
+    g1.get_by_role("button", name="قيمة 3", exact=True).click()
     time.sleep(0.5)
     g1ctx.close()
     time.sleep(2)
@@ -102,11 +103,13 @@ with sync_playwright() as p:
 
     # Weak player submits; confirmation must arrive despite latency.
     g2.locator("#answer").fill("500")
+    g2.get_by_role("button", name="قيمة 3", exact=True).click()
     t0 = time.time()
     g2.get_by_role("button", name="أرسل الإجابة").click()
     expect(g2.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible(timeout=30_000)
     ok(f"weak 3G submit confirmed in {time.time() - t0:.1f}s")
     host.locator("#answer").fill("700")
+    host.get_by_role("button", name="قيمة 3", exact=True).click()
     host.get_by_role("button", name="أرسل الإجابة").click()
     for pg in (host, g1, g2):
         expect(pg.get_by_text("نتيجة الجولة 1 من 3")).to_be_visible(timeout=30_000)
@@ -116,6 +119,7 @@ with sync_playwright() as p:
     host.get_by_role("button", name="الجولة التالية").click()
     expect(g1.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=10_000)
     g1.locator("#answer").fill("42")
+    g1.get_by_role("button", name="قيمة 2", exact=True).click()
     g1.get_by_role("button", name="أرسل الإجابة").click()
     expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible(timeout=10_000)
     g1ctx.close()
@@ -133,6 +137,7 @@ with sync_playwright() as p:
     expect(g2.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=20_000)
     g2ctx.set_offline(True)
     host.locator("#answer").fill("43")
+    host.get_by_role("button", name="قيمة 2", exact=True).click()
     host.get_by_role("button", name="أرسل الإجابة").click()
     sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=2")
     expect(host.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
@@ -144,6 +149,9 @@ with sync_playwright() as p:
     t0 = time.time()
     expect(g2.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=30_000)
     ok(f"offline through a deadline + next round: caught up to the current round {time.time() - t0:.1f}s after reconnecting")
+
+    expect(g2.get_by_role("button", name="قيمة 1، مستخدمة")).to_be_disabled()
+    expect(g2.get_by_role("button", name="قيمة 2", exact=True)).to_have_attribute("aria-pressed", "true")
 
     # D) Answer sent on a very slow link that lands after deadline + grace.
     # The request itself reaches the server 4 s later; the deadline is 1 s away (+1 s grace).

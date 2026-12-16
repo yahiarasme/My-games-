@@ -19,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   not_eligible: 'انضممت أثناء الجولة، ستلعب من الجولة القادمة.',
   already_submitted: 'أرسلت إجابتك لهذه الجولة بالفعل.',
   round_closed: 'انتهى وقت الجولة قبل وصول إجابتك.',
+  invalid_point_pick: 'اختر قيمة النقاط قبل الإرسال.',
+  point_pick_used: 'استخدمت هذه القيمة من قبل. اختر قيمة أخرى.',
   invalid_number: 'اكتب رقمًا صحيحًا.',
   invalid_request: 'طلب غير صالح.',
   network: 'الاتصال متقطع. سنحاول مرة أخرى تلقائيًا.',

@@ -34,7 +34,7 @@ ROUND=$(run -tA -c "select id from public.rounds where room_id='$ROOM';")
 for i in $(seq 1 20); do
   key=$(printf 'bbbbbbbb-0000-0000-0000-%012d' "$i")
   for attempt in 1 2; do
-    run -tA -c "$(as_user "$(uid "$i")") select public.submit_answer('$ROUND','$((i * 7))','$key');" >/dev/null &
+    run -tA -c "$(as_user "$(uid "$i")") select public.submit_answer('$ROUND','$((i * 7))','$key',1);" >/dev/null &
   done
 done
 wait

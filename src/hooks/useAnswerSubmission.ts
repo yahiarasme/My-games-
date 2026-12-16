@@ -17,11 +17,14 @@ export type SubmitStatus = 'editing' | 'pending' | 'confirmed' | 'rejected'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function useAnswerSubmission(round: RoundView, playerId: string, graceMs: number, onSettled: () => void) {
+export function useAnswerSubmission(round: RoundView, lowest: number | undefined, playerId: string, graceMs: number, onSettled: () => void) {
   const roundId = round.id
   const deadline = Date.parse(round.deadline_at)
   const confirmedAnswer = round.my_submission?.answer ?? null
 
+  const confirmedPick = round.my_submission?.point_pick ?? null
+  const [selected, setPickState] = useState<number | null>(confirmedPick)
+  const pick = selected ?? lowest ?? null
   const [answer, setAnswerState] = useState('')
   const [status, setStatus] = useState<SubmitStatus>(confirmedAnswer !== null ? 'confirmed' : 'editing')
   const [message, setMessage] = useState<string | null>(null)
@@ -33,14 +36,15 @@ export function useAnswerSubmission(round: RoundView, playerId: string, graceMs:
   settled.current = onSettled
 
   const send = useCallback(
-    async (value: string, key: string) => {
+    async (value: string, key: string, points: number) => {
       if (sending.current) return
       sending.current = true
       let attempt = 0
       try {
         while (alive.current && !confirmedRef.current) {
           try {
-            await api.submitAnswer(roundId, value, key)
+            const receipt = await api.submitAnswer(roundId, value, key, points)
+            setPickState(receipt.point_pick)
             confirmedRef.current = true
             setStatus('confirmed')
             setMessage(null)
@@ -65,10 +69,13 @@ export function useAnswerSubmission(round: RoundView, playerId: string, graceMs:
               settled.current()
               return
             }
-            if (err.code === 'invalid_number') {
+            if (['invalid_number', 'invalid_point_pick', 'point_pick_used'].includes(err.code)) {
+              const retryPick = err.code === 'invalid_number' ? points : null
+              setPickState(retryPick)
+              if (retryPick === null) settled.current()
               setStatus('editing')
               setMessage(errorMessage(err))
-              await saveDraft(roundId, playerId, { answer: value, status: 'draft', updatedAt: Date.now() })
+              await saveDraft(roundId, playerId, { answer: value, pick: retryPick, status: 'draft', updatedAt: Date.now() })
               return
             }
             setStatus('rejected')
@@ -89,11 +96,12 @@ export function useAnswerSubmission(round: RoundView, playerId: string, graceMs:
   useEffect(() => {
     if (confirmedAnswer === null) return
     confirmedRef.current = true
+    setPickState(confirmedPick)
     setAnswerState(confirmedAnswer)
     setStatus('confirmed')
     setMessage(null)
     void clearDraft(roundId, playerId)
-  }, [confirmedAnswer, roundId, playerId])
+  }, [confirmedAnswer, confirmedPick, roundId, playerId])
 
   // Restore a local draft (or resume a pending submission) for this round.
   useEffect(() => {
@@ -102,9 +110,10 @@ export function useAnswerSubmission(round: RoundView, playerId: string, graceMs:
     void loadDraft(roundId, playerId).then((draft) => {
       if (cancelled || confirmedRef.current || !draft) return
       setAnswerState(draft.answer)
-      if (draft.status === 'pending' && draft.idempotencyKey && serverNow() <= deadline + graceMs) {
+      setPickState(draft.pick ?? null)
+      if (draft.pick && draft.status === 'pending' && draft.idempotencyKey && serverNow() <= deadline + graceMs) {
         setStatus('pending')
-        void send(draft.answer, draft.idempotencyKey)
+        void send(draft.answer, draft.idempotencyKey, draft.pick)
       }
     })
     return () => {
@@ -117,23 +126,33 @@ export function useAnswerSubmission(round: RoundView, playerId: string, graceMs:
     (value: string) => {
       setAnswerState(value)
       setMessage(null)
-      void saveDraft(roundId, playerId, { answer: value, status: 'draft', updatedAt: Date.now() })
+      void saveDraft(roundId, playerId, { answer: value, pick, status: 'draft', updatedAt: Date.now() })
     },
-    [roundId, playerId],
+    [roundId, playerId, pick],
   )
 
+  const setPick = (value: number) => {
+    setPickState(value)
+    setMessage(null)
+    void saveDraft(roundId, playerId, { answer, pick: value, status: 'draft', updatedAt: Date.now() })
+  }
+
   const submit = useCallback(async () => {
-    if (status === 'pending' || status === 'confirmed') return
+    if (status !== 'editing' || serverNow() >= deadline) return
+    if (pick === null) {
+      setMessage('اختر قيمة النقاط قبل الإرسال.')
+      return
+    }
     if (parseAnswerNumber(answer) === null) {
       setMessage(errorMessage(new Error('invalid_number')))
       return
     }
     const key = uuid()
-    await saveDraft(roundId, playerId, { answer, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
     setStatus('pending')
+    await saveDraft(roundId, playerId, { answer, pick, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
     setMessage(null)
-    await send(answer, key)
-  }, [answer, status, roundId, playerId, send])
+    await send(answer, key, pick)
+  }, [answer, pick, deadline, status, roundId, playerId, send])
 
-  return { answer, setAnswer, submit, status, message }
+  return { answer, setAnswer, pick, setPick, submit, status, message }
 }
