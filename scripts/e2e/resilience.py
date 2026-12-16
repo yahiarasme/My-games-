@@ -150,12 +150,14 @@ with sync_playwright() as p:
     expect(g2.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=30_000)
     ok(f"offline through a deadline + next round: caught up to the current round {time.time() - t0:.1f}s after reconnecting")
 
+    expect(g2.get_by_role("button", name="قيمة 1، مستخدمة")).to_be_disabled()
+    expect(g2.get_by_role("button", name="قيمة 2", exact=True)).to_have_attribute("aria-pressed", "true")
+
     # D) Answer sent on a very slow link that lands after deadline + grace.
     # The request itself reaches the server 4 s later; the deadline is 1 s away (+1 s grace).
     open(os.environ.get("E2E_DELAY_FILE", "/tmp/lamma-delay-submit-ms"), "w").write("4000")
     sql(f"update rounds set deadline_at = now() + interval '1 second' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
     g2.locator("#answer").fill("9")
-    g2.get_by_role("button", name="قيمة 1", exact=True).click()
     g2.get_by_role("button", name="أرسل الإجابة").click()
     # Either the question screen says it arrived too late, or the results screen (if the round
     # revealed first) tells the player their answer did not arrive.
