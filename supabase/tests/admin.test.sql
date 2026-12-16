@@ -147,4 +147,38 @@ select tests.ok((public.admin_list_questions('{"search":"العنكبوت"}', 10
                 'imported row linked to its new pack');
 reset role;
 select tests.ok((select count(*) from app_private.admin_audit) >= 10, 'admin actions are audited');
+-- Library permissions, question isolation and counting starts.
+set role authenticated;
+select tests.as_user(:guest, true);
+select tests.ok(public.list_library('الاقرب') #>> '{rows,0,name}'='الأقرب صح', 'Arabic search accepts plain alef');
+select tests.expect_error($$select public.list_library('',0,true)$$,'admin_only');
+select tests.expect_error($$select public.admin_save_game('{}')$$,'admin_only');
+select tests.expect_error($$select * from app_private.library_games$$,'permission denied');
+select tests.as_user(:admin,false,'owner@example.com');
+select public.admin_save_game('{"name":"اختبار جديد","author":"يحيى","description":"أسئلة خاصة","game_type":"closest","pack_id":"new","status":"draft"}') as gid \gset
+select public.list_library('اختبار جديد',0,true) #> '{rows,0}' as card \gset
+select tests.ok(:'card'::jsonb->>'pack_name'='اختبار جديد','game creates a dedicated pack');
+select tests.ok(public.list_library('اختبار جديد')->>'total'='0','draft hidden');
+select public.admin_save_game(:'card'::jsonb || '{"status":"published"}');
+select tests.ok(public.list_library('اختبار جديد')->>'total'='0','empty game hidden');
+select public.admin_upsert_question(jsonb_build_object('game_type','closest','prompt','كم عدد أسئلة هذه اللعبة؟','difficulty','easy',
+  'status','published','numeric_target','1','pack_id',:'card'::jsonb->>'pack_id')) ->> 'id' as onlyq \gset
+select tests.as_user(:guest,true);
+select tests.ok(public.list_library('يحيى') #>> '{rows,0,questions}'='1','published count and author search');
+select public.host_library_game(:'gid','مضيف','🦊')->>'room_id' as libroom \gset
+select tests.ok(public.list_library('اختبار جديد') #>> '{rows,0,plays}'='0','opening a lobby does not count');
+select public.update_room_settings(:'libroom','closest',10,30,array['hard']);
+select tests.expect_error(format('select public.start_game(%L)',:'libroom'),'no_questions');
+select public.update_room_settings(:'libroom','closest',10,30);
+select public.start_game(:'libroom');
+select tests.ok(public.list_library('اختبار جديد') #>> '{rows,0,plays}'='1','only a successful start counts');
+reset role;
+select tests.ok(question_ids=array[:'onlyq'::uuid] and settings->>'rounds'='1','play is isolated to the game and actual round count')
+  from public.rooms where id=:'libroom';
+set role authenticated;
+select tests.as_user(:admin,false,'owner@example.com');
+select public.admin_save_game(:'card'::jsonb || '{"status":"archived","name":"أرشيف"}');
+select tests.ok(public.list_library('أرشيف',0,true) #>> '{rows,0,plays}'='1','editing preserves plays');
+select tests.expect_error(format('select public.host_library_game(%L,''مضيف'',''🦊'')',:'gid'),'game_unavailable');
+reset role;
 \echo 'ALL ADMIN TESTS PASSED'

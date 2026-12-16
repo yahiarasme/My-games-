@@ -279,3 +279,8 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Migration 006 records one spent value per eligible player per round. An omitted pick or missed submission uses the lowest unused value. A missed submission earns zero even if a draft was saved. Each player has 1 through the configured round count. Accepted picks are spent even on a loss. Each tied winner earns their chosen amount. Replay resets the pool.
 - The lobby explains the rule. The question screen disables used values, persists the choice with the answer and shows it after confirmation. Reveal shows picks and points separately.
 - Local verification: production build, 25 unit tests, engine and admin SQL, 20-player concurrency, three mobile browser contexts with refresh and retry. A ten-round SQL game confirmed four high picks beat six low picks 34–21. An offline player used all ten values for zero points.
+
+### Game library and host entry
+- Migration 007 pairs an existing rules engine with a pack or the unpacked bank. The initial الأقرب صح play count uses the sum of session numbers in retained rooms. New library sessions increment once at start. Legacy rooms keep their previous question selection.
+- The library searches titles, authors and descriptions, with Arabic alef and vowel normalization and 12 results per page. The admin can publish, edit, archive, upload square covers and open a filtered question editor.
+- Locally verified SQL access controls, question scoping, failed/successful starts and count retention. Chromium admin flow covered an uploaded image, search, detail, back navigation, hosting a two-question pack and play count.

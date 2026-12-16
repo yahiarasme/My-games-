@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   not_a_member: 'لست عضوًا في هذه الغرفة.',
   host_only: 'هذا الإجراء للمضيف فقط.',
   invalid_phase: 'حالة اللعبة تغيّرت. حدّثنا الشاشة.',
+  game_unavailable: 'اللعبة لم تعد متاحة. ارجع للمكتبة واختر لعبة أخرى.',
   game_not_supported: 'هذه اللعبة غير متاحة بعد.',
   invalid_settings: 'إعدادات غير صالحة.',
   no_questions: 'لا توجد أسئلة منشورة تطابق اختيارك. جرّب صعوبة أخرى.',

@@ -50,6 +50,8 @@ with sync_playwright() as p:
     # Host creates a room
     host.goto(BASE)
     host.screenshot(path=f"{OUT}/01-home.png")
+    host.get_by_role("button", name="استضف لعبة").click()
+    host.get_by_role("button", name="الأقرب صح").first.click()
     host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
     host.get_by_role("button", name="الصورة 🦊").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
@@ -68,7 +70,7 @@ with sync_playwright() as p:
 
     # Guest 2 joins by typing the code
     g2.goto(BASE)
-    g2.get_by_role("tab", name="عندي رمز").click()
+    g2.get_by_role("button", name="انضم لغرفة").click()
     g2.get_by_placeholder("ABC234").fill(code.lower())
     g2.get_by_placeholder("مثلًا: أبو سعود").fill("عمر")
     g2.get_by_role("button", name="الصورة 🐯").click()

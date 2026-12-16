@@ -2,6 +2,8 @@ export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'FINISHED' | 'EXPIRED'
 export type GameTypeId = 'closest' | 'unique_answer' | 'majority'
 
 export interface RoomSettings {
+  library_name?: string
+  library_count?: number
   rounds: number
   answer_seconds: number
   early_lock: boolean
@@ -88,3 +90,23 @@ export interface SubmitReceipt {
   answer: string
   accepted_at: string
 }
+
+export interface LibraryGame {
+  id: string
+  name: string
+  author: string
+  description: string
+  cover: string | null
+  game_type: GameTypeId
+  pack_id: string | null
+  pack_name: string | null
+  pack_status: 'draft' | 'published' | 'archived' | null
+  status: 'draft' | 'published' | 'archived'
+  updated_at: string
+  plays: number
+  questions: number
+  is_enabled: boolean
+}
+
+export type GameForm = Pick<LibraryGame, 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'pack_id' | 'status'> & { id?: string }
+export type LibraryPage = { rows: LibraryGame[]; total: number }
