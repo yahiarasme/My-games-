@@ -2,6 +2,7 @@ export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'FINISHED' | 'EXPIRED'
 export type GameTypeId = 'closest' | 'unique_answer' | 'majority'
 
 export interface RoomSettings {
+  library_id?: string
   library_name?: string
   library_count?: number
   rounds: number
@@ -9,6 +10,12 @@ export interface RoomSettings {
   early_lock: boolean
   submit_grace_ms: number
   difficulties?: ('easy' | 'medium' | 'hard')[]
+}
+
+export interface GameOptions {
+  rounds: number
+  seconds: number
+  difficulties: string[]
 }
 
 export interface PlayerView {

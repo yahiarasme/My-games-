@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Crown, Ticket } from 'lucide-react'
 import { GameInfo, GameLibrary } from '@/components/GameLibrary'
-import type { LibraryGame } from '@/lib/types'
+import { GameOptionsForm } from '@/components/GameOptionsForm'
+import type { GameOptions, LibraryGame } from '@/lib/types'
 import { useState } from 'react'
 import { Brand } from '@/components/Brand'
 import { IdentityFields } from '@/components/IdentityFields'
@@ -16,6 +17,7 @@ import { navigate, roomPath } from '@/lib/router'
 export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
   const [initial] = useState(loadIdentity)
   const [game, setGame] = useState<LibraryGame | null>(null)
+  const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30, difficulties: [] })
   const [name, setName] = useState(initial.name)
   const [avatar, setAvatar] = useState(initial.avatar)
   const [code, setCode] = useState('')
@@ -35,7 +37,7 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
     saveIdentity({ name: name.trim(), avatar })
     try {
       const res = game
-        ? await api.createRoom(game.id, name.trim(), avatar)
+        ? await api.createRoom(game.id, name.trim(), avatar, options)
         : await api.joinRoom(cleanCode, name.trim(), avatar)
       navigate(roomPath(res.code))
     } catch (err) {
@@ -124,6 +126,7 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
                 className="min-w-0 rounded-3xl bg-surface p-4 ring-1 ring-line transition hover:ring-ink"
                 onClick={() => {
                   setGame(item)
+                  setOptions({ rounds: Math.min(item.questions, 5), seconds: 30, difficulties: [] })
                   window.scrollTo(0, 0)
                 }}
               >
@@ -141,6 +144,7 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
               <GameInfo game={game} detail />
             </Card>
           )}
+          {game && <GameOptionsForm count={game.questions} options={options} onChange={setOptions} disabled={busy} />}
           <Card className="flex flex-col gap-5">
             {mode === 'join' && (
               <label className="flex flex-col gap-2">

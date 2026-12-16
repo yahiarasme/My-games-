@@ -61,6 +61,8 @@ with sync_playwright() as p:
     host.get_by_role("button", name="استضف لعبة").click()
     host.get_by_role("button", name="الأقرب صح").first.click()
     host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
+    host.get_by_role("button", name="3 جولات").click()
+    host.get_by_role("button", name="20 ث").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
     code = host.url.rsplit("/", 1)[1]
@@ -79,8 +81,6 @@ with sync_playwright() as p:
     ok(f"weak 3G (1.2 s latency, 400 kbps): joined in {time.time() - t0:.1f}s")
 
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=15_000)
-    host.get_by_role("button", name="3 جولات").click()
-    host.get_by_role("button", name="20 ث").click()
     time.sleep(1)
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     for pg in (host, g1):

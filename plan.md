@@ -284,3 +284,9 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Migration 007 pairs an existing rules engine with a pack or the unpacked bank. The initial الأقرب صح play count uses the sum of session numbers in retained rooms. New library sessions increment once at start. Legacy rooms keep their previous question selection.
 - The library searches titles, authors and descriptions, with Arabic alef and vowel normalization and 12 results per page. The admin can publish, edit, archive, upload square covers and open a filtered question editor.
 - Locally verified SQL access controls, question scoping, failed/successful starts and count retention. Chromium admin flow covered an uploaded image, search, detail, back navigation, hosting a two-question pack and play count.
+
+### Host setup and waiting room
+- Migration 008 adds atomic room creation with validated options and a separate public cover lookup. Existing room creation and settings functions remain compatible.
+- The host picks options on the selected game's page. A separate /r/:code/settings route lets the host save or discard a draft while everyone can still join. The waiting room shows the pack name and cover, round/time summary, invitation and roster. The host has a text badge.
+- Verified locally with database tests, browser tests for sharing, host-only edits, discarding a draft, guest updates, and a custom pack cover, plus the production build and 25 unit tests.
+- The host can select 20 rounds when the pack has at least 20 playable questions. Local SQL verified 20 unique questions and picks totaling 210 points. The mobile browser test covered setup, editing and a 20-point win.

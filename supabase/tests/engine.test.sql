@@ -255,4 +255,43 @@ begin
                     where sc.player_id = absent_id), 'offline player spends 1 through 10 in order, earns zero');
 end;
 $$;
+
+-- Creating a configured room is atomic, including the host identity.
+select gen_random_uuid() as owner8 \gset
+set role authenticated;
+select tests.login(:'owner8');
+select public.list_library() #>> '{rows,0,id}' as game8 \gset
+select tests.ok(public.library_cover(:'game8') ? 'cover','library thumbnail is independent of room snapshots');
+select tests.expect_error(format('select public.host_configured_game(%L,''هند'',''🦊'',3,1,''{}'')',:'game8'),'invalid_settings');
+reset role;
+select tests.ok(not exists(select 1 from public.players where auth_user_id=:'owner8'),'invalid settings roll back host and room');
+set role authenticated;
+select public.host_configured_game(:'game8','هند','🦊',3,45,array['hard']) as configured \gset
+select public.get_room_snapshot(:'configured'::jsonb->>'code') #> '{room,settings}' as initial8 \gset
+select tests.ok(:'initial8'::jsonb @> '{"rounds":3,"answer_seconds":45,"difficulties":["hard"]}', 'settings applied before guests join');
+select tests.login(gen_random_uuid());
+select public.join_room(:'configured'::jsonb->>'code','عمر','🐯');
+select tests.expect_error(format('select public.update_room_settings(%L,''closest'',5,20)',:'configured'::jsonb->>'room_id'),'host_only');
+reset role;
+
+-- Complete a full 20-question session with each value used once.
+do $$
+declare
+  room_id20 uuid;
+  rd public.rounds;
+begin
+  perform tests.login(gen_random_uuid());
+  room_id20 := (public.host_configured_game((public.list_library() #>> '{rows,0,id}')::uuid,
+    'هند','🦊',20,30,'{}')->>'room_id')::uuid;
+  perform public.start_game(room_id20);
+  for i in 1..20 loop
+    select * into strict rd from public.rounds where room_id=room_id20 and round_number=i;
+    perform public.submit_answer(rd.id, rd.answer_snapshot->>'numeric_target', gen_random_uuid(), i);
+    perform public.next_round(room_id20);
+  end loop;
+  perform tests.ok((select count(distinct r.question_id)=20 and count(distinct sc.point_pick)=20 and sum(sc.points)=210
+    from public.round_scores sc join public.rounds r on r.id=sc.round_id where r.room_id=room_id20),
+    '20 distinct questions and 20 distinct picks yield 210 points');
+end;
+$$;
 \echo 'ALL ENGINE TESTS PASSED'
