@@ -17,14 +17,24 @@ export type SubmitStatus = 'editing' | 'pending' | 'confirmed' | 'rejected'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** Mirrors the server's checks closely enough to catch obvious mistakes before sending. */
+export function answerProblem(gameType: RoundView['game_type'], answer: string): string | null {
+  if (gameType === 'closest') return parseAnswerNumber(answer) === null ? 'invalid_number' : null
+  const text = answer.trim()
+  return text.length === 0 || text.length > 60 || !/[\p{L}\p{N}]/u.test(text) ? 'invalid_answer' : null
+}
+
 export function useAnswerSubmission(round: RoundView, lowest: number | undefined, playerId: string, graceMs: number, onSettled: () => void) {
   const roundId = round.id
+  const gameType = round.game_type
+  // Point picks belong to الأقرب صح only.
+  const needsPick = gameType === 'closest'
   const deadline = Date.parse(round.deadline_at)
   const confirmedAnswer = round.my_submission?.answer ?? null
 
   const confirmedPick = round.my_submission?.point_pick ?? null
   const [selected, setPickState] = useState<number | null>(confirmedPick)
-  const pick = selected ?? lowest ?? null
+  const pick = needsPick ? (selected ?? lowest ?? null) : null
   const [answer, setAnswerState] = useState('')
   const [status, setStatus] = useState<SubmitStatus>(confirmedAnswer !== null ? 'confirmed' : 'editing')
   const [message, setMessage] = useState<string | null>(null)
@@ -36,7 +46,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
   settled.current = onSettled
 
   const send = useCallback(
-    async (value: string, key: string, points: number) => {
+    async (value: string, key: string, points: number | null) => {
       if (sending.current) return
       sending.current = true
       let attempt = 0
@@ -69,10 +79,10 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
               settled.current()
               return
             }
-            if (['invalid_number', 'invalid_point_pick', 'point_pick_used'].includes(err.code)) {
-              const retryPick = err.code === 'invalid_number' ? points : null
+            if (['invalid_number', 'invalid_answer', 'invalid_point_pick', 'point_pick_used'].includes(err.code)) {
+              const retryPick = err.code === 'invalid_number' || err.code === 'invalid_answer' ? points : null
               setPickState(retryPick)
-              if (retryPick === null) settled.current()
+              if (retryPick === null && needsPick) settled.current()
               setStatus('editing')
               setMessage(errorMessage(err))
               await saveDraft(roundId, playerId, { answer: value, pick: retryPick, status: 'draft', updatedAt: Date.now() })
@@ -89,7 +99,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
         sending.current = false
       }
     },
-    [roundId, playerId, deadline, graceMs],
+    [roundId, playerId, deadline, graceMs, needsPick],
   )
 
   // The server snapshot is the source of truth for "confirmed".
@@ -111,16 +121,16 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
       if (cancelled || confirmedRef.current || !draft) return
       setAnswerState(draft.answer)
       setPickState(draft.pick ?? null)
-      if (draft.pick && draft.status === 'pending' && draft.idempotencyKey && serverNow() <= deadline + graceMs) {
+      if ((draft.pick || !needsPick) && draft.status === 'pending' && draft.idempotencyKey && serverNow() <= deadline + graceMs) {
         setStatus('pending')
-        void send(draft.answer, draft.idempotencyKey, draft.pick)
+        void send(draft.answer, draft.idempotencyKey, needsPick ? (draft.pick ?? null) : null)
       }
     })
     return () => {
       cancelled = true
       alive.current = false
     }
-  }, [roundId, playerId, deadline, graceMs, send])
+  }, [roundId, playerId, deadline, graceMs, send, needsPick])
 
   const setAnswer = useCallback(
     (value: string) => {
@@ -139,12 +149,13 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
 
   const submit = useCallback(async () => {
     if (status !== 'editing' || serverNow() >= deadline) return
-    if (pick === null) {
+    if (needsPick && pick === null) {
       setMessage('اختر قيمة النقاط قبل الإرسال.')
       return
     }
-    if (parseAnswerNumber(answer) === null) {
-      setMessage(errorMessage(new Error('invalid_number')))
+    const problem = answerProblem(gameType, answer)
+    if (problem) {
+      setMessage(errorMessage(new Error(problem)))
       return
     }
     const key = uuid()
@@ -152,7 +163,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
     await saveDraft(roundId, playerId, { answer, pick, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
     setMessage(null)
     await send(answer, key, pick)
-  }, [answer, pick, deadline, status, roundId, playerId, send])
+  }, [answer, pick, needsPick, gameType, deadline, status, roundId, playerId, send])
 
   return { answer, setAnswer, pick, setPick, submit, status, message }
 }

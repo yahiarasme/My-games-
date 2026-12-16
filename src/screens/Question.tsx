@@ -4,6 +4,7 @@ import { Timer } from '@/components/Timer'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
+import { UniqueInput } from '@/games/unique/UniqueInput'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
 import type { RoomSnapshot, RoundView } from '@/lib/types'
@@ -71,6 +72,7 @@ function AnswerFooter({
     () => void refresh(),
   )
 
+  const usesPicks = round.game_type === 'closest'
   const label =
     status === 'confirmed'
       ? 'وصلت إجابتك ✓'
@@ -84,15 +86,19 @@ function AnswerFooter({
 
   return (
     <div className="flex flex-col gap-3">
-      <ClosestInput
-        value={answer}
-        onChange={setAnswer}
-        onSubmit={submit}
-        status={status}
-        locked={locked}
-        unit={round.question.unit}
-      />
-      {status === 'editing' ? (
+      {usesPicks ? (
+        <ClosestInput
+          value={answer}
+          onChange={setAnswer}
+          onSubmit={submit}
+          status={status}
+          locked={locked}
+          unit={round.question.unit}
+        />
+      ) : (
+        <UniqueInput value={answer} onChange={setAnswer} onSubmit={submit} status={status} locked={locked} />
+      )}
+      {!usesPicks ? null : status === 'editing' ? (
         <fieldset disabled={locked}>
           <legend className="mb-2 text-sm font-medium">
             اختر نقاطك <span className="text-xs text-ink-soft">· بدون إجابة تُستخدم {lowest}</span>
@@ -127,7 +133,7 @@ function AnswerFooter({
         block
         variant={status === 'confirmed' ? 'secondary' : 'primary'}
         onClick={submit}
-        disabled={status !== 'editing' || locked || pick === null || !answer.trim()}
+        disabled={status !== 'editing' || locked || (usesPicks && pick === null) || !answer.trim()}
       >
         {label}
       </Button>

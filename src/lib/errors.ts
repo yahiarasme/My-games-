@@ -23,6 +23,8 @@ const MESSAGES: Record<string, string> = {
   invalid_point_pick: 'اختر قيمة النقاط قبل الإرسال.',
   point_pick_used: 'استخدمت هذه القيمة من قبل. اختر قيمة أخرى.',
   invalid_number: 'اكتب رقمًا صحيحًا.',
+  invalid_answer: 'اكتب إجابة من حرف إلى ٦٠ حرفًا.',
+  review_pending: 'باقي إجابات محتاجة حكمك قبل الجولة التالية.',
   invalid_request: 'طلب غير صالح.',
   network: 'الاتصال متقطع. سنحاول مرة أخرى تلقائيًا.',
   not_configured: 'التطبيق غير مربوط بقاعدة البيانات بعد.',

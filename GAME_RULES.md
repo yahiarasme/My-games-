@@ -27,12 +27,14 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 - Reveal: target with unit, every answer sorted by distance, points per player.
 - Rule module: `app_private.score_closest`.
 
-## المتكرر غلط — unique valid answers win ⏳ slice 2
+## المتكرر غلط — unique valid answers win ✅ implemented (slice 2)
 
-- Input: free text.
-- Score (proposed): each valid canonical answer given by exactly one eligible player scores 1. Duplicates and invalid answers score 0.
-- Normalization (proposed): digits, whitespace, diacritics (tashkeel), tatweel and alef variants (أ إ آ ا), plus per-question aliases for real synonyms. Do not merge distinct answers loosely.
-- Unknown answers (not in the accepted list or aliases) go to a host review queue before scoring. Review actions are logged.
+- Input: free text, 1–60 characters with at least one letter or digit. No point picks.
+- Score: each accepted answer given by exactly one eligible player scores 1. An answer and its alias count as the same answer, so they are duplicates. Duplicates, wrong answers and no answer score 0.
+- Normalization: case, Arabic/Persian digits, tashkeel, tatweel, أ إ آ ٱ → ا, ى → ي, ة → ه, ؤ → و, ئ → ي, punctuation, a leading “ال”, and all spaces. Real synonyms still need per-question aliases.
+- Answers outside the accepted list and aliases wait for the host (0 points meanwhile). On the reveal screen the host can change the verdict on **any** answer: correct, correct as an existing accepted answer, wrong, or back to the system's verdict. Points and match ranking update; the question bank does not change (owner decision 2026-12-16). Every review is logged. The host can't start the next round while an answer is waiting, and can mark all remaining ones wrong in one tap.
+- Reveal: every answer grouped by what it counts as, who gave it, its verdict, and the accepted answers nobody gave.
+- Rule module: `app_private.score_unique`.
 
 ## الأغلبية تكسب — majority wins ⏳ slice 3
 

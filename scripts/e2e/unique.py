@@ -1,0 +1,113 @@
+"""End-to-end run of المتكرر غلط: 3 phones, duplicate answer, unknown answer, host review."""
+import os
+import re
+import subprocess
+import time
+
+from playwright.sync_api import expect, sync_playwright
+
+PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
+OUT = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+os.makedirs(OUT, exist_ok=True)
+BASE = "http://localhost:5173"
+
+
+def sql(q):
+    return subprocess.check_output(PG + [q], text=True).strip()
+
+
+def ok(label):
+    print("ok -", label, flush=True)
+
+
+# Play only the Arab League question so the expected verdicts are known.
+sql("update questions set status='draft' where game_type='unique_answer' and prompt not like 'اذكر دولة عضوًا%'")
+
+errors = []
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
+
+    def phone(name):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ar",
+                                  is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
+        expected = ("websocket", "realtime", "status of 400")
+        page.on("console", lambda m: m.type == "error" and not any(x in m.text.lower() for x in expected)
+                and errors.append(f"{name} console: {m.text}"))
+        return page
+
+    host, g1, g2 = phone("host"), phone("g1"), phone("g2")
+
+    host.goto(BASE)
+    host.get_by_role("button", name="استضف لعبة").click()
+    host.get_by_role("button", name="المتكرر غلط").first.click()
+    host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
+    host.get_by_role("button", name="الصورة 🦊").click()
+    host.get_by_role("button", name="أنشئ غرفة").click()
+    host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
+    code = host.url.rsplit("/", 1)[1]
+    for page, name, avatar in ((g1, "سارة", "🐼"), (g2, "عمر", "🐯")):
+        page.goto(f"{BASE}/r/{code}")
+        page.get_by_placeholder("مثلًا: أبو سعود").fill(name)
+        page.get_by_role("button", name=f"الصورة {avatar}").click()
+        page.get_by_role("button", name="ادخل الغرفة").click()
+        expect(page.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible()
+    expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
+    ok(f"room {code} created for المتكرر غلط; two guests joined")
+
+    host.get_by_role("button", name=re.compile("ابدأ")).click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("الجولة 1 من")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
+    ok("text question shown with no point picks")
+
+    host.locator("#answer").fill("مِصْر")
+    g1.locator("#answer").fill("جمهورية مصر العربية")
+    g1.screenshot(path=f"{OUT}/unique-01-question.png")
+    host.get_by_role("button", name="أرسل الإجابة").click()
+    g1.get_by_role("button", name="أرسل الإجابة").click()
+    expect(g1.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible()
+    g2.locator("#answer").fill("فرنسا")
+    g2.get_by_role("button", name="أرسل الإجابة").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("نتيجة الجولة 1 من")).to_be_visible(timeout=10_000)
+    ok("free-text answers confirmed; early lock reveals")
+
+    expect(g1.get_by_text("فيه حد تاني قالها", exact=False)).to_be_visible()
+    expect(g2.get_by_text("إجابتك مستنية حكم المضيف ⏳")).to_be_visible()
+    expect(host.get_by_role("button", name="احكم على الإجابات الأول")).to_be_disabled()
+    expect(g1.get_by_role("button", name="غلط")).to_have_count(0)
+    time.sleep(1)
+    host.screenshot(path=f"{OUT}/unique-02-host-review.png", full_page=True)
+    ok("alias counted as a duplicate; unknown answer waits for the host; only the host can judge")
+
+    france = host.locator("li", has_text="فرنسا")
+    france.get_by_role("button", name="صح").click()
+    expect(g2.get_by_text("إجابة صح ومحدش قالها غيرك! 🦄")).to_be_visible(timeout=10_000)
+    ok("host accepts the unknown answer; the player sees the point")
+
+    # Override a verdict the system was sure about: count مصر as wrong, then put it back.
+    egypt = host.locator("li", has_text="مِصْر")
+    egypt.get_by_role("button", name="غلط").click()
+    expect(g1.get_by_text("المضيف اعتبر إجابتك غلط")).to_be_visible(timeout=10_000)
+    host.locator("li", has_text="مِصْر").get_by_role("button", name="حكم السيستم").click()
+    expect(g1.get_by_text("فيه حد تاني قالها", exact=False)).to_be_visible(timeout=10_000)
+    ok("host overrides a system verdict and reverts it")
+
+    g2.screenshot(path=f"{OUT}/unique-03-guest-reveal.png", full_page=True)
+    expect(host.get_by_role("button", name=re.compile("الجولة التالية|النتائج النهائية"))).to_be_enabled()
+    scores = sql(f"select string_agg(p.display_name || '=' || sc.points, ',' order by p.joined_at) from round_scores sc "
+                 f"join players p on p.id = sc.player_id join rooms r on r.id = p.room_id where r.code = '{code}'")
+    assert scores == "هند=0,سارة=0,عمر=1", scores
+    bank = sql("select count(*) from private_answer_keys k join questions q on q.id = k.question_id "
+               "where q.prompt like 'اذكر دولة عضوًا%' and k.accepted_answers::text like '%فرنسا%'")
+    assert bank == "0", bank
+    ok(f"scores {scores}; the question bank is unchanged")
+
+    assert not errors, errors
+    ok("no page errors")
+    browser.close()
+print("ALL UNIQUE E2E CHECKS PASSED")

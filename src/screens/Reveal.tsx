@@ -2,6 +2,8 @@ import { Leaderboard } from '@/components/Leaderboard'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { ClosestReveal } from '@/games/closest/ClosestReveal'
+import { groupAnswers } from '@/games/unique/groups'
+import { UniqueReveal } from '@/games/unique/UniqueReveal'
 import { useAction } from '@/hooks/useAction'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
@@ -12,6 +14,11 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const { busy, error, run } = useAction(refresh)
   const isLast = round.round_number >= round.total_rounds
   const gained = Object.fromEntries((round.reveal?.results ?? []).map((r) => [r.player_id, r.points]))
+  const unique = round.game_type === 'unique_answer'
+  // Answers the system couldn't judge; the host decides before moving on.
+  const pending = unique
+    ? groupAnswers(round.reveal?.results ?? []).filter((g) => g.status === 'unknown').flatMap((g) => g.normalized)
+    : []
 
   return (
     <Screen
@@ -24,8 +31,14 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
                 {error}
               </p>
             )}
-            <Button block onClick={() => run(() => api.nextRound(snap.room.id))} disabled={busy}>
-              {busy ? 'لحظة…' : isLast ? 'النتائج النهائية' : 'الجولة التالية'}
+            {pending.length > 0 && (
+              <Button block variant="secondary" size="md" disabled={busy}
+                onClick={() => run(() => api.reviewAnswers(round.id, pending, 'wrong'))}>
+                {pending.length === 1 ? 'اعتبرها غلط' : 'اعتبر الباقي غلط'}
+              </Button>
+            )}
+            <Button block onClick={() => run(() => api.nextRound(snap.room.id))} disabled={busy || pending.length > 0}>
+              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : isLast ? 'النتائج النهائية' : 'الجولة التالية'}
             </Button>
           </div>
         ) : (
@@ -41,7 +54,18 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
         </span>
       </header>
 
-      <ClosestReveal round={round} players={snap.players} meId={snap.me.player_id} animateIn={firstSeen} />
+      {unique ? (
+        <UniqueReveal
+          round={round}
+          players={snap.players}
+          meId={snap.me.player_id}
+          isHost={snap.me.is_host}
+          animateIn={firstSeen}
+          refresh={refresh}
+        />
+      ) : (
+        <ClosestReveal round={round} players={snap.players} meId={snap.me.player_id} animateIn={firstSeen} />
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">الترتيب</h2>
