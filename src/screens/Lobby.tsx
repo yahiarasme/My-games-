@@ -90,7 +90,7 @@ export function Lobby({
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
         {isHost && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => navigate(roomPath(room.code, true))}>
             <Settings size={17} aria-hidden /> الإعدادات
           </Button>
         )}

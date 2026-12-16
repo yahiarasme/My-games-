@@ -20,7 +20,7 @@ Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
 ## What players get
 
 - Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
-- Choose استضف لعبة to browse and search games, or انضم لغرفة to enter a code. Direct invite links still open the room.
+- Choose استضف لعبة to browse and search games, or انضم لغرفة to enter a code. Copy, share and QR use `/?room=ABC234` under the configured base path, so the static host serves the index directly. Existing `/r/ABC234` links remain supported.
 - Hosts choose the game, round count, answer time and difficulty before creating the room. During the lobby only the host can edit them from الإعدادات. Guests see the pack, invitation and roster with a المضيف badge. If the filtered question pool runs short, the point values match the number of rounds actually drawn.
 - Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. Closest players earn their own picks, and the highest total wins.
 - Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.

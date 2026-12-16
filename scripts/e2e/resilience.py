@@ -64,8 +64,8 @@ with sync_playwright() as p:
     host.get_by_role("button", name="3 جولات").click()
     host.get_by_role("button", name="20 ث").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
-    host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
-    code = host.url.rsplit("/", 1)[1]
+    host.wait_for_url(re.compile(r"/\?room=[A-Z0-9]{6}$"))
+    code = host.url.rsplit("=", 1)[1]
 
     g1.goto(f"{BASE}/r/{code}")
     g1.get_by_placeholder("مثلًا: أبو سعود").fill("سارة")

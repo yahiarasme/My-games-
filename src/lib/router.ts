@@ -9,8 +9,16 @@ const withBase = (path: string) => `${BASE}${path.startsWith('/') ? path : `/${p
 const stripBase = (pathname: string) =>
   BASE && pathname.startsWith(BASE) ? pathname.slice(BASE.length) || '/' : pathname
 
-function parse(pathname: string): Route {
-  const path = stripBase(pathname)
+function parse(): Route {
+  const path = stripBase(window.location.pathname)
+  // GitHub Pages serves the real index (HTTP 200) for query-based invitations.
+  if (path === '/' || path === '/index.html') {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('room')?.trim()
+    if (code && /^[a-z0-9]{6}$/i.test(code)) {
+      return { name: 'room', code: code.toUpperCase(), settings: params.get('view') === 'settings' }
+    }
+  }
   if (/^\/admin\/?$/.test(path)) return { name: 'admin' }
   if (path === '/host') return { name: 'host' }
   if (path === '/join') return { name: 'join' }
@@ -20,19 +28,19 @@ function parse(pathname: string): Route {
 }
 
 const listeners = new Set<() => void>()
-let current = parse(window.location.pathname)
+let current = parse()
 
 window.addEventListener('popstate', () => {
-  current = parse(window.location.pathname)
+  current = parse()
   listeners.forEach((l) => l())
 })
 
-/** `path` is app-relative ('/', '/r/ABC234'); the base path is added here. */
+/** `path` is app-relative ('/', '/?room=ABC234'); the base path is added here. */
 export function navigate(path: string, opts: { replace?: boolean } = {}) {
   const full = withBase(path)
   if (opts.replace) window.history.replaceState(null, '', full)
   else window.history.pushState(null, '', full)
-  current = parse(full)
+  current = parse()
   listeners.forEach((l) => l())
   window.scrollTo(0, 0)
 }
@@ -47,5 +55,6 @@ export function useRoute(): Route {
   )
 }
 
-export const roomPath = (code: string) => `/r/${code}`
+export const roomPath = (code: string, settings = false) =>
+  `/?room=${encodeURIComponent(code)}${settings ? '&view=settings' : ''}`
 export const roomUrl = (code: string) => `${window.location.origin}${withBase(roomPath(code))}`
