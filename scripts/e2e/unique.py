@@ -79,23 +79,26 @@ with sync_playwright() as p:
     expect(g1.get_by_text("فيه حد تاني قالها", exact=False)).to_be_visible()
     expect(g2.get_by_text("إجابتك مستنية حكم المضيف ⏳")).to_be_visible()
     expect(host.get_by_role("button", name="احكم على الإجابات الأول")).to_be_disabled()
-    expect(g1.get_by_role("button", name="غلط")).to_have_count(0)
+    expect(g1.get_by_role("switch")).to_have_count(0)
     time.sleep(1)
     host.screenshot(path=f"{OUT}/unique-02-host-review.png", full_page=True)
     ok("alias counted as a duplicate; unknown answer waits for the host; only the host can judge")
 
-    france = host.locator("li", has_text="فرنسا")
-    france.get_by_role("button", name="صح").click()
+    france = host.get_by_role("switch", name=re.compile("فرنسا"))
+    expect(france).to_have_attribute("aria-checked", "mixed")
+    france.click()
     expect(g2.get_by_text("إجابة صح ومحدش قالها غيرك! 🦄")).to_be_visible(timeout=10_000)
     ok("host accepts the unknown answer; the player sees the point")
 
     # Override a verdict the system was sure about: count مصر as wrong, then put it back.
-    egypt = host.locator("li", has_text="مِصْر")
-    egypt.get_by_role("button", name="غلط").click()
+    egypt = host.get_by_role("switch", name=re.compile("مِصْر")).first
+    expect(egypt).to_have_attribute("aria-checked", "true")
+    egypt.click()
     expect(g1.get_by_text("المضيف اعتبر إجابتك غلط")).to_be_visible(timeout=10_000)
-    host.locator("li", has_text="مِصْر").get_by_role("button", name="حكم السيستم").click()
+    expect(host.get_by_role("switch", name=re.compile("مِصْر")).first).to_have_attribute("aria-checked", "false")
+    host.get_by_role("switch", name=re.compile("مِصْر")).first.click()
     expect(g1.get_by_text("فيه حد تاني قالها", exact=False)).to_be_visible(timeout=10_000)
-    ok("host overrides a system verdict and reverts it")
+    ok("one switch flips a system verdict to wrong and back")
 
     g2.screenshot(path=f"{OUT}/unique-03-guest-reveal.png", full_page=True)
     expect(host.get_by_role("button", name=re.compile("الجولة التالية|النتائج النهائية"))).to_be_enabled()

@@ -33,7 +33,7 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 - Score: each accepted answer given by exactly one eligible player scores 1. An answer and its alias count as the same answer, so they are duplicates. Duplicates, wrong answers and no answer score 0.
 - Normalization: case, Arabic/Persian digits, tashkeel, tatweel, أ إ آ ٱ → ا, ى → ي, ة → ه, ؤ → و, ئ → ي, punctuation, a leading “ال”, and all spaces. Real synonyms still need per-question aliases.
 - Answers outside the accepted list and aliases wait for the host (0 points meanwhile). On the reveal screen the host can change the verdict on **any** answer: correct, correct as an existing accepted answer, wrong, or back to the system's verdict. Points and match ranking update; the question bank does not change (owner decision 2026-12-16). Every review is logged. The host can't start the next round while an answer is waiting, and can mark all remaining ones wrong in one tap.
-- Reveal: every answer grouped by what it counts as, who gave it, its verdict, and the accepted answers nobody gave.
+- Reveal: one row per player with their answer in green (correct) or red (wrong), their points in a circle, and the accepted answers nobody gave. The host gets a wordless green/red switch on each row instead of the avatar; flipping it applies to every spelling that counts as the same answer.
 - Rule module: `app_private.score_unique`.
 
 ## الأغلبية تكسب — majority wins ⏳ slice 3
