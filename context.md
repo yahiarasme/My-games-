@@ -34,7 +34,7 @@ Proposed scoring defaults: one point per eligible winner, zero for invalid or ab
 
 ## 4. Experience and scope
 
-MVP: create/join room, guest name/avatar, lobby, game picker, configurable rounds/categories/difficulty/timer, question, answer submission, wait, reveal/review, scores, leaderboard, final podium, host controls, reconnect recovery, integrity alerts, admin question bank and CSV import/export, PWA, polished animations. Target 2–20 players per room and 300+ reviewed questions across games; these are planning targets.
+MVP: create/join room, guest name/avatar, lobby, game picker, configurable rounds/difficulty/timer (no categories: owner decision 2026-12-16), question, answer submission, wait, reveal/review, scores, leaderboard, final podium, host controls, reconnect recovery, integrity alerts, admin question bank and CSV import/export, PWA, polished animations. Target 2–20 players per room and 300+ reviewed questions across games; these are planning targets.
 
 V2: room-wide short text chat, emoji reactions on revealed answers, sounds, advanced character animation, profiles, match history, awards, custom question packs and optional Capacitor mobile packaging. Chat is available in lobby/results/between rounds and after the game, never during answering or other closed phases. Enforce chat availability on the server. No private messages or media initially. Reactions do not affect scoring.
 

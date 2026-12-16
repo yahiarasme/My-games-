@@ -11,7 +11,7 @@ Build a reusable platform for private group games based on knowledge, social pre
 ### MVP
 - Arabic RTL, responsive mobile UI, guest identity and private rooms for 2–20 players (target).
 - Room creation, join code, QR link, lobby, names and avatars.
-- Three games, configurable question count, categories, difficulty and answer timer.
+- Three games, configurable question count, difficulty and answer timer. (Categories removed by owner decision, 2026-12-16; packs group questions.)
 - Shared game engine, authoritative scoring, round results and final leaderboard.
 - Reconnect and refresh recovery, local answer drafts, server-confirmed submissions.
 - Host controls, connection indicators, screen-exit alerts and incident review.
@@ -37,7 +37,7 @@ No submission earns zero. A unanimous majority earns points for all by default. 
 ## 4. Player and host journey
 Home → create/join → guest name/avatar → lobby → game/settings → question → answer → locked → reveal/review → score → leaderboard → next round → final results.
 
-Host can configure rounds, duration, categories, difficulty and integrity mode; start, pause, resume, skip, remove a player and review disputed answers. Host plays under the same deadline and cannot read others' answers or the answer key early. Restrict reveal/skip to appropriate states; log administrative actions. Show counts submitted, not answer content, during play. If all eligible players submit, early lock is optional and server-controlled.
+Host can configure rounds, duration, difficulty and integrity mode; start, pause, resume, skip, remove a player and review disputed answers. Host plays under the same deadline and cannot read others' answers or the answer key early. Restrict reveal/skip to appropriate states; log administrative actions. Show counts submitted, not answer content, during play. If all eligible players submit, early lock is optional and server-controlled.
 
 ## 5. Authoritative game state
 States: LOBBY, PREVIEW, ANSWERING, PAUSED, LOCKED, REVEAL, REVIEW, SCORING, LEADERBOARD, FINISHED, EXPIRED.
@@ -87,9 +87,9 @@ Maintain separate connection status and page visibility status. Presence is advi
 - One reaction per player per answer, change/remove allowed; no scoring impact. Rate limit and aggregate counts server-side. Optional small animations, reduced-motion support, no distracting popups during answering.
 
 ## 9. Admin dashboard
-Protected admin account and server-verified admin role. CRUD games/question packs/questions/categories/difficulty/aliases, preview questions, draft/publish/archive, CSV validation and import preview with row-level errors. Keep answer keys private. Use immutable round snapshots so editing a question does not alter a running match. Seed target: 300+ reviewed questions across three games (content target, not launch blocker for private beta).
+Protected admin account and server-verified admin role. CRUD games/question packs/questions/difficulty/aliases, preview questions, draft/publish/archive, CSV validation and import preview with row-level errors. Keep answer keys private. Use immutable round snapshots so editing a question does not alter a running match. Seed target: 300+ reviewed questions across three games (content target, not launch blocker for private beta).
 
-Suggested CSV fields: game_type, question, category, difficulty, answer_type, accepted_answers, aliases, numeric_target, numeric_unit, options, source, status. Use JSON arrays or an explicitly documented separator for multi-value fields. Validate rules per game; majority questions must not require correct answers.
+CSV fields (implemented): game_type, question, difficulty, status, pack, accepted_answers, aliases, numeric_target, numeric_unit, options, source, status. Use JSON arrays or an explicitly documented separator for multi-value fields. Validate rules per game; majority questions must not require correct answers.
 
 ## 10. Architecture (proposed)
 - Frontend: React, TypeScript, Vite, Tailwind CSS, shadcn/ui primitives, Lucide icons and Motion for React; RTL and accessible components. See sections 16–18.
@@ -124,7 +124,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | 4 | Host controls: pause/resume, skip, remove player, review queue, activity log | | Role + phase tests |
 | 5 | Host failover: disconnect grace, secure recovery, atomic transfer | | Simultaneous-transfer test |
 | 6 | Integrity modes: visibility/paste signals, host alerts, Friendly/Monitoring/Strict | | Advisory-only, no auto penalty |
-| 7 | Admin: question bank, aliases, CSV import/export, draft/publish, category/difficulty filters | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
+| 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
 | — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
 
@@ -259,14 +259,18 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 **Built**
 - `/admin` (lazy-loaded; players never download it). Email + password sign-in on a separate auth session, so an admin's sign-in never replaces a player's guest identity in the same browser.
 - Admin = real (non-anonymous) user listed in `app_private.admins`; every admin RPC checks it server-side. Actions are written to `app_private.admin_audit`.
-- Question bank for all 3 games: الأقرب صح (number + unit), المتكرر غلط (accepted answers, each with aliases), الأغلبية تكسب (2–6 options, no correct answer). Editor with per-field server errors and a player preview; list with search, filters (game, category, status, pack), pagination and bulk publish/draft/archive; delete only if never played (else archive).
-- Categories (create, rename, merge by renaming onto another, delete when empty) and packs (draft/published/archived).
-- CSV import (UTF-8, BOM ok; lists `|`, aliases `answer=alias;alias|…`): server dry run with row-level errors, all-or-nothing commit, missing categories/packs created; CSV export in the same format.
-- Lobby: host filters by category (with playable counts) and difficulty.
+- Question bank for all 3 games: الأقرب صح (number + unit), المتكرر غلط (accepted answers, each with aliases), الأغلبية تكسب (2–6 options, no correct answer). Editor with per-field server errors and a player preview; list with search, filters (game, difficulty, status, pack), pagination and bulk publish/draft/archive; delete only if never played (else archive).
+- Packs (draft/published/archived).
+- CSV import (UTF-8, BOM ok; lists `|`, aliases `answer=alias;alias|…`): server dry run with row-level errors, all-or-nothing commit, missing packs created as draft; CSV export in the same format.
+- Lobby: host filters by difficulty.
 
 **Rules (provisional)**
 - A question is playable when it is published **and** either has no pack or its pack is published.
-- Duplicate = same game + same text (case-insensitive). Categories auto-create on save/import; packs auto-create as draft on import.
+- Duplicate = same game + same text (case-insensitive). Packs auto-create as draft on import.
 
-**Verified locally**: 29 admin SQL checks (access control incl. anonymous sessions, validation per game, duplicates, categories/packs, playable rule, lobby filters, delete protection, import dry run/commit, audit); CSV unit tests; admin browser e2e (17 checks, desktop + phone); all earlier suites re-run green.
+**Verified locally**: 29 admin SQL checks (access control incl. anonymous sessions, validation per game, duplicates, packs, playable rule, lobby filters, delete protection, import dry run/commit, audit); CSV unit tests; admin browser e2e (17 checks, desktop + phone); all earlier suites re-run green.
 **Not yet verified**: admin on the live Supabase (needs the first admin account), large imports (>1000 rows is refused by design).
+
+### Categories removed (2026-12-16, owner decision)
+- Migration 005 drops the `categories` table, `questions.category`, the category admin RPCs and the lobby category filter; question snapshots no longer carry a category. Questions are grouped by game, difficulty and packs.
+- Re-verified: database suites (5 consecutive runs, made two random-dependent admin tests deterministic), unit tests, and all three browser suites.

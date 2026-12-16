@@ -33,12 +33,12 @@ describe('csvToQuestions', () => {
   })
 
   it('reports missing required columns', () => {
-    expect(csvToQuestions('foo,bar\n1,2').missing).toEqual(['game_type', 'category', 'difficulty', 'question'])
+    expect(csvToQuestions('foo,bar\n1,2').missing).toEqual(['game_type', 'difficulty', 'question'])
   })
 
   it('exports what it imports', () => {
     const q: AdminQuestion = {
-      id: '1', game_type: 'unique_answer', prompt: 'اذكر دولة عربية', category: 'جغرافيا', difficulty: 'easy',
+      id: '1', game_type: 'unique_answer', prompt: 'اذكر دولة عربية', difficulty: 'easy',
       status: 'draft', numeric_unit: null, options: null, source: null, pack_id: null, pack_name: 'حزمة',
       numeric_target: null, accepted_answers: [{ answer: 'مصر', aliases: ['ج.م.ع', 'مصر العربية'] }],
       times_played: 0, created_at: '', updated_at: '',

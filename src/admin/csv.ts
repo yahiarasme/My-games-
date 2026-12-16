@@ -49,7 +49,6 @@ export function toCsv(rows: string[][]): string {
 export const CSV_COLUMNS = [
   'game_type',
   'question',
-  'category',
   'difficulty',
   'status',
   'pack',
@@ -88,7 +87,6 @@ export function rowToQuestion(header: string[], cells: string[]): QuestionInput 
   return {
     game_type: get('game_type'),
     prompt: get('question') || get('prompt'),
-    category: get('category'),
     difficulty: get('difficulty'),
     status: get('status') || 'draft',
     pack: get('pack') || undefined,
@@ -104,7 +102,7 @@ export function csvToQuestions(text: string): { header: string[]; rows: Question
   const table = parseCsv(text)
   if (table.length === 0) return { header: [], rows: [], missing: ['game_type', 'question'] }
   const header = table[0].map((h) => h.trim().toLowerCase())
-  const missing = ['game_type', 'category', 'difficulty'].filter((c) => !header.includes(c))
+  const missing = ['game_type', 'difficulty'].filter((c) => !header.includes(c))
   if (!header.includes('question') && !header.includes('prompt')) missing.push('question')
   return { header, rows: table.slice(1).map((r) => rowToQuestion(header, r)), missing }
 }
@@ -113,7 +111,6 @@ export function questionsToCsv(rows: AdminQuestion[]): string {
   const body = rows.map((q) => [
     q.game_type,
     q.prompt,
-    q.category,
     q.difficulty,
     q.status,
     q.pack_name ?? '',
@@ -132,7 +129,7 @@ export function questionsToCsv(rows: AdminQuestion[]): string {
 
 export const TEMPLATE_CSV = toCsv([
   [...CSV_COLUMNS],
-  ['closest', 'كم عدد سور القرآن الكريم؟', 'ثقافة عامة', 'easy', 'published', '', '114', 'سورة', '', '', '', 'المصحف الشريف'],
-  ['unique_answer', 'اذكر دولة عربية', 'جغرافيا', 'easy', 'draft', '', '', '', 'مصر|السعودية|الأردن', 'مصر=جمهورية مصر العربية|السعودية=المملكة العربية السعودية;المملكة', '', ''],
-  ['majority', 'أفضل وجبة في اليوم؟', 'رأي', 'easy', 'draft', 'أسئلة خفيفة', '', '', '', '', 'الفطار|الغدا|العشا', ''],
+  ['closest', 'كم عدد سور القرآن الكريم؟', 'easy', 'published', '', '114', 'سورة', '', '', '', 'المصحف الشريف'],
+  ['unique_answer', 'اذكر دولة عربية', 'easy', 'draft', '', '', '', 'مصر|السعودية|الأردن', 'مصر=جمهورية مصر العربية|السعودية=المملكة العربية السعودية;المملكة', '', ''],
+  ['majority', 'أفضل وجبة في اليوم؟', 'easy', 'draft', 'أسئلة خفيفة', '', '', '', '', 'الفطار|الغدا|العشا', ''],
 ])

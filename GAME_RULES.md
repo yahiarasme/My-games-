@@ -14,7 +14,7 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 ## Question bank (admin)
 
 - A question is used in games only when it is **published** and either has no pack or its pack is **published**.
-- The host can limit a game to some categories and/or difficulties; with no selection, all playable questions qualify.
+- The host can limit a game to some difficulties; with no selection, all playable questions qualify. There are no categories (removed by owner decision); group questions with packs.
 - Each round freezes a copy of its question and answer key, so editing or archiving a question never changes a game in progress.
 - المتكرر غلط answers are stored as `[{"answer": "مصر", "aliases": ["جمهورية مصر العربية"]}]`; an alias may belong to one answer only.
 

@@ -1,5 +1,5 @@
-"""Admin panel e2e: login, overview, editor validation, create/edit for all 3 games, categories,
-packs, CSV import with row errors, export, and lobby category filter using admin-made questions."""
+"""Admin panel e2e: login, overview, editor validation, create/edit for all 3 games, packs,
+CSV import with row errors, export, and the lobby difficulty filter."""
 import re
 import subprocess
 import sys
@@ -28,16 +28,16 @@ def ok(label):
     print("ok -", label, flush=True)
 
 
-BAD_CSV = """game_type,question,category,difficulty,status,pack,numeric_target,numeric_unit,accepted_answers,aliases,options,source
-closest,كم عدد أرجل العنكبوت؟,حيوانات,easy,published,حيوانات,8,رجل,,,,
-closest,سؤال بلا إجابة,حيوانات,easy,published,,,,,,,
-majority,أفضل وجبة؟,رأي,سهل,published,,,,,,الفطار,
+BAD_CSV = """game_type,question,difficulty,status,pack,numeric_target,numeric_unit,accepted_answers,aliases,options,source
+closest,كم عدد أرجل العنكبوت؟,easy,published,حيوانات,8,رجل,,,,
+closest,سؤال بلا إجابة,easy,published,,,,,,,
+majority,أفضل وجبة؟,سهل,published,,,,,,الفطار,
 """
-GOOD_CSV = """﻿game_type,question,category,difficulty,status,pack,numeric_target,numeric_unit,accepted_answers,aliases,options,source
-closest,كم عدد أرجل العنكبوت؟,حيوانات,easy,published,حيوانات,8,رجل,,,,
-closest,"كم عدد أرجل الأخطبوط، تقريبًا؟",حيوانات,easy,published,حيوانات,٨,ذراع,,,,
-unique_answer,اذكر حيوانًا يعيش في الصحراء,حيوانات,medium,draft,,,,الجمل|الضب,الجمل=جمل;البعير,,
-majority,أفضل وجبة؟,رأي,سهل,draft,,,,,,الفطار|الغدا|العشا,
+GOOD_CSV = """﻿game_type,question,difficulty,status,pack,numeric_target,numeric_unit,accepted_answers,aliases,options,source
+closest,كم عدد أرجل العنكبوت؟,easy,published,حيوانات,8,رجل,,,,
+closest,"كم عدد أرجل الأخطبوط، تقريبًا؟",easy,published,حيوانات,٨,ذراع,,,,
+unique_answer,اذكر حيوانًا يعيش في الصحراء,medium,draft,,,,الجمل|الضب,الجمل=جمل;البعير,,
+majority,أفضل وجبة؟,سهل,draft,,,,,,الفطار|الغدا|العشا,
 """
 open(os.path.join(SHOTS_DIR, "bad.csv"), "w").write(BAD_CSV)
 open(os.path.join(SHOTS_DIR, "good.csv"), "w").write(GOOD_CSV)
@@ -79,7 +79,6 @@ with sync_playwright() as p:
     dialog = admin.get_by_role("dialog", name="سؤال جديد")
     expect(dialog).to_be_visible()
     dialog.get_by_label("نص السؤال").fill("كم عدد ألوان قوس قزح؟")
-    dialog.get_by_label("التصنيف").fill("علوم")
     dialog.get_by_role("button", name="حفظ").click()
     expect(dialog.get_by_text("الإجابة الرقمية مطلوبة")).to_be_visible()
     ok("editor shows the server's field error")
@@ -98,7 +97,6 @@ with sync_playwright() as p:
     dialog = admin.get_by_role("dialog", name="سؤال جديد")
     dialog.get_by_role("radio", name=re.compile("المتكرر غلط")).click()
     dialog.get_by_label("نص السؤال").fill("اذكر عاصمة عربية")
-    dialog.get_by_label("التصنيف").fill("جغرافيا")
     dialog.get_by_label("الإجابة 1").fill("القاهرة")
     alias = dialog.get_by_placeholder("صيغة بديلة…").first
     alias.fill("مصر القاهرة")
@@ -117,7 +115,6 @@ with sync_playwright() as p:
     dialog = admin.get_by_role("dialog", name="سؤال جديد")
     dialog.get_by_role("radio", name=re.compile("الأغلبية تكسب")).click()
     dialog.get_by_label("نص السؤال").fill("شاي ولا قهوة؟")
-    dialog.get_by_label("التصنيف").fill("رأي")
     dialog.get_by_label("الخيار 1").fill("شاي")
     dialog.get_by_label("الخيار 2").fill("قهوة")
     dialog.get_by_role("button", name="حفظ").click()
@@ -134,7 +131,7 @@ with sync_playwright() as p:
     ok("editing changes status")
 
     # Bulk publish via filters + selection
-    admin.get_by_label("التصنيف", exact=True).select_option("جغرافيا")
+    admin.get_by_label("اللعبة", exact=True).select_option("unique_answer")
     expect(admin.get_by_text("اذكر عاصمة عربية")).to_be_visible()
     admin.get_by_label("تحديد: اذكر عاصمة عربية").check()
     admin.get_by_role("button", name="نشر").click()
@@ -143,15 +140,9 @@ with sync_playwright() as p:
     admin.screenshot(path=f"{SHOTS}/a4-questions.png", full_page=True)
     ok("filter + bulk publish")
 
-    # Categories: rename "علوم" → "علوم وطبيعة"
-    admin.get_by_role("button", name="التصنيفات").click()
-    admin.get_by_role("button", name="إعادة تسمية علوم").click()
-    admin.get_by_label("الاسم الجديد").fill("علوم وطبيعة")
-    admin.get_by_role("button", name="حفظ").click()
-    expect(admin.get_by_text("علوم وطبيعة")).to_be_visible()
-    assert sql("select count(*) from questions where category='علوم'") == "0"
-    expect(admin.get_by_role("button", name="حذف علوم وطبيعة")).to_be_disabled()
-    ok("category rename moves its questions; delete disabled while in use")
+    # Categories are gone from the panel.
+    expect(admin.get_by_role("button", name="التصنيفات")).to_have_count(0)
+    ok("no categories tab")
 
     # Packs
     admin.get_by_role("button", name="الحزم").click()
@@ -193,7 +184,7 @@ with sync_playwright() as p:
     admin.locator("div").filter(has_text=re.compile("^📦 حيوانات")).first.wait_for()
     sql("update question_packs set status='published' where name='حيوانات'")
 
-    # Host lobby: filter by category made in the admin
+    # Host lobby: difficulty filter, no categories
     hctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ar", is_mobile=True, has_touch=True)
     host = hctx.new_page()
     host.on("pageerror", lambda e: errors.append(f"host: {e}"))
@@ -201,13 +192,14 @@ with sync_playwright() as p:
     host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
     host.get_by_role("button", name="أنشئ غرفة").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
-    host.get_by_role("button", name=re.compile("^حيوانات")).click()
+    expect(host.get_by_text("التصنيفات")).to_have_count(0)
+    host.get_by_role("button", name="صعب", exact=True).click()
     time.sleep(1)
     host.screenshot(path=f"{SHOTS}/a7-lobby-filters.png", full_page=True)
     host.get_by_role("button", name=re.compile("ابدأ")).click()
-    expect(host.get_by_text("الجولة 1 من 2")).to_be_visible(timeout=10_000)
-    expect(host.get_by_text("حيوانات", exact=True)).to_be_visible()
-    ok("lobby category filter: game uses only the 2 published animal questions")
+    expect(host.get_by_text("الجولة 1 من", exact=False)).to_be_visible(timeout=10_000)
+    expect(host.get_by_text("صعب", exact=True)).to_be_visible()
+    ok("lobby difficulty filter works; no categories in the lobby")
 
     # Mobile admin layout check
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ar", is_mobile=True, has_touch=True)

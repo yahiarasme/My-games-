@@ -6,7 +6,6 @@ export interface RoomSettings {
   answer_seconds: number
   early_lock: boolean
   submit_grace_ms: number
-  categories?: string[]
   difficulties?: ('easy' | 'medium' | 'hard')[]
 }
 
@@ -34,7 +33,6 @@ export interface RoundView {
   state: 'ANSWERING' | 'REVEAL' | 'SKIPPED'
   question: {
     prompt: string
-    category: string
     difficulty: 'easy' | 'medium' | 'hard'
     unit?: string
     options?: string[]

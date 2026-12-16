@@ -70,10 +70,9 @@ export function OverviewScreen({
         })}
       </section>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="grid grid-cols-3 gap-3">
         {(
           [
-            ['التصنيفات', data.categories],
             ['الحزم', data.packs],
             ['غرف آخر ٢٤ ساعة', data.rooms_24h],
             ['لاعبون آخر ٢٤ ساعة', data.players_24h],

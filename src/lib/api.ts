@@ -30,7 +30,6 @@ export const api = {
     gameType: GameTypeId,
     rounds: number,
     answerSeconds: number,
-    categories: string[],
     difficulties: string[],
   ) =>
     rpc<void>('update_room_settings', {
@@ -38,13 +37,8 @@ export const api = {
       p_game_type: gameType,
       p_rounds: rounds,
       p_answer_seconds: answerSeconds,
-      p_categories: categories,
       p_difficulties: difficulties,
     }),
-
-  /** Playable categories for a game, with published question counts. No answers. */
-  listCategories: (gameType: GameTypeId) =>
-    rpc<{ name: string; count: number }[]>('list_categories', { p_game_type: gameType }),
 
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 

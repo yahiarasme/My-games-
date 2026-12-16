@@ -10,7 +10,6 @@ import {
   DIFFICULTY_LABEL,
   type AcceptedAnswer,
   type AdminQuestion,
-  type CategoryRow,
   type Difficulty,
   type FieldError,
   type PackRow,
@@ -22,7 +21,6 @@ import { Banner, Field, Segmented, Select, TextArea, TextInput } from './ui'
 interface Draft {
   game_type: GameTypeId
   prompt: string
-  category: string
   difficulty: Difficulty
   status: QuestionStatus
   pack_id: string
@@ -37,7 +35,6 @@ function fromQuestion(q: AdminQuestion | null, defaults: QuestionFilters): Draft
   return {
     game_type: (q?.game_type ?? (defaults.game_type as GameTypeId) ?? 'closest') || 'closest',
     prompt: q?.prompt ?? '',
-    category: q?.category ?? defaults.category ?? '',
     difficulty: q?.difficulty ?? 'medium',
     status: q?.status ?? 'draft',
     pack_id: q?.pack_id ?? (defaults.pack_id && defaults.pack_id !== 'none' ? defaults.pack_id : ''),
@@ -51,14 +48,12 @@ function fromQuestion(q: AdminQuestion | null, defaults: QuestionFilters): Draft
 
 export function QuestionEditor({
   question,
-  categories,
   packs,
   defaults,
   onClose,
   onSaved,
 }: {
   question: AdminQuestion | null
-  categories: CategoryRow[]
   packs: PackRow[]
   defaults: QuestionFilters
   onClose: () => void
@@ -93,7 +88,6 @@ export function QuestionEditor({
         id: question?.id,
         game_type: d.game_type,
         prompt: d.prompt,
-        category: d.category,
         difficulty: d.difficulty,
         status: d.status,
         pack_id: d.pack_id || null,
@@ -163,14 +157,6 @@ export function QuestionEditor({
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="التصنيف" error={errorFor('category')} hint="اختر تصنيفًا أو اكتب اسمًا جديدًا">
-                <TextInput list="admin-categories" value={d.category} maxLength={40} onChange={(e) => set('category', e.target.value)} />
-                <datalist id="admin-categories">
-                  {categories.map((c) => (
-                    <option key={c.name} value={c.name} />
-                  ))}
-                </datalist>
-              </Field>
               <Field label="الحزمة" error={errorFor('pack')}>
                 <Select value={d.pack_id} onChange={(e) => set('pack_id', e.target.value)}>
                   <option value="">بدون حزمة</option>
@@ -392,7 +378,6 @@ function Preview({ d, accent }: { d: Draft; accent: string }) {
       <div className="flex flex-col gap-3 rounded-3xl p-3" style={{ backgroundColor: `color-mix(in oklab, ${accent} 14%, var(--color-bg))` }}>
         <div className="flex flex-col gap-2 rounded-2xl bg-surface p-4 shadow-(--shadow-card)">
           <div className="flex gap-1.5 text-[11px]">
-            {d.category && <span className="rounded-full bg-bg px-2 py-0.5 ring-1 ring-line">{d.category}</span>}
             <span className="rounded-full bg-bg px-2 py-0.5 ring-1 ring-line">{DIFFICULTY_LABEL[d.difficulty]}</span>
           </div>
           <p className={cn('text-lg leading-relaxed font-bold', !d.prompt.trim() && 'text-ink-soft/50')}>

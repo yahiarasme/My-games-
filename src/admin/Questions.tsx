@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/numbers'
 import { adminApi } from './adminApi'
 import { QuestionEditor } from './QuestionEditor'
-import type { AdminQuestion, CategoryRow, PackRow, QuestionFilters, QuestionStatus } from './types'
+import type { AdminQuestion, PackRow, QuestionFilters, QuestionStatus } from './types'
 import { Banner, DifficultyChip, Empty, Select, StatusChip, TextInput } from './ui'
 
 const PAGE = 50
@@ -33,7 +33,6 @@ export function Questions({
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<AdminQuestion | 'new' | null>(startNew ? 'new' : null)
-  const [categories, setCategories] = useState<CategoryRow[]>([])
   const [packs, setPacks] = useState<PackRow[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -47,7 +46,6 @@ export function Questions({
   }, [filters, page])
 
   const loadLookups = useCallback(() => {
-    adminApi.listCategories().then(setCategories).catch(() => {})
     adminApi.listPacks().then(setPacks).catch(() => {})
   }, [])
 
@@ -106,7 +104,7 @@ export function Questions({
         <label className="relative sm:col-span-3 lg:col-span-2">
           <span className="sr-only">بحث</span>
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-          <TextInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في نص السؤال أو التصنيف" className="ps-9" />
+          <TextInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث في نص السؤال" className="ps-9" />
         </label>
         <Select aria-label="اللعبة" value={filters.game_type ?? ''} onChange={(e) => setFilter('game_type', e.target.value)}>
           <option value="">كل الألعاب</option>
@@ -116,13 +114,11 @@ export function Questions({
             </option>
           ))}
         </Select>
-        <Select aria-label="التصنيف" value={filters.category ?? ''} onChange={(e) => setFilter('category', e.target.value)}>
-          <option value="">كل التصنيفات</option>
-          {categories.map((c) => (
-            <option key={c.name} value={c.name}>
-              {c.name}
-            </option>
-          ))}
+        <Select aria-label="الصعوبة" value={filters.difficulty ?? ''} onChange={(e) => setFilter('difficulty', e.target.value)}>
+          <option value="">كل الصعوبات</option>
+          <option value="easy">سهل</option>
+          <option value="medium">متوسط</option>
+          <option value="hard">صعب</option>
         </Select>
         <Select aria-label="الحالة" value={filters.status ?? ''} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">كل الحالات</option>
@@ -201,7 +197,6 @@ export function Questions({
                       <span className="rounded-full px-2 py-0.5" style={{ backgroundColor: `color-mix(in oklab, ${meta.accent} 22%, white)` }}>
                         {meta.emoji} {meta.name}
                       </span>
-                      <span className="rounded-full bg-bg px-2 py-0.5 ring-1 ring-line">{q.category}</span>
                       <DifficultyChip difficulty={q.difficulty} />
                       <StatusChip status={q.status} />
                       {q.pack_name && <span className="rounded-full bg-purple/15 px-2 py-0.5">📦 {q.pack_name}</span>}
@@ -233,7 +228,6 @@ export function Questions({
       {editing && (
         <QuestionEditor
           question={editing === 'new' ? null : editing}
-          categories={categories}
           packs={packs}
           defaults={filters}
           onClose={() => setEditing(null)}

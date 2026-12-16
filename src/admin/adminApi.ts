@@ -1,7 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type {
   AdminQuestion,
-  CategoryRow,
   ImportResult,
   Overview,
   PackRow,
@@ -26,7 +25,6 @@ const MESSAGES: Record<string, string> = {
   admin_only: 'هذا الحساب ليس مشرفًا.',
   not_authenticated: 'سجّل الدخول أولًا.',
   question_in_use: 'هذا السؤال لُعب من قبل فلا يمكن حذفه. أرشفه بدلًا من ذلك.',
-  category_in_use: 'لا يمكن حذف تصنيف فيه أسئلة. انقل الأسئلة أو ادمجه في تصنيف آخر.',
   already_exists: 'الاسم مستخدم بالفعل.',
   not_found: 'العنصر غير موجود. ربما حُذف.',
   import_too_large: 'الملف كبير. الحد ١٠٠٠ سؤال في المرة.',
@@ -78,10 +76,6 @@ export const adminApi = {
     rpc<{ ok: true; id: string } | { ok: false; errors: FieldError[] }>('admin_upsert_question', { p_question: q }),
   setStatus: (ids: string[], status: QuestionStatus) => rpc<number>('admin_set_question_status', { p_ids: ids, p_status: status }),
   deleteQuestion: (id: string) => rpc<void>('admin_delete_question', { p_id: id }),
-  listCategories: () => rpc<CategoryRow[]>('admin_list_categories'),
-  saveCategory: (oldName: string | null, newName: string) =>
-    rpc<void>('admin_save_category', { p_old: oldName, p_new: newName }),
-  deleteCategory: (name: string) => rpc<void>('admin_delete_category', { p_name: name }),
   listPacks: () => rpc<PackRow[]>('admin_list_packs'),
   savePack: (p: { id?: string; name: string; description?: string; status: QuestionStatus }) =>
     rpc<string>('admin_save_pack', { p_pack: p }),

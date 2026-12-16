@@ -41,7 +41,6 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         <Card className="flex flex-col gap-3">
           <div className="flex gap-2 text-xs">
-            <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{round.question.category}</span>
             <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
           </div>
           <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>

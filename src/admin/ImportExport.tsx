@@ -87,7 +87,7 @@ function Importer({ onDone }: { onDone: () => void }) {
         <li>
           القوائم تُفصل بـ <code className="rounded bg-bg px-1 font-sans text-ink">|</code>: الإجابات المقبولة والخيارات. الصيغ البديلة: <code className="rounded bg-bg px-1 font-sans text-ink">مصر=جمهورية مصر;أم الدنيا|السعودية=المملكة</code>
         </li>
-        <li>لن يُحفظ أي سؤال حتى تكون كل الصفوف سليمة. التصنيفات والحزم الجديدة تُنشأ تلقائيًا.</li>
+        <li>لن يُحفظ أي سؤال حتى تكون كل الصفوف سليمة. الحزم الجديدة تُنشأ تلقائيًا.</li>
       </ul>
 
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-line bg-bg p-6 text-center hover:border-ink-soft">
@@ -129,12 +129,7 @@ function Importer({ onDone }: { onDone: () => void }) {
               أخطاء: <span className="num font-bold text-error">{check.errors.length}</span>
             </span>
           </div>
-          {(check.new_categories.length > 0 || check.new_packs.length > 0) && (
-            <Banner>
-              {check.new_categories.length > 0 && <>تصنيفات جديدة ستُنشأ: {check.new_categories.join('، ')}. </>}
-              {check.new_packs.length > 0 && <>حزم جديدة ستُنشأ (كمسودة): {check.new_packs.join('، ')}.</>}
-            </Banner>
-          )}
+          {check.new_packs.length > 0 && <Banner>حزم جديدة ستُنشأ (كمسودة): {check.new_packs.join('، ')}.</Banner>}
           {check.errors.length > 0 && (
             <div className="overflow-x-auto rounded-xl ring-1 ring-line">
               <table className="w-full text-sm">

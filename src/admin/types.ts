@@ -13,7 +13,6 @@ export interface QuestionInput {
   id?: string
   game_type: string
   prompt: string
-  category: string
   difficulty: string
   status?: string
   pack_id?: string | null
@@ -29,7 +28,6 @@ export interface AdminQuestion {
   id: string
   game_type: GameTypeId
   prompt: string
-  category: string
   difficulty: Difficulty
   status: QuestionStatus
   numeric_unit: string | null
@@ -50,13 +48,6 @@ export interface FieldError {
   row?: number
 }
 
-export interface CategoryRow {
-  name: string
-  sort: number
-  questions: number
-  published: number
-}
-
 export interface PackRow {
   id: string
   name: string
@@ -69,7 +60,6 @@ export interface PackRow {
 
 export interface Overview {
   games: { id: GameTypeId; name: string; input_type: string; is_enabled: boolean; published: number; draft: number; archived: number }[]
-  categories: number
   packs: number
   rooms_24h: number
   players_24h: number
@@ -79,7 +69,6 @@ export interface ImportResult {
   total: number
   valid: number
   errors: FieldError[]
-  new_categories: string[]
   new_packs: string[]
   imported: number
 }
@@ -87,7 +76,6 @@ export interface ImportResult {
 export interface QuestionFilters {
   search?: string
   game_type?: string
-  category?: string
   status?: string
   difficulty?: string
   pack_id?: string
@@ -99,7 +87,6 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'سهل', me
 export const FIELD_LABEL: Record<string, string> = {
   game_type: 'اللعبة',
   prompt: 'السؤال',
-  category: 'التصنيف',
   difficulty: 'الصعوبة',
   status: 'الحالة',
   pack: 'الحزمة',

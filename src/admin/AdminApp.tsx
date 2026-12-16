@@ -6,7 +6,6 @@ import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/cn'
 import { navigate } from '@/lib/router'
 import { adminApi, adminSupabase } from './adminApi'
-import { Categories } from './Categories'
 import { ImportExport } from './ImportExport'
 import { OverviewScreen } from './OverviewScreen'
 import { Packs } from './Packs'
@@ -14,12 +13,11 @@ import { Questions } from './Questions'
 import type { QuestionFilters } from './types'
 import { Banner, Field, TextInput } from './ui'
 
-export type Tab = 'overview' | 'questions' | 'categories' | 'packs' | 'import'
+export type Tab = 'overview' | 'questions' | 'packs' | 'import'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'نظرة عامة' },
   { id: 'questions', label: 'الأسئلة' },
-  { id: 'categories', label: 'التصنيفات' },
   { id: 'packs', label: 'الحزم' },
   { id: 'import', label: 'استيراد وتصدير' },
 ]
@@ -201,7 +199,6 @@ function Dashboard({ email }: { email: string | null }) {
             onStartConsumed={() => setStartNew(false)}
           />
         )}
-        {tab === 'categories' && <Categories onOpen={(category) => openQuestions({ category })} />}
         {tab === 'packs' && <Packs onOpen={(pack_id) => openQuestions({ pack_id })} />}
         {tab === 'import' && <ImportExport onDone={() => openQuestions({})} />}
       </main>
