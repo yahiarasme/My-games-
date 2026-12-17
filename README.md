@@ -22,7 +22,7 @@ Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
 - Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
 - Choose استضف لعبة to browse and search games, or انضم لغرفة to enter a code. Direct invite links still open the room.
 - Hosts choose the game, round count, answer time and difficulty before creating the room. During the lobby only the host can edit them from الإعدادات. Guests see the pack, invitation and roster with a المضيف badge. If the filtered question pool runs short, the point values match the number of rounds actually drawn.
-- Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. Closest players earn their own picks, and the highest total wins.
+- Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. In every game, round winners earn their own picks, and the highest total wins. The separate final wager does not spend a pick.
 - Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
 - Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
 - Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.
@@ -69,6 +69,11 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      7. `…007_game_library.sql` (apply before deploying the library frontend)
      8. `…008_host_setup.sql` (apply before deploying the host setup frontend)
      9. `…009_lobby_card.sql` (extends the cover response with public pack details)
+     10. `…010_unique_answer.sql`
+     11. `…011_fresh_questions.sql`
+     12. `…012_final_wager.sql`
+     13. `…013_live_answers.sql`
+     14. `…014_unique_point_picks.sql` (shared scoring, apply before deploying the UI)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash

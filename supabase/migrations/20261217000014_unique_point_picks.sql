@@ -80,6 +80,42 @@ begin
 end;
 $$;
 
+-- Each game supplies its own win condition. A missed answer also spends a value.
+-- A final wager has no regular pick and is settled separately.
+create or replace function app_private.regular_award(
+  rd public.rounds, player uuid, chosen int, won boolean)
+returns table (points int, spent int)
+language sql stable set search_path = '' as $$
+  select case when not rd.is_final and won then coalesce(chosen, 1) else 0 end,
+         case when not rd.is_final then coalesce(chosen, app_private.lowest_pick(rd, player)) end
+$$;
+revoke all on function app_private.regular_award(public.rounds, uuid, int, boolean) from public, anon, authenticated;
+
+create or replace function app_private.score_closest(p_round public.rounds)
+returns void language sql security definer set search_path = '' as $$
+  with eligible as (
+    select unnest(p_round.eligible_player_ids) as player_id
+  ), subs as (
+    select s.player_id, s.point_pick,
+           abs(s.numeric_answer - (p_round.answer_snapshot ->> 'numeric_target')::numeric) as distance
+      from public.submissions s
+     where s.round_id = p_round.id
+       and s.numeric_answer is not null
+       and s.player_id = any (p_round.eligible_player_ids)
+  ), best as (
+    select min(distance) as d from subs
+  )
+  insert into public.round_scores (round_id, player_id, points, detail, point_pick)
+  select p_round.id, e.player_id,
+         award.points,
+         jsonb_build_object('distance', s.distance, 'submitted', s.player_id is not null),
+         award.spent
+    from eligible e left join subs s using (player_id)
+    cross join lateral app_private.regular_award(
+      p_round, e.player_id, s.point_pick, s.distance = (select d from best)) award
+  on conflict (round_id, player_id) do nothing;
+$$;
+
 create or replace function app_private.score_unique(p_round public.rounds)
 returns void language sql security definer set search_path = '' as $$
   with eligible as (
@@ -113,17 +149,18 @@ returns void language sql security definer set search_path = '' as $$
                 case when coalesce(w.stake, 0) = 0 then 0
                      when k.status = 'accepted' and c.n = 1 then w.stake
                      else -w.stake end
-              when k.status = 'accepted' and c.n = 1 then coalesce(k.point_pick, 1) else 0 end,
+              else award.points end,
          (case when k.player_id is null then jsonb_build_object('submitted', false, 'status', 'none')
                else jsonb_build_object('submitted', true, 'status', k.status, 'source', k.source,
                                        'canonical', k.canonical, 'matched', k.matched,
                                        'same_count', coalesce(c.n, 0)) end)
            || case when p_round.is_final then jsonb_build_object('stake', coalesce(w.stake, 0)) else '{}'::jsonb end,
-         case when not p_round.is_final then
-           coalesce(k.point_pick, app_private.lowest_pick(p_round, e.player_id)) end
+         award.spent
     from eligible e
     left join keyed k using (player_id)
     left join counts c on c.group_key = k.group_key
+    cross join lateral app_private.regular_award(
+      p_round, e.player_id, k.point_pick, k.status = 'accepted' and c.n = 1) award
     left join public.final_wagers w
            on p_round.is_final and w.room_id = p_round.room_id
           and w.session_number = p_round.session_number and w.player_id = e.player_id

@@ -28,11 +28,11 @@ Build a reusable platform for private group games based on knowledge, social pre
 
 | Game | Input | Scoring proposal |
 |---|---|---|
-| المتكرر غلط | Free text | Each valid canonical answer submitted by exactly one eligible player earns 1 point; duplicates and invalid answers earn 0. |
+| المتكرر غلط | Free text | Each valid canonical answer submitted by exactly one eligible player earns the player’s pick. Duplicates and invalid answers earn 0. |
 | الأقرب صح | Number | All eligible players tied for the smallest absolute distance from the target earn their own one-use point picks. |
-| الأغلبية تكسب | Multiple choice initially; free text later | No objectively correct answer. All players selecting the most frequent option earn 1 point; tied leading options earn equally. |
+| الأغلبية تكسب | Multiple choice initially; free text later | No objectively correct answer. All players selecting the most frequent option earn their own picks. Tied leaders all win. |
 
-No submission earns zero. A unanimous majority earns points for all by default. For a round with no eligible submissions, everyone earns zero. These are proposed defaults; confirm alternative scoring before coding. Freeze eligible players at round start; late joiners spectate until next round. Disqualified answers are excluded from scoring and frequency counts. Normalize Arabic digits, whitespace, diacritics and common alef variants; use per-question aliases for semantic equivalence. Do not merge distinct answers indiscriminately. Unknown free-text answers may be reviewed by host before scoring. Review actions are auditable. No AI inference required at runtime.
+In every game, players spend one value per eligible regular round. No submission earns zero and spends the lowest unused value. A unanimous majority earns points for all by default. For a round with no eligible submissions, everyone earns zero. These are proposed defaults; confirm alternative scoring before coding. Freeze eligible players at round start; late joiners spectate until next round. Disqualified answers are excluded from scoring and frequency counts. Normalize Arabic digits, whitespace, diacritics and common alef variants; use per-question aliases for semantic equivalence. Do not merge distinct answers indiscriminately. Unknown free-text answers may be reviewed by host before scoring. Review actions are auditable. No AI inference required at runtime.
 
 ## 4. Player and host journey
 Home → create/join → guest name/avatar → lobby → game/settings → question → answer → locked → reveal/review → score → leaderboard → next round → final results.
@@ -300,7 +300,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Migration 010: `normalize_answer` (case, Arabic/Persian digits, tashkeel, tatweel, أ/إ/آ/ٱ→ا, ى→ي, ة→ه, ؤ→و, ئ→ي, punctuation, a leading ال, all spaces), `score_unique` (each accepted canonical answer given by exactly one eligible player scores 1; aliases of the same answer are duplicates), enabled game type, 12 seeded published questions and a published library card.
 - Answers outside the key are `unknown` (0 points) until the host judges them on the reveal screen. **Owner decision (2026-12-16):** the host can override the system's verdict on any answer: correct, correct *as* an existing accepted answer (so it can be a duplicate), wrong, or back to the system. The round is rescored and the match totals and ranking follow. Verdicts live in `answer_reviews` for that round only and are never written to the question bank. Every review is written to `activity_logs`.
 - Only the round on screen can be reviewed. `next_round` refuses (`review_pending`) while any answer is unjudged; the host has a one-tap “mark the rest wrong”.
-- Point picks stay a الأقرب صح mechanic; المتكرر غلط ignores them.
+- At migration 010 only الأقرب صح supported picks. Migration 014 extends them to all regular rounds.
 - Verified locally: database suites 3 runs in a row (101 checks incl. normalization, alias duplicates, three-way duplicates, unknown → host accept, accept-as-existing, revert, override of a system match, host-only, invalid requests, review after moving on refused, bank unchanged, tables closed to clients), 28 unit tests, production build, and browser e2e `game`, `resilience`, `admin`, `unique` (3 phones).
 - Not yet verified: live Supabase (migration 010 not applied), real phones.
 
@@ -334,3 +334,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - The player can assign each value from 1 through the match's regular round count once. Sending without a choice or timing out spends the lowest remaining value. Only an accepted, unique answer earns the value. Duplicate and rejected answers spend it for zero points.
 - Reuse the submitted pick when the host reviews an answer. Show the player their own pick on the live board and show everyone's spent values at reveal. The separate final wager still uses 0 or 20 and consumes no regular pick.
 - Deploy migration 014 before the UI. Completed matches are unchanged. Start a new match after deployment for a full pool of picks.
+
+### Shared scoring across games (migration 014)
+- All game types use the same regular-round pick selector and server validation. A game determines winners and passes the result to app_private.regular_award for the points and spent value. Only the separate final wager bypasses picks.
+- This also applies to future games, including the planned majority game. No new game is enabled here.

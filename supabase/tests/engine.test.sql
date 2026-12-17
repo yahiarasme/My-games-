@@ -439,4 +439,13 @@ set role authenticated;
 select tests.expect_error($$select * from public.answer_reviews$$, 'permission denied');
 select tests.expect_error($$select * from public.activity_logs$$, 'permission denied');
 reset role;
+-- The payout depends only on the round kind and verdict, including future game types.
+select tests.ok((select bool_and(a.points = case when won then 8 else 0 end and a.spent = 8)
+  from public.game_types g cross join (values (true), (false)) verdict(won)
+  cross join lateral app_private.regular_award(
+    jsonb_populate_record(null::public.rounds, jsonb_build_object('game_type', g.id, 'is_final', false)),
+    gen_random_uuid(), 8, won) a), 'every registered game uses the same regular payout');
+select tests.ok((select spent is null and points = 0 from app_private.regular_award(
+  jsonb_populate_record(null::public.rounds, '{"is_final":true}'), gen_random_uuid(), 8, true)),
+  'final wager cannot spend or award a regular pick');
 \echo 'ALL ENGINE TESTS PASSED'

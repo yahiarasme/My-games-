@@ -1,13 +1,14 @@
 # Game rules
 
-Scoring values are provisional until the owner confirms them (`context.md` §10). The server applies every rule; clients only display results.
+The server applies every rule; clients only display results.
 
 ## Shared rules (all games)
 
 - Eligible players are frozen when a round starts. Players who join mid-round spectate and play from the next round.
 - One answer per player per round. No edits after a confirmed submission.
 - The server clock decides the deadline. Answers arriving after the deadline plus a 1 s in-flight grace are rejected.
-- No submission scores 0. A round with no submissions scores 0 for everyone.
+- Each player starts with values 1 through the actual round count in a library game. Legacy rooms use the configured count. Each accepted answer spends one value, win or lose. Without an explicit pick, the answer uses the lowest unused value. Without an accepted answer, the player scores zero and spends the lowest unused value even if a higher value was selected locally. Spectators spend nothing. Picks are private until reveal. Play again resets every player’s choices.
+- Each game determines who won. Every regular-round winner earns their own pick and everyone else earns zero. A separate final wager uses only its stake.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
   - Exception (المتكرر غلط only, owner decision 2026-12-16): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
@@ -23,7 +24,6 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 
 - Input: a number. Arabic-Indic and Persian digits, the Arabic decimal mark `٫` and thousands separators (`,` `٬` spaces) are accepted. Up to 15 integer digits and 6 decimals; negatives allowed.
 - Score: every eligible player tied for the smallest absolute distance from the target earns their own chosen value. Everyone else scores 0.
-- Each player starts with values 1 through the actual round count in a library game. Legacy rooms use the configured count. Each accepted answer spends one value, win or lose. Without an explicit pick, the answer uses the lowest unused value. Without an accepted answer, the player scores zero and spends the lowest unused value even if a higher value was selected locally. Spectators spend nothing. Picks are private until reveal. Play again resets every player’s choices.
 - Highest total wins. Equal totals share a rank.
 - Reveal: target with unit, every answer sorted by distance, points per player.
 - Rule module: `app_private.score_closest`.
@@ -41,5 +41,5 @@ Scoring values are provisional until the owner confirms them (`context.md` §10)
 ## الأغلبية تكسب — majority wins ⏳ slice 3
 
 - Input: multiple choice first; free text later.
-- Score (proposed): everyone who picked the most-chosen option scores 1. Tied leading options all score. A unanimous choice scores for everyone.
+- Score (proposed): everyone who picked the most-chosen option earns their own selected value. Tied leading options all score. A unanimous choice scores for everyone.
 - There is no correct answer; questions must not define one.

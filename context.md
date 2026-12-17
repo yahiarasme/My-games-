@@ -30,7 +30,7 @@ Start with private gatherings and validate the experience before expanding to a 
 | الأقرب صح | The smallest absolute distance to a known numeric target wins. | Number |
 | الأغلبية تكسب | The most frequently selected answer wins. There is no objectively correct answer. | Multiple choice initially; free text later |
 
-الأقرب صح uses one-use picks (1 through the configured round count) per player. Each closest player earns their own pick. Every eligible round spends one value. A missing choice or missing answer spends the lowest unused value. Proposed defaults for the other modes: one point per eligible winner, zero for invalid or absent submissions, all tied winners score, unanimous majority scores for all. These are not final owner-approved rules. Use per-question aliases and careful Arabic normalization for text answers. Host reviews unknown answers before scoring where needed. See `plan.md` for eligibility, ties and review details.
+All games use one-use picks from 1 through the regular round count. Each eligible player spends one per regular round. Missing choices and timeouts spend the lowest remaining value. Each winner earns their own pick, including tied winners. Everyone else earns zero. The final wager has a separate stake. Use per-question aliases and careful Arabic normalization for text answers. Host reviews unknown answers before scoring where needed. See `plan.md` for eligibility, ties and review details.
 
 ## 4. Experience and scope
 
@@ -92,7 +92,7 @@ Repository docs: `plan.md` (scope, roadmap, implementation log), `context.md` (t
 
 ## 10. Decisions still open
 
-Still open: final product name and branding; typography and asset direction; exact scoring values and tie/unanimous rules; host transfer and retention thresholds; final question packs; custom domain. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
+Still open: final product name and branding; typography and asset direction; tie/unanimous rules for future modes; host transfer and retention thresholds; final question packs; custom domain. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
 
 Owner decisions (2026-12-16): MVP is the full scope, built functional-first; **no categories** (questions are grouped by game, difficulty and packs); admin sign-in by email + password; hosting on GitHub Pages; Supabase project in Frankfurt.
 
