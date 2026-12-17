@@ -42,6 +42,10 @@ Start with private gatherings and validate the experience before expanding to a 
 
 - Match Arabic answers using normalization and per-question aliases. Duplicate accepted answers earn zero. The host resolves unknown answers before advancing and can override judgments during reveal.
 - After the last regular round, players vote on the difficulty and privately stake 0 or 20 before seeing the final question. This extra question neither consumes a pick nor increases N. A stake of 20 pays +20 for a correct unique answer and −20 otherwise, including a timeout. A zero stake leaves the score unchanged but the answer still counts toward duplicates.
+
+### الأقرب صح final wager (2026-12-17)
+
+- Same vote and 0-or-20 stake. The final is drawn by stored difficulty only. Every player tied for the smallest distance wins: a 20 stake pays +20, any other 20 stake loses 20 (including a timeout). A zero stake still counts when finding the closest answer.
 - Match both the stored difficulty and the number of canonical answers. Hard requires 3–7, medium 7–15 and easy 16 or more. Aliases and room size do not affect the count. Offer only available levels. Exclude questions already played this match, prefer less-seen questions and randomize within each freshness tier. If no qualifying question remains, go to results without settling a wager.
 
 ### Answer review and standings

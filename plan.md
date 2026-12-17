@@ -320,7 +320,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Flow: last REVEAL → `WAGER` (stage `vote` → `stake`, stored in `rooms.wager`, choices in `final_wagers`) → ANSWERING (a normal round with `rounds.is_final`, round number = regular rounds + 1) → REVEAL → FINISHED. Eligible players are frozen when the wager opens; late joiners spectate. Deadlines are reconciled lazily in `get_room_snapshot` like rounds.
 - The final question is a published question not used in this match, matching the chosen difficulty and answer band, fresh-question ranking applied, library pack respected. If no spare question exists the game goes straight to the leaderboard.
 - Scoring: `score_unique` pays the stake in a final round (+stake if accepted and unique, −stake otherwise; stake 0 never moves). Host review and the green/red switch work exactly as in normal rounds and rescore the wager. `next_round` still waits for pending reviews.
-- RPCs: `vote_final_difficulty`, `set_final_stake`. Client: `screens/Wager.tsx`. Only المتكرر غلط has the wager.
+- RPCs: `vote_final_difficulty`, `set_final_stake`. Client: `screens/Wager.tsx`. Since migration 019 الأقرب صح has the wager too.
 - Tests: `supabase/tests/final_wager.test.sql` (in `scripts/test-db.sh`) and browser e2e `scripts/e2e/wager.py` (3 phones). Verified locally: all DB suites, typecheck, build, e2e wager/unique/game/resilience. Not verified: live Supabase, real phones.
 
 ### Live answers after submitting — المتكرر غلط (2026-12-16, migration 013) — not yet applied live
@@ -401,3 +401,10 @@ Local PostgreSQL 17 passed database tests including concurrent retries from 20 p
 ### Mixed difficulty for regular rounds
 Removed the difficulty selector from host setup and settings. Both use an empty filter. The final wager vote stays independent.
 Direct starts from previously filtered rooms also clear the legacy filter before drawing regular questions. Active rounds keep their original questions.
+
+### Final wager for الأقرب صح (2026-12-17, migration 019)
+
+- Owner decision: الأقرب صح gets the same final question. Players tied for the smallest distance win: stake 20 pays +20, any other stake of 20 (including no answer) loses 20, stake 0 never moves. A stake-0 player still counts when finding the closest answer.
+- No answer-count bands for closest: the final is drawn by stored difficulty only, with the same freshness order and no substitution.
+- Changed: `score_closest`, `pick_final_question`, `start_wager`, `next_round`, `get_room_snapshot` (`next_is_final` and `stake` in closest results). No client change.
+- Tests: `supabase/tests/closest_wager.test.sql`; engine tests now walk through the closest wager; `scripts/e2e/game.py` plays it on 3 phones.

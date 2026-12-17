@@ -30,6 +30,7 @@ The server applies every rule; clients only display results.
 - Score: every eligible player tied for the smallest absolute distance from the target earns their own chosen value. Everyone else scores 0.
 - Highest total wins. Equal totals share a rank.
 - Reveal: target with unit, every answer sorted by distance, points per player.
+- **Final wager question** (after the last round, owner decision 2026-12-17): same vote and 20-or-0 stake as المتكرر غلط. The final is drawn by its stored difficulty only. Every player tied for the smallest distance wins: stake 20 scores **+20**, anyone else who staked 20 scores **−20** (including no answer), stake 0 never changes the score but still counts when finding the closest answer. Host review works as usual. If no spare question exists the leaderboard comes straight after the last round.
 - Rule module: `app_private.score_closest`.
 
 ## المتكرر غلط — unique valid answers win ✅ implemented (slice 2)
