@@ -89,7 +89,7 @@ function Chips({
               value === o ? 'bg-ink text-white ring-ink' : 'bg-surface ring-control hover:bg-bg',
             )}
           >
-            <span className="num">{o}</span> {typeof suffix === 'function' ? suffix(o) : suffix}
+            <span className="num">{o}</span> {typeof suffix === 'function' ? <span className="sr-only">{suffix(o)}</span> : suffix}
           </button>
         ))}
       </div>
