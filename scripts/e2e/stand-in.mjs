@@ -8,8 +8,26 @@ import http from 'node:http'
 import pg from 'pg'
 
 const SECRET = 'local-test-secret'
+// Synthetic provider for PKCE flow tests only. No real Google requests.
+let mockGoogleUser = null
+const oauthCodes = new Map()
+function mockOAuthCallback(url, uid) {
+  const redirect = new URL(url.searchParams.get('redirect_to'))
+  if (!['localhost','127.0.0.1'].includes(redirect.hostname)) throw new Error('local callbacks only')
+  const code = crypto.randomUUID()
+  oauthCodes.set(code, { uid, challenge: url.searchParams.get('code_challenge') })
+  redirect.searchParams.set('code', code)
+  return redirect.toString()
+}
+function tokenForMockGoogle(id) {
+  const exp = Math.floor(Date.now()/1000)+86400
+  const user = { id, aud: 'authenticated', role: 'authenticated', is_anonymous: false, email: 'mock-google@example.test',
+    app_metadata: { provider: 'google', providers: ['google'] }, user_metadata: {}, created_at: new Date().toISOString() }
+  return { access_token: sign({ sub:id, role:'authenticated', aud:'authenticated', exp, is_anonymous:false }),
+    token_type:'bearer', expires_in:86400, expires_at:exp, refresh_token:crypto.randomUUID(), user }
+}
 const ALLOWED = new Set([
-  'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
+  'get_player_profile', 'save_player_profile', 'host_profile_game', 'join_profile_room', 'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
   'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'set_scoreboard', 'vote_final_difficulty', 'set_final_stake',
 ])
 // Test-only email/password users (admin allowlisting happens in the database).
@@ -58,6 +76,27 @@ http
   .createServer(async (req, res) => {
     if (req.method === 'OPTIONS') return send(res, 204)
     const url = new URL(req.url, 'http://x')
+
+    if (url.pathname === '/auth/v1/user/identities/authorize' && req.method === 'GET') {
+      const claims = verify((req.headers.authorization ?? '').replace(/^Bearer /, ''))
+      if (!claims) return send(res, 401, { msg: 'unauthenticated' })
+      if (mockGoogleUser && mockGoogleUser !== claims.sub)
+        return send(res, 422, { code:422, error_code:'identity_already_exists', msg:'Identity already exists' })
+      return send(res, 200, { url: mockOAuthCallback(url, claims.sub) })
+    }
+    if (url.pathname === '/auth/v1/authorize' && req.method === 'GET') {
+      const callback = mockOAuthCallback(url, mockGoogleUser ?? crypto.randomUUID())
+      res.writeHead(302, { location: callback }); return res.end()
+    }
+    if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+      const body = await readBody(req)
+      const entry = oauthCodes.get(body.auth_code)
+      const challenge = crypto.createHash('sha256').update(body.code_verifier ?? '').digest('base64url')
+      if (!entry || entry.challenge !== challenge) return send(res, 400, { msg: 'bad test code verifier' })
+      oauthCodes.delete(body.auth_code)
+      mockGoogleUser = entry.uid
+      return send(res, 200, tokenForMockGoogle(entry.uid))
+    }
 
     if (url.pathname === '/auth/v1/signup' && req.method === 'POST') {
       const id = crypto.randomUUID()

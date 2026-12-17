@@ -1,30 +1,56 @@
-export const AVATARS = ['🦊', '🐼', '🐯', '🐨', '🐸', '🐵', '🦁', '🐰', '🐧', '🦉', '🐙', '🐳'] as const
+export const AVATAR_LABELS = {
+  cream: 'قشطة', falafel: 'طعمية', tea: 'شاي صعيدي', eggplant: 'بتنجانة', bean: 'فولة',
+  jug: 'قلة', tuktuk: 'توكتوك', koshari: 'كشري', bread: 'عيش بلدي', fish: 'سمكة',
+  mango: 'مانجا', microbus: 'ميكروباص', donkey: 'حمار', camel: 'جمل', cat: 'قطة',
+  bird: 'طائر', slipper: 'شبشب', gas: 'أنبوبة', fan: 'مروحة', pyramid: 'هرم',
+} as const
 
-export interface LocalIdentity {
-  name: string
+export type AvatarId = keyof typeof AVATAR_LABELS
+export const AVATARS = Object.keys(AVATAR_LABELS) as AvatarId[]
+export const isEgyptianAvatar = (value: string): value is AvatarId =>
+  Object.prototype.hasOwnProperty.call(AVATAR_LABELS, value)
+
+export function avatarUrl(avatar: string): string | null {
+  return isEgyptianAvatar(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
+}
+
+export interface PlayerProfile {
+  id: string
+  display_name: string
   avatar: string
 }
 
+export interface LocalIdentity { name: string; avatar: string }
 const KEY = 'lamma-identity'
 
-/** Remembers the last name/avatar to prefill forms. Not used for authorisation. */
+/** Legacy local identity is only a form prefill, never authorization. */
 export function loadIdentity(): LocalIdentity {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as LocalIdentity
-      if (typeof parsed.name === 'string' && typeof parsed.avatar === 'string') return parsed
+      if (typeof parsed.name === 'string') return { name: parsed.name, avatar: isEgyptianAvatar(parsed.avatar) ? parsed.avatar : 'cream' }
     }
-  } catch {
-    /* ignore */
-  }
-  return { name: '', avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)] }
+  } catch { /* ignore unavailable storage */ }
+  return { name: '', avatar: 'cream' }
 }
 
-export function saveIdentity(identity: LocalIdentity) {
+const OAUTH_DRAFT = 'qeshta-oauth-profile-draft'
+
+/** A one-tab form draft survives the Google redirect without replacing server identity. */
+export function rememberOAuthDraft(draft: LocalIdentity) {
+  try { sessionStorage.setItem(OAUTH_DRAFT, JSON.stringify(draft)) } catch { /* optional */ }
+}
+
+export function readOAuthDraft(): LocalIdentity | null {
   try {
-    localStorage.setItem(KEY, JSON.stringify(identity))
-  } catch {
-    /* ignore */
-  }
+    const raw = sessionStorage.getItem(OAUTH_DRAFT)
+    if (!raw) return null
+    const draft = JSON.parse(raw) as LocalIdentity
+    return typeof draft.name === 'string' && isEgyptianAvatar(draft.avatar) ? draft : null
+  } catch { return null }
+}
+
+export function clearOAuthDraft() {
+  try { sessionStorage.removeItem(OAUTH_DRAFT) } catch { /* optional */ }
 }

@@ -1,6 +1,6 @@
 # Project Context — Arabic Party Games
 
-> Working name: لَمّة (provisional)
+> Brand: قِشطة (owner decision 2026-12-17; production still uses previous release until approved).
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
 > See §12 for the verified production release and outstanding checks. See `GAME_RULES.md` for gameplay rules and `AGENTS.md` for implementation guidance.
@@ -131,3 +131,12 @@ Players can join quickly, complete all three games, recover from temporary conne
 - Release checks included 29 unit tests, a production build, local PostgreSQL tests with concurrent submissions and browser tests for both games, wagers, mobile keyboard layouts and offline recovery. Browser tests used a local stand-in. Testing on real phones at a gathering with Supabase Realtime remains open.
 - The next planned game is الأغلبية تكسب. Other planned work includes host failover, integrity modes, PWA support and accessibility improvements.
 - Private browsing sessions lose guest identity on close. The older `lamma_private` schema is unrelated to the active engine.
+
+## 13. Player Identity — Phase 1 (review branch, not deployed)
+
+- Preserve the anonymous Auth user UUID and existing room-member IDs. Server profile owns name/avatar; room memberships snapshot it on entry. Twenty original Egyptian character assets come from the owner's design conversation. New profiles select one of these; legacy emoji still display.
+- Home and new invite entry show one-time setup; direct links to rooms the player already belongs to bypass it. Profile is accessible from home. Google is optional; link the same user via `linkIdentity`, never switch an established guest silently. A Google account already owned by a different user is a conflict, not an implicit merge. Cleared guest browser storage remains unrecoverable; sign in with Google on other devices after linking.
+- Phase 1 records each final standing on FINISHED (same scoring and ties as final podium); survives replay and room deletion. Existing room identity backfill does not invent past results. RLS permits only own profile/results read; all mutations via guarded RPCs or internal trigger, no result client writes.
+- Follow Phase 2 (performance/statistics UI), Phase 3 (XP/achievements/levels/leaderboards), Phase 4 (friends/public/social) later, at owner request.
+- **Approval gate:** draft PR for review; no production migration, auth provider configuration, merge or deployment until owner approval. Google OAuth and real devices are staging gates.
+- Read-only live schema review: migration 017 is latest. Supabase reported RLS disabled on `app_private.admins`, `app_private.admin_audit`, `app_private.question_views`; privilege checks confirmed anon/authenticated have no direct SELECT/INSERT/UPDATE/DELETE on those tables. Recommend separate defense-in-depth RLS review, not a production change in Phase 1.

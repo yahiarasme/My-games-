@@ -5,8 +5,12 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
 export const isConfigured = Boolean(url && anonKey)
 
+// Capture provider errors before the SDK clears OAuth callback parameters.
+const callbackParams = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
+export const oauthCallbackError = callbackParams.get('error_code') || callbackParams.get('error')
+
 export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
-  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lamma-auth' },
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, storageKey: 'lamma-auth' },
   realtime: { params: { eventsPerSecond: 5 } },
 })
 
@@ -19,13 +23,20 @@ let sessionPromise: Promise<void> | null = null
  */
 export function ensureSession(): Promise<void> {
   sessionPromise ??= (async () => {
-    const { data } = await supabase.auth.getSession()
+    const { data, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError) throw sessionError
     if (data.session) return
     const { error } = await supabase.auth.signInAnonymously()
     if (error) throw error
-  })().catch((err) => {
-    sessionPromise = null
-    throw err
-  })
+  })().finally(() => { sessionPromise = null })
   return sessionPromise
+}
+
+/** Existing guest profiles link in place; never sign them into a different user. */
+export async function authenticateGoogle(link: boolean) {
+  const redirectTo = window.location.origin + window.location.pathname
+  const result = link
+    ? await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } })
+    : await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+  if (result.error) throw result.error
 }

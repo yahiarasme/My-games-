@@ -58,9 +58,11 @@ with sync_playwright() as p:
 
     # Setup: host creates, g1 joins by link, g2 joins on a weak 3G link.
     host.goto(BASE)
+    host.get_by_placeholder("مثلًا: يحيى").fill("هند")
+    host.get_by_role("button", name="الصورة قشطة").click()
+    host.get_by_role("button", name="يلا نلعب").click()
     host.get_by_role("button", name="استضف لعبة").click()
     host.get_by_role("button", name="الأقرب صح").first.click()
-    host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
     host.get_by_role("button", name="3 جولات").click()
     host.get_by_role("button", name="20 ث").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
@@ -68,15 +70,15 @@ with sync_playwright() as p:
     code = host.url.rsplit("/", 1)[1]
 
     g1.goto(f"{BASE}/r/{code}")
-    g1.get_by_placeholder("مثلًا: أبو سعود").fill("سارة")
-    g1.get_by_role("button", name="ادخل الغرفة").click()
+    g1.get_by_placeholder("مثلًا: يحيى").fill("سارة")
+    g1.get_by_role("button", name="احفظ وادخل اللعبة").click()
     expect(g1.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible(timeout=10_000)
 
     g2.goto(f"{BASE}/r/{code}")  # load the app normally, then degrade the link
     weak(g2ctx, g2, latency_ms=1200, down_kbps=400, up_kbps=150)
-    g2.get_by_placeholder("مثلًا: أبو سعود").fill("عمر")
+    g2.get_by_placeholder("مثلًا: يحيى").fill("عمر")
     t0 = time.time()
-    g2.get_by_role("button", name="ادخل الغرفة").click()
+    g2.get_by_role("button", name="احفظ وادخل اللعبة").click()
     expect(g2.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible(timeout=30_000)
     ok(f"weak 3G (1.2 s latency, 400 kbps): joined in {time.time() - t0:.1f}s")
 

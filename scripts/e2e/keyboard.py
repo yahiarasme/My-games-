@@ -23,9 +23,10 @@ with sync_playwright() as p:
     def button(name):
         return page.get_by_role("button", name=name, exact=True)
 
+    page.get_by_placeholder("مثلًا: يحيى").fill("هند")
+    button("يلا نلعب").click()
     button("استضف لعبة").click()
     page.get_by_role("button", name="المتكرر غلط").first.click()
-    page.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
     button("20 جولة").click()
     button("أنشئ غرفة").click()
     page.get_by_role("button", name=re.compile("ابدأ")).click()

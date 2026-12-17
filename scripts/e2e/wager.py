@@ -46,18 +46,19 @@ with sync_playwright() as p:
     phones = (host, g1, g2)
 
     host.goto(BASE)
+    host.get_by_placeholder("مثلًا: يحيى").fill("هند")
+    host.get_by_role("button", name="الصورة قشطة").click()
+    host.get_by_role("button", name="يلا نلعب").click()
     host.get_by_role("button", name="استضف لعبة").click()
     host.get_by_role("button", name="المتكرر غلط").first.click()
-    host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
-    host.get_by_role("button", name="الصورة 🦊").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
     code = host.url.rsplit("/", 1)[1]
-    for page, name, avatar in ((g1, "سارة", "🐼"), (g2, "عمر", "🐯")):
+    for page, name, avatar in ((g1, "سارة", "طعمية"), (g2, "عمر", "شاي صعيدي")):
         page.goto(f"{BASE}/r/{code}")
-        page.get_by_placeholder("مثلًا: أبو سعود").fill(name)
+        page.get_by_placeholder("مثلًا: يحيى").fill(name)
         page.get_by_role("button", name=f"الصورة {avatar}").click()
-        page.get_by_role("button", name="ادخل الغرفة").click()
+        page.get_by_role("button", name="احفظ وادخل اللعبة").click()
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
     sql(f"update rooms set settings = settings || '{{\"rounds\": 1, \"difficulties\": [\"easy\"]}}' where code = '{code}'")
     host.get_by_role("button", name=re.compile("ابدأ")).click()

@@ -1,6 +1,7 @@
 /** Stable error codes raised by the database API (see supabase/migrations). */
 const MESSAGES: Record<string, string> = {
   not_authenticated: 'تعذّر تسجيل دخولك كضيف. حاول مرة أخرى.',
+  profile_required: 'كمّل ملفك الشخصي الأول.',
   invalid_name: 'اكتب اسمًا من حرف إلى ٢٤ حرفًا.',
   invalid_avatar: 'اختر صورة رمزية.',
   rate_limited: 'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول.',

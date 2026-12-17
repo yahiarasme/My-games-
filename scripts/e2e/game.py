@@ -49,11 +49,12 @@ with sync_playwright() as p:
 
     # Host creates a room
     host.goto(BASE)
+    host.get_by_placeholder("مثلًا: يحيى").fill("هند")
+    host.get_by_role("button", name="الصورة قشطة").click()
+    host.get_by_role("button", name="يلا نلعب").click()
     host.screenshot(path=f"{OUT}/01-home.png")
     host.get_by_role("button", name="استضف لعبة").click()
     host.get_by_role("button", name="الأقرب صح").first.click()
-    host.get_by_placeholder("مثلًا: أبو سعود").fill("هند")
-    host.get_by_role("button", name="الصورة 🦊").click()
     host.get_by_role("button", name="3 جولات").click()
     host.get_by_role("button", name="20 ث").click()
     host.get_by_role("button", name="أنشئ غرفة").click()
@@ -63,19 +64,20 @@ with sync_playwright() as p:
 
     # Guest 1 joins by link
     g1.goto(f"{BASE}/r/{code}")
-    expect(g1.get_by_text("انضم للعبة")).to_be_visible()
-    g1.get_by_placeholder("مثلًا: أبو سعود").fill("سارة")
-    g1.get_by_role("button", name="الصورة 🐼").click()
-    g1.get_by_role("button", name="ادخل الغرفة").click()
+    expect(g1.get_by_text("نورت قِشطة!")).to_be_visible()
+    g1.get_by_placeholder("مثلًا: يحيى").fill("سارة")
+    g1.get_by_role("button", name="الصورة طعمية").click()
+    g1.get_by_role("button", name="احفظ وادخل اللعبة").click()
     expect(g1.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible()
     ok("guest joined via link")
 
     # Guest 2 joins by typing the code
     g2.goto(BASE)
+    g2.get_by_placeholder("مثلًا: يحيى").fill("عمر")
+    g2.get_by_role("button", name="الصورة شاي صعيدي").click()
+    g2.get_by_role("button", name="يلا نلعب").click()
     g2.get_by_role("button", name="انضم لغرفة").click()
     g2.get_by_placeholder("ABC234").fill(code.lower())
-    g2.get_by_placeholder("مثلًا: أبو سعود").fill("عمر")
-    g2.get_by_role("button", name="الصورة 🐯").click()
     g2.get_by_role("button", name="انضم للغرفة").click()
     g2.wait_for_url(re.compile(code))
     ok("guest joined via code")

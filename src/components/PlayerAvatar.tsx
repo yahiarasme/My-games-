@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { avatarUrl } from '@/lib/identity'
 import { cn } from '@/lib/cn'
 
 const TINTS = ['#FFE3D3', '#E7DEFA', '#D8F0FA', '#DDF2E6', '#FCEFC9', '#FBDADA']
@@ -34,7 +35,7 @@ export function PlayerAvatar({
       style={{ backgroundColor: tintFor(seed) }}
       aria-hidden="true"
     >
-      <span className="leading-none">{avatar}</span>
+      {avatarUrl(avatar) ? <img src={avatarUrl(avatar)!} alt="" className="size-full object-contain p-0.5" /> : <span className="leading-none">{avatar}</span>}
       {online !== undefined && (
         <span
           className={cn(

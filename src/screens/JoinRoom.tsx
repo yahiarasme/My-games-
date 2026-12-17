@@ -1,60 +1,47 @@
 import { useState } from 'react'
 import { Brand } from '@/components/Brand'
-import { IdentityFields } from '@/components/IdentityFields'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { ProfileGate } from '@/components/ProfileGate'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
-import { loadIdentity, saveIdentity } from '@/lib/identity'
+import type { PlayerProfile } from '@/lib/identity'
 
-/** Shown when someone opens a room link (or QR) before joining. */
+/** An invite keeps the original room code throughout one-time profile setup. */
 export function JoinRoom({ code, onJoined }: { code: string; onJoined: () => void }) {
-  const [initial] = useState(loadIdentity)
-  const [name, setName] = useState(initial.name)
-  const [avatar, setAvatar] = useState(initial.avatar)
+  const [joining, setJoining] = useState(false)
+  const [joinError, setJoinError] = useState<string | null>(null)
+  return <ProfileGate invite onFirstSaved={() => {
+    setJoining(true)
+    void api.joinRoom(code).then(onJoined, err => {
+      setJoinError(errorMessage(err))
+      setJoining(false)
+    })
+  }}>
+    {profile => <JoinConfirmation code={code} profile={profile} onJoined={onJoined} joining={joining} joinError={joinError}/>}
+  </ProfileGate>
+}
+
+function JoinConfirmation({code, profile, onJoined, joining, joinError}: {
+  code: string; profile: PlayerProfile; onJoined: () => void; joining: boolean; joinError: string | null
+}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const join = async () => {
-    if (!name.trim() || busy) return
-    setBusy(true)
-    setError(null)
-    saveIdentity({ name: name.trim(), avatar })
-    try {
-      await api.joinRoom(code, name.trim(), avatar)
-      onJoined()
-    } catch (err) {
-      setError(errorMessage(err))
-      setBusy(false)
-    }
+  async function join() {
+    setBusy(true); setError(null)
+    try { await api.joinRoom(code); onJoined() }
+    catch (err) { setError(errorMessage(err)); setBusy(false) }
   }
-
-  return (
-    <Screen
-      footer={
-        <Button block onClick={join} disabled={!name.trim() || busy}>
-          {busy ? 'لحظة…' : 'ادخل الغرفة'}
-        </Button>
-      }
-    >
-      <header className="flex items-center justify-between pt-2">
-        <Brand compact />
-      </header>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">انضم للعبة</h1>
-        <p className="text-ink-soft">
-          رمز الغرفة <span className="num font-bold text-ink">{code}</span>
-        </p>
-      </div>
-      <Card>
-        <IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} autoFocus={!initial.name} />
-      </Card>
-      {error && (
-        <p role="alert" className="rounded-xl bg-error/10 px-3 py-2 text-sm">
-          {error}
-        </p>
-      )}
-    </Screen>
-  )
+  return <Screen footer={<Button block onClick={join} disabled={busy || joining}>{busy || joining ? 'لحظة…' : 'ادخل الغرفة'}</Button>}>
+    <header className="pt-2"><Brand compact /></header>
+    <h1 className="text-2xl font-bold">انضم للعبة</h1>
+    <p className="text-ink-soft">رمز الغرفة <span className="num font-bold text-ink">{code}</span></p>
+    <Card className="flex items-center gap-3">
+      <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="lg"/>
+      <div className="min-w-0"><p className="text-xs text-ink-soft">هتلعب باسم</p><p className="truncate text-lg font-bold">{profile.display_name}</p></div>
+    </Card>
+    {(error || joinError) && <p role="alert" className="rounded-xl bg-error/10 p-3 text-sm">{error || joinError}</p>}
+  </Screen>
 }
