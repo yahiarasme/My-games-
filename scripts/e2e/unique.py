@@ -95,7 +95,9 @@ with sync_playwright() as p:
 
     expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible()
     expect(g2.locator('li[aria-current="true"] [aria-label$="بانتظار الحكم"]')).to_be_visible()
-    expect(host.get_by_role("button", name="احكم على الإجابات الأول")).to_be_disabled()
+    expect(host.get_by_role("button", name="التالي", exact=True)).to_be_enabled()
+    for label in ("اعتبرها غلط", "اعتبر الباقي غلط"):
+        expect(host.get_by_role("button", name=label, exact=True)).to_have_count(0)
     expect(g1.get_by_role("button", name=re.compile("تعديل حكم"))).to_have_count(0)
     time.sleep(1)
     host.screenshot(path=f"{OUT}/unique-02-host-review.png", full_page=True)

@@ -380,3 +380,6 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Verify SQL ownership, compatibility, final standings, replay, unit/build and mobile onboarding/regression. Draft PR only; no merge, production migration, authentication configuration change, or release until owner review.
 - Local verification: 31 Vitest tests; TypeScript and production build; lint has pre-existing warnings only. PostgreSQL 17 migration/engine/admin/fresh-question/wager suites and 20-player concurrent duplicate submissions passed. Added SQL tests for authenticated-only RPCs, invalid names/avatars, owner-only reads, no direct write, legacy compatibility, immutable standings/ranks, signed wager totals, same-UUID account upgrade, replay and retained results after room deletion.
 - Chromium mobile-viewport suites passed: identity (including synthetic local Google PKCE link, returning login, logout and identity conflict), game, resilience, admin, unique, wager, keyboard. The stand-in explicitly does not contact Google or provide real Supabase Realtime. A real provider, real phones, and release verification remain staging gates.
+
+### Host review footer
+Removed the separate reject action. التالي resolves pending answers as wrong before opening standings. Build and 31 unit tests passed.

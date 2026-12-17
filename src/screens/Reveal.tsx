@@ -35,20 +35,19 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
                 {error}
               </p>
             )}
-            {pending.length > 0 && (
-              <Button block variant="secondary" size="md" disabled={busy}
-                onClick={() => run(() => api.reviewPlayer(round.id, null, false))}>
-                {pending.length === 1 ? 'اعتبرها غلط' : 'اعتبر الباقي غلط'}
-              </Button>
-            )}
             {showing && (
               <Button block variant="ghost" size="sm" disabled={busy}
                 onClick={() => run(() => api.setScoreboard(round.id, false))}>رجوع للإجابات</Button>
             )}
             <Button key={showing ? 'advance' : 'show'} block
-              onClick={() => run(() => showing ? api.nextRound(snap.room.id) : api.setScoreboard(round.id, true))}
-              disabled={busy || pending.length > 0}>
-              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : !showing ? 'التالي' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
+              onClick={() => run(async () => {
+                if (showing) return api.nextRound(snap.room.id)
+                // Untouched answers remain wrong unless the host toggles them on.
+                if (pending.length) await api.reviewPlayer(round.id, null, false)
+                await api.setScoreboard(round.id, true)
+              })}
+              disabled={busy}>
+              {busy ? 'لحظة…' : !showing ? 'التالي' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
             </Button>
           </div>
         ) : (
