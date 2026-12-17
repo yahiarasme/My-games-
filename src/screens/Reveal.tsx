@@ -1,5 +1,6 @@
 import { Trophy } from 'lucide-react'
 import { useState } from 'react'
+import { ReactionRoom } from '@/components/AnswerReactions'
 import { Leaderboard } from '@/components/Leaderboard'
 import { RoundStandings } from '@/components/RoundStandings'
 import { Screen } from '@/components/Screen'
@@ -79,8 +80,10 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
           </header>
           {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
 
-          <Result key={round.id} round={round} players={snap.players} meId={snap.me.player_id}
-            animateIn={firstSeen} busy={busy} onReview={review} />
+          <ReactionRoom.Provider value={{ id: round.id, refresh }}>
+            <Result key={round.id} round={round} players={snap.players} meId={snap.me.player_id}
+              animateIn={firstSeen} busy={busy} onReview={review} />
+          </ReactionRoom.Provider>
         </>
       )}
     </Screen>

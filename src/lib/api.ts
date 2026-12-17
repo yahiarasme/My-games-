@@ -1,7 +1,7 @@
 import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
 import type { PlayerProfile } from './identity'
-import type { Difficulty, GameCard, GameOptions, GameTypeId, LibraryPage, JoinResult, RoomSnapshot, SubmitReceipt } from './types'
+import type { Difficulty, GameCard, GameOptions, GameTypeId, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
 const TIMEOUT_MS = 10_000
 
@@ -63,6 +63,8 @@ export const api = {
 
   setFinalStake: (roomId: string, stake: 0 | 20) => rpc<void>('set_final_stake', { p_room_id: roomId, p_stake: stake }),
 
+  reactToAnswer: (roundId: string, target: string, kind: ReactionKind | null) =>
+    rpc<void>('set_answer_reaction', { p_round_id: roundId, p_target_id: target, p_kind: kind }),
   setScoreboard: (roundId: string, visible: boolean) => rpc<void>('set_scoreboard', { p_round_id: roundId, p_visible: visible }),
   nextRound: (roomId: string) => rpc<void>('next_round', { p_room_id: roomId }),
 

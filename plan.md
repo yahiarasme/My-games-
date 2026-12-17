@@ -408,3 +408,9 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 - No answer-count bands for closest: the final is drawn by stored difficulty only, with the same freshness order and no substitution.
 - Changed: `score_closest`, `pick_final_question`, `start_wager`, `next_round`, `get_room_snapshot` (`next_is_final` and `stake` in closest results). No client change.
 - Tests: `supabase/tests/closest_wager.test.sql`; engine tests now walk through the closest wager; `scripts/e2e/game.py` plays it on 3 phones.
+
+### Egyptian answer reactions (2026-12-17, migration 020, review branch)
+
+- Added three animated, labelled stickers to the shared answer row during review. Only other players' submissions open the picker. The host can still judge answers separately.
+- Migration 020 stores one reaction per viewer and submission. The RPC accepts an explicit selection or null, checks the current review phase and updates the room snapshot on changes.
+- Local checks passed for the SQL suite, 31 unit tests, the build and the three-player unique E2E flow including replacement, cancellation, reload and host review. Production migration pending.

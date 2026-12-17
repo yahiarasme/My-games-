@@ -143,6 +143,23 @@ select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(:'snap':
                   where e ->> 'player_id' = :'host_pid') = 0, 'no submission scores zero');
 select tests.ok(jsonb_array_length(:'snap'::jsonb -> 'round' -> 'reveal' -> 'results') = 3, 'late joiner excluded from round 1');
 
+-- Only submitted answers from another player can receive a reaction.
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''pro'')', :'round1', :'g2_pid'), 'invalid_request');
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''pro'')', :'round1', :'host_pid'), 'invalid_request');
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''other'')', :'round1', :'g1_pid'), 'invalid_request');
+select public.set_answer_reaction(:'round1', :'g1_pid', 'pro');
+select public.set_answer_reaction(:'round1', :'g1_pid', 'pro');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"pro","total":1,"mine":true}]}]'::jsonb, 'one reaction after retry');
+select tests.login(:host);
+select public.set_answer_reaction(:'round1', :'g1_pid', 'pro');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"pro","total":2}]}]'::jsonb, 'reactions aggregate per answer');
+select public.set_answer_reaction(:'round1', :'g1_pid', 'laugh');
+select public.set_answer_reaction(:'round1', :'g1_pid', null);
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"pro","total":1,"mine":false}]}]'::jsonb, 'removal leaves other reactions intact');
+
 -- Exactly-once scoring.
 reset role;
 select tests.ok(not app_private.finalize_round(:'round1'), 'finalize is a no-op the second time');
@@ -158,6 +175,7 @@ select public.review_player_answer(:'round1', :'g1_pid', true);
 select public.set_scoreboard(:'round1', true);
 select public.set_scoreboard(:'round1', true);
 select tests.login(:g1);
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''pro'')', :'round1', :'g2_pid'), 'invalid_phase');
 select tests.ok(public.get_room_snapshot(:'code') #>> '{round,showing_scores}' = 'true', 'guest sees the shared board after retry');
 select tests.login(:host);
 select public.set_scoreboard(:'round1', false);

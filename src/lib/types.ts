@@ -28,7 +28,11 @@ export interface PlayerView {
   score: number
 }
 
+export type ReactionKind = "pro" | "laugh" | "doubt"
+export interface AnswerReaction { kind: ReactionKind; total: number; mine: boolean }
+
 export interface RevealResult {
+  reactions?: AnswerReaction[]
   player_id: string
   point_pick: number | null
   answer: string | null
