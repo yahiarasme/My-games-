@@ -27,20 +27,21 @@ PGHOST=/path/to/socket PGPORT=5432 PGUSER=postgres npm run test:db
 supabase/migrations/   schema, RLS, RPCs, rule modules (SQL) and seed questions
 supabase/tests/        engine tests (psql) + local stub
 supabase/tests/admin.test.sql  admin permissions, validation, import, playable rules
-scripts/test-db.sh     runs engine + admin tests + 20-player concurrency test
+scripts/test-db.sh     runs engine, admin, fresh question, wager and concurrency tests
 scripts/e2e/           browser e2e: game, resilience, admin (+ test-only Supabase stand-in)
 src/admin/             /admin panel (lazy-loaded): separate auth session, adminApi, csv, screens
 src/lib/               api (RPC wrappers), supabase client, errors (codes → Arabic), numbers, clock, drafts, router, types
 src/hooks/             useRoom (snapshot + Realtime + fallbacks), useAnswerSubmission, useCountdown, useFirstSeen, useAction
 src/components/        shared UI (ui/ primitives, PlayerAvatar, Timer, Leaderboard, Podium, RoomCode, ConnectionBanner, Screen)
 src/games/<game>/      per-game input and reveal components; registry.ts lists games
-src/screens/           Home, JoinRoom, Lobby, Question, Reveal, Final, RoomPage (phase switch)
+src/screens/           Home, JoinRoom, Lobby, RoomSettingsPage, Question, Wager, Reveal, Final, RoomPage (phase switch)
 ```
 
 ## Non-negotiables (see context.md §7)
 
 - The server is authoritative. Clients never write tables; all writes are `SECURITY DEFINER` RPCs that check `auth.uid()`, membership, role, phase and server time. Keep `set search_path = ''` and fully qualified names in every definer function.
-- Clients read only through `get_room_snapshot`. Never add answer keys, other players' answers or private fields to it before `REVEAL`, including for the host.
+- Read room state through `get_room_snapshot`. Until `REVEAL`, keep keys, verdicts and other players’ picks and stakes private, including from the host.
+- The only exception for live answer text is `unique_answer` during `ANSWERING`. Require a stored submission by the caller for this round. Return only player IDs and raw answer text in arrival order. Test both submitters and non-submitters.
 - Every state change must call `app_private.bump(room_id)` so Realtime subscribers refetch.
 - Writes that touch a round take `app_private.lock_round(round_id)` first. Scoring goes through `app_private.finalize_round`, which is exactly-once.
 - Raise errors as stable snake_case codes via `app_private.fail('code')` and add the Arabic message in `src/lib/errors.ts`.
@@ -50,11 +51,21 @@ src/screens/           Home, JoinRoom, Lobby, Question, Reveal, Final, RoomPage 
 - Validation for questions lives in one place, `app_private.validate_question`, used by both the editor and CSV import.
 - Never commit `.env.local`, service-role keys or database passwords.
 
-## Adding a game (slices 2 and 3)
+## Shared scoring for every game
 
-1. SQL: input validation in `submit_answer` (the `case rd.game_type` block), a rule module `app_private.score_<game>(rounds)`, a branch in `finalize_round`, and reveal fields in `get_room_snapshot`. Enable it in `game_types`.
-2. Seed or import questions (`questions` + `private_answer_keys`).
-3. Client: `src/games/<game>/` input + reveal components, wire them in `screens/Question.tsx` and `screens/Reveal.tsx`, flip `available` in `games/registry.ts`.
-4. Tests: rule edge cases in `engine.test.sql` (ties, duplicates, no submissions), plus any client parsing in Vitest.
+- Use `Question.tsx` and `useAnswerSubmission` for every regular round. Gate the picker on `!round.is_final`. Keep the selected value with the draft and preserve the idempotency key on retries.
+- Use the server’s round count and `my_used_picks`. Disable spent values. `public.submit_answer` validates the range and rejects reuse under the round lock. A missing choice uses `app_private.lowest_pick`.
+- Each game computes its win condition. Pass it to `app_private.regular_award(rd, player, chosen, won)` from migration 014 for every eligible player, including non-submitters. Write `points` and `spent` to `round_scores.points` and `round_scores.point_pick`. Never hardcode a one-point win. See `score_closest` and `score_unique`.
+- A loss still spends the submitted pick. A timeout spends the lowest remaining value and earns zero. Spectators spend nothing and remain in the standings. Reconnect preserves picks and replay resets them.
+- Host review recomputes the current revealed round using the original submissions. Check duplicate groups and refresh standings without changing answer keys or spending another pick.
+- Keep the extra final wager separate. Use `final_wagers` for the 0 or 20 stake and leave `point_pick` null. Preserve the difficulty bands, availability and randomized selection in `GAME_RULES.md`.
 
-Do not rewrite the engine to add a game. Update `plan.md` §19 and `GAME_RULES.md` when behaviour changes, and record only test results you actually ran.
+## Adding a game
+
+1. Add input validation in `submit_answer`, a rule module in `app_private`, a branch in `finalize_round` and reveal fields in `get_room_snapshot`. Reuse the shared scoring path.
+2. Seed or import questions and wire the game into `game_types` and `src/games/registry.ts`.
+3. Add input and reveal components under `src/games/<game>/` and connect them to the shared screens.
+4. Test a win with a value above 1, a loss, a timeout, an omitted pick, rejected reuse, ties where applicable, reconnect and replay. Cover rule-specific cases and verify the final wager stays separate.
+5. For shared scoring changes run `npm run test:db`, `npm test`, `npm run build` and the `game.py`, `unique.py` and `wager.py` browser tests. Reset the local test database between browser suites. See `scripts/e2e/README.md`.
+
+Update `plan.md` §19 and `GAME_RULES.md` when behavior changes. Keep `context.md` aligned with owner decisions and distinguish branch changes from verified deployments. Record only checks actually run.

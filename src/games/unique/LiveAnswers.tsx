@@ -15,6 +15,9 @@ export function LiveAnswers({ round, players, meId }: { round: RoundView; player
   return (
     <section className="flex flex-col gap-2" aria-label="الإجابات حتى الآن" aria-live="polite">
       <h2 className="font-bold">الإجابات لحد دلوقتي</h2>
+      {round.my_submission?.point_pick != null && (
+        <p className="text-sm text-ink-soft">قيمة إجابتك <strong className="num">{round.my_submission.point_pick}</strong></p>
+      )}
       <ol className="flex flex-col divide-y divide-line rounded-(--radius-card) bg-surface px-4 shadow-(--shadow-card)">
         <AnimatePresence initial={false}>
           {answers.map((a) => {
