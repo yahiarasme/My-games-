@@ -1,5 +1,5 @@
 """Admin panel e2e: login, overview, editor validation, create/edit for all 3 games, packs,
-CSV import with row errors, export, and the lobby difficulty filter."""
+CSV import with row errors, export, and mixed difficulty in regular rounds."""
 import re
 import subprocess
 import sys
@@ -233,18 +233,26 @@ with sync_playwright() as p:
     expect(host.get_by_text("مرات اللعب 1", exact=True)).to_be_visible()
     ok("search, details, scoped hosting and real play count")
     host.get_by_role("button", name="الأقرب صح").first.click()
+    expect(host.get_by_text("الصعوبة", exact=True)).to_have_count(0)
     host.get_by_role("button", name="أنشئ غرفة").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
+    code = host.url.rsplit("/", 1)[1]
+    levels = f"select coalesce(settings->'difficulties','[]') from rooms where code='{code}'"
+    assert sql(levels) == "[]"
     expect(host.get_by_text("التصنيفات")).to_have_count(0)
+    # Reopen a lobby created by an older client with a hard-only filter.
+    sql(f"""update rooms set settings=jsonb_set(settings,'{{difficulties}}','["hard"]') where code='{code}'""")
+    host.reload()
     host.get_by_role("button", name="الإعدادات").click()
-    host.get_by_role("button", name="صعب", exact=True).click()
+    expect(host.get_by_role("button", name="حفظ التغييرات")).to_be_visible()
+    expect(host.get_by_text("الصعوبة", exact=True)).to_have_count(0)
     host.get_by_role("button", name="حفظ التغييرات").click()
-    time.sleep(1)
-    host.screenshot(path=f"{SHOTS}/a7-lobby-filters.png", full_page=True)
+    host.get_by_role("button", name=re.compile("ابدأ")).wait_for()
+    assert sql(levels) == "[]"
+    host.screenshot(path=f"{SHOTS}/a7-lobby-mixed.png", full_page=True)
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     expect(host.get_by_text("الجولة 1 من", exact=False)).to_be_visible(timeout=10_000)
-    expect(host.get_by_text(re.compile("الجولة .*صعب"))).to_be_visible()
-    ok("lobby difficulty filter works; no categories in the lobby")
+    ok("creation and settings use all available difficulties")
 
     # Twenty-round setup, settings and scoring input.
     host.goto(BASE)

@@ -13,7 +13,7 @@ export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']
   const [draft, setDraft] = useState<GameOptions>(() => ({
     rounds: settings.rounds,
     seconds: settings.answer_seconds,
-    difficulties: settings.difficulties ?? [],
+    difficulties: [], // Mix all available levels, even when saving a previously filtered lobby.
   }))
   const { busy, error, run } = useAction()
   const close = () => navigate(roomPath(room.code), { replace: true })

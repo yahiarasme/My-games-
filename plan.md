@@ -397,3 +397,6 @@ No migration or new dependency. See [design/README.md](design/README.md) for tok
 PRs #20 and #21 shipped the four-screen identity and adaptive favicon. The follow-up applies [shared tokens](design/README.md) to room entry, settings, lobby, review, wager, final standings, admin and legal pages. No changes to RPCs, routes, database or game rules.
 
 Local PostgreSQL 17 passed database tests including concurrent retries from 20 players. Chromium suites passed for identity, game, unique, wager, keyboard, resilience and admin with the local auth/RPC stand-in. Keyboard test expects the new error ink. Checked RTL overflow at 320, 390, 768 and 1440px across nine views. Automated WCAG A/AA checks at 390px covered home, join, library, create, lobby, settings, privacy, terms and admin sign-in. Real OAuth, Supabase Realtime, physical device and assistive technology checks remain separate. No release from this branch.
+
+### Mixed difficulty for regular rounds
+Removed the difficulty selector from host setup and settings. Both use an empty filter. The final wager vote stays independent.

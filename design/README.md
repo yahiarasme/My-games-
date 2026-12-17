@@ -1,6 +1,6 @@
 # قِشطة / Eshta
 
-Screen sets `data-eshta` for each player view. Use cream for entry, setup, lobby and standings. Keep questions, wagers, review and admin on a neutral canvas. Highlight the room code with yellow on navy and keep QR modules on white. Retain the existing covers and game-specific accents.
+Screen sets `data-eshta` for each player view. Use cream throughout player screens, including questions, wagers and review. Reserve the neutral canvas for admin. Highlight the room code with yellow on navy and keep QR modules on white. Retain the existing covers and game-specific accents.
 
 ## Tokens
 
@@ -9,7 +9,7 @@ Screen sets `data-eshta` for each player view. Use cream for entry, setup, lobby
 | Role | Treatment |
 | --- | --- |
 | Action | Orange #FF512D with navy #142343 type (4.79:1), navy secondary with white type |
-| Canvas | Cream #FFF1D6 for identity and social screens, cool neutral for questions, white cards |
+| Canvas | Cream #FFF1D6 for identity and social screens, neutral for admin, white cards |
 | Emphasis | Yellow #F9E900 for the trophy and first place tint, sky #74C9FF for the portrait and join accent |
 | Feedback | Semantic success/error ink on light fills, paired with check/cross or signed gain. Warning and info ink reserved for subsequent surfaces |
 | Interaction | Strong hover, pressed fill, disabled surface and visible focus. Use offset shadows selectively |

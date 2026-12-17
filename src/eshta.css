@@ -1,6 +1,6 @@
 /* Shared across the player app, admin and public legal pages. */
 @theme static {
-  --canvas-play: #f7f8fc;
+  --admin-canvas: #f7f8fc;
   --orange: #ff512d;
   --navy: #142343;
   --cream: #fff1d6;
@@ -10,7 +10,7 @@
   --color-primary-strong: #ff714d;
   --action-pressed: #ff6240;
   --action-secondary: var(--navy);
-  --color-bg: var(--canvas-play);
+  --color-bg: var(--cream);
   --color-surface: #fff;
   --color-ink: var(--navy);
   --color-ink-soft: #495571;
@@ -36,11 +36,8 @@
   --color-mine: #f2f4f8;
   --color-control: var(--control-border);
 }
-body {
-  --color-bg: var(--cream);
-}
-body:has([data-eshta="question"], [data-eshta="review"], [data-eshta="wager"], .admin-shell) {
-  --color-bg: var(--canvas-play);
+body:has(.admin-shell) {
+  --color-bg: var(--admin-canvas);
 }
 [data-eshta] {
   & h1:not(.question-prompt) { font-size: var(--heading); line-height: 1.35; font-weight: 800; }
