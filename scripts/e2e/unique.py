@@ -93,7 +93,7 @@ with sync_playwright() as p:
     ok("free-text answers confirmed; early lock reveals")
 
     expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible()
-    expect(g2.locator('li[aria-current="true"] [aria-label="بانتظار الحكم"]')).to_be_visible()
+    expect(g2.locator('li[aria-current="true"] [aria-label$="بانتظار الحكم"]')).to_be_visible()
     expect(host.get_by_role("button", name="احكم على الإجابات الأول")).to_be_disabled()
     expect(g1.get_by_role("button", name=re.compile("تعديل حكم"))).to_have_count(0)
     time.sleep(1)
@@ -110,15 +110,24 @@ with sync_playwright() as p:
     expect(g2.locator('li[aria-current="true"] [aria-label="2 نقطة"]')).to_be_visible(timeout=10_000)
     ok("host accepts the unknown answer; the player sees the point")
 
-    # Override a verdict the system was sure about: count مصر as wrong, then put it back.
-    egypt = host.get_by_role("button", name=re.compile("مِصْر")).first
-    expect(egypt).to_have_attribute("aria-pressed", "true")
+    # A duplicate can win by individual decision, even with a matching alias.
+    egypt = host.locator('li[aria-current="true"] button')
+    expect(egypt).to_have_attribute("aria-pressed", "false")
     egypt.click()
-    expect(g1.locator('li[aria-current="true"]').get_by_text("غلط")).to_be_visible(timeout=10_000)
-    expect(host.get_by_role("button", name=re.compile("مِصْر")).first).to_have_attribute("aria-pressed", "false")
-    host.get_by_role("button", name=re.compile("مِصْر")).first.click()
-    expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible(timeout=10_000)
-    ok("one score tap flips a system verdict to wrong and back")
+    expect(egypt).to_have_attribute("aria-pressed", "true")
+    expect(egypt.locator('span[aria-label="1 نقطة"]')).to_be_visible()
+    expect(host.get_by_text("مكررة", exact=True)).to_have_count(1)
+    expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible()
+    egypt.click()
+    expect(egypt).to_have_attribute("aria-pressed", "false")
+    expect(egypt.locator('span[aria-label$="المكسب صفر"]')).to_have_text("1")
+    more = g1.get_by_role("button", name=re.compile("^الكل"))
+    more.click()
+    expect(g1.locator("#answer-key")).to_have_text("، ".join(
+        sql("select jsonb_array_elements(accepted_answers)->>'answer' from private_answer_keys k join questions q on q.id=k.question_id where q.prompt like 'اذكر دولة عضوًا%' limit 100").splitlines()))
+    g1.get_by_role("button", name="إخفاء").click()
+    expect(more).to_have_attribute("aria-expanded", "false")
+    ok("host changes one duplicate only; guest can expand and collapse the key")
 
     g2.screenshot(path=f"{OUT}/unique-03-guest-reveal.png", full_page=True)
     expect(host.get_by_role("button", name=re.compile("الجولة التالية|النتائج النهائية|السؤال الأخير"))).to_be_enabled()

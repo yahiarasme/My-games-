@@ -11,12 +11,13 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   result?: RevealResult
   index: number
   animateIn: boolean
-  onReview?: () => void
+  onReview?: (playerId: string, correct: boolean) => void
   busy?: boolean
 }) {
   const pending = result?.status === 'unknown'
   const accepted = result?.status === 'accepted'
   const duplicate = accepted && (result.same_count ?? 0) > 1
+  const correct = result?.status == null ? (result?.points ?? 0) > 0 : accepted && !duplicate
   const verdict = pending ? 'بانتظار الحكم' : duplicate ? 'مكررة' : accepted ? 'صح' : result?.status === 'rejected' ? 'غلط' : ''
   const points = result?.points ?? 0
   // Regular rounds display the pick. Only the color follows the current award.
@@ -52,13 +53,13 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
         </bdi>
         {verdict && <span className="sr-only">{verdict}</span>}
       </div>
-      {onReview ? (
+      {onReview && answer !== null ? (
         <button
           type="button"
           disabled={busy}
-          aria-label={`تعديل حكم ${player.display_name}، ${answer}، ${verdict}، ${scoreLabel}، ${pending ? 'اعتبرها صح' : accepted ? 'اعتبرها غلط' : 'اعتبرها صح'}`}
-          aria-pressed={pending ? 'mixed' : accepted}
-          onClick={onReview}
+          aria-label={`تعديل حكم ${player.display_name}، ${answer}، ${verdict}، ${scoreLabel}، ${correct ? 'اعتبرها غلط' : 'اعتبرها صح'}`}
+          aria-pressed={pending ? 'mixed' : correct}
+          onClick={() => onReview(player.id, !correct)}
           className="relative grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-60"
         >
           {score}

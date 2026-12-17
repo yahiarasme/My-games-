@@ -163,6 +163,14 @@ begin
                    'an unknown answer waits for the host');
   perform tests.expect_error(format('select public.next_round(%L)', rid), 'review_pending');
 
+  perform public.review_player_answer(rd.id,tests.pid(3),true);
+  snap := public.get_room_snapshot(rcode);
+  select jsonb_object_agg(x ->> 'player_id', x) into pts from jsonb_array_elements(snap #> '{round,reveal,results}') x;
+  perform tests.ok((pts -> tests.pid(3)::text ->> 'points')::int = 20
+    and (pts -> tests.pid(4)::text ->> 'points')::int = 0,
+    'individual wager review respects both stakes');
+  perform public.review_player_answer(rd.id,tests.pid(3),false);
+
   -- Host override works exactly like a normal round: accept it as unique → +20.
   perform public.review_answers(rd.id, array[(pts -> tests.pid(2)::text ->> 'normalized')], 'correct');
   snap := public.get_room_snapshot(rcode);

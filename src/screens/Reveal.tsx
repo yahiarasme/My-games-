@@ -4,7 +4,6 @@ import { Leaderboard } from '@/components/Leaderboard'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { ClosestReveal } from '@/games/closest/ClosestReveal'
-import { groupAnswers } from '@/games/unique/groups'
 import { UniqueReveal } from '@/games/unique/UniqueReveal'
 import { useAction } from '@/hooks/useAction'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
@@ -17,8 +16,11 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const isLast = round.is_final || (round.round_number >= round.total_rounds && !round.next_is_final)
   const [standings, setStandings] = useState(false)
   const unique = round.game_type === 'unique_answer'
-  const groups = unique ? groupAnswers(round.reveal?.results ?? []) : []
-  const pending = groups.filter(g => g.status === 'unknown').flatMap(g => g.normalized)
+  const pending = round.reveal?.results.filter(r => r.status === 'unknown') ?? []
+  const review = snap.me.is_host
+    ? (playerId: string, correct: boolean) => run(() => api.reviewPlayer(round.id, playerId, correct))
+    : undefined
+  const Result = unique ? UniqueReveal : ClosestReveal
 
   return (
     <Screen
@@ -33,7 +35,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
             )}
             {pending.length > 0 && (
               <Button block variant="secondary" size="md" disabled={busy}
-                onClick={() => run(() => api.reviewAnswers(round.id, pending, 'wrong'))}>
+                onClick={() => run(() => api.reviewPlayer(round.id, null, false))}>
                 {pending.length === 1 ? 'اعتبرها غلط' : 'اعتبر الباقي غلط'}
               </Button>
             )}
@@ -65,22 +67,8 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
       </header>
       {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
 
-      {unique ? (
-        <UniqueReveal
-          round={round}
-          players={snap.players}
-          meId={snap.me.player_id}
-          animateIn={firstSeen}
-          groups={groups}
-          busy={busy}
-          onReview={snap.me.is_host ? group => run(() => api.reviewAnswers(
-            round.id, group.normalized, group.status === 'accepted' ? 'wrong' : 'correct',
-          )) : undefined}
-        />
-      ) : (
-        <ClosestReveal round={round} players={snap.players} meId={snap.me.player_id} animateIn={firstSeen} />
-      )}
-
+      <Result key={round.id} round={round} players={snap.players} meId={snap.me.player_id}
+        animateIn={firstSeen} busy={busy} onReview={review} />
     </Screen>
   )
 }

@@ -50,7 +50,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 self-center">
             {round.is_final && <span className="text-sm font-semibold text-ink-soft">السؤال الأخير 🎲</span>}
-            <h1 className="question-prompt text-xl leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
+            <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
           </div>
           <Timer remainingMs={remaining} totalMs={totalMs} />
         </div>
@@ -86,8 +86,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       </Card>
 
       {showPicks && (
-        <Card className="flex min-h-20 flex-col px-2 py-1.5">
-          <fieldset disabled={locked} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain scroll-py-1 px-1 py-0.5">
+        <Card className="min-h-20 overflow-y-auto overscroll-contain scroll-py-1 px-2 py-1.5">
+          <fieldset disabled={locked} className="min-w-0 px-1 py-0.5">
             <legend className="sr-only">اختر نقاطك، بدون إجابة تُستخدم {lowest}</legend>
             <div dir="ltr" className="grid justify-items-center gap-x-2 gap-y-1" style={{ gridTemplateColumns: `repeat(${Math.min(values.length, 5)}, minmax(0, 1fr))` }}>
               {values.map(value => {

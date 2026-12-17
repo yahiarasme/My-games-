@@ -1,26 +1,46 @@
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 import { AnswerRow } from '@/components/AnswerRow'
 import { Card } from '@/components/ui/card'
 import type { PlayerView, RoundView } from '@/lib/types'
-import type { AnswerGroup } from './groups'
 
-export function UniqueReveal({ round, players, meId, animateIn, groups, busy, onReview }: {
+export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }: {
   round: RoundView
   players: PlayerView[]
   meId: string
   animateIn: boolean
-  groups: AnswerGroup[]
   busy: boolean
-  onReview?: (group: AnswerGroup) => void
+  onReview?: (playerId: string, correct: boolean) => void
 }) {
   const byId = new Map(players.map(p => [p.id, p]))
-  const groupOf = new Map(groups.flatMap(g => g.playerIds.map(id => [id, g] as const)))
+  const answers = round.reveal?.accepted_answers ?? []
+  const [expanded, setExpanded] = useState(false)
   return (
     <>
-      <Card className="text-lg font-bold wrap-anywhere">{round.question.prompt}</Card>
+      <Card className="wrap-anywhere">
+        <p className="text-lg font-bold">{round.question.prompt}</p>
+        {answers.length > 0 && (
+          <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
+            <div className="min-w-0 flex-1 self-center">
+              <span className="font-semibold text-[#227749]">الإجابات الصحيحة </span>
+              <span id="answer-key" className={expanded || answers.length <= 5 ? '' : 'line-clamp-2'}>
+                {(expanded ? answers : answers.slice(0, 5)).join('، ')}
+              </span>
+            </div>
+            {answers.length > 5 && (
+              <button type="button" aria-expanded={expanded} aria-controls="answer-key"
+                onClick={() => setExpanded(!expanded)}
+                className="flex min-h-10 shrink-0 items-center gap-1 font-semibold text-ink">
+                {expanded ? 'إخفاء' : `الكل (${answers.length})`}
+                <ChevronDown aria-hidden className={expanded ? 'size-4 rotate-180' : 'size-4'} />
+              </button>
+            )}
+          </div>
+        )}
+      </Card>
       <ol className="divide-y divide-line overflow-hidden rounded-(--radius-card) bg-surface shadow-(--shadow-card)" aria-label="إجابات اللاعبين" aria-live="polite">
         {round.reveal?.results.map((result, index) => {
           const player = byId.get(result.player_id)
-          const group = groupOf.get(result.player_id)
           return player && (
             <AnswerRow
               key={player.id}
@@ -31,7 +51,7 @@ export function UniqueReveal({ round, players, meId, animateIn, groups, busy, on
               index={index}
               animateIn={animateIn}
               busy={busy}
-              onReview={group && onReview ? () => onReview(group) : undefined}
+              onReview={onReview}
             />
           )
         })}

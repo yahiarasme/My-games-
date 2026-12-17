@@ -1,6 +1,6 @@
 import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
-import type { Difficulty, GameCard, GameOptions, GameTypeId, LibraryPage, JoinResult, ReviewVerdict, RoomSnapshot, SubmitReceipt } from './types'
+import type { Difficulty, GameCard, GameOptions, GameTypeId, LibraryPage, JoinResult, RoomSnapshot, SubmitReceipt } from './types'
 
 const TIMEOUT_MS = 10_000
 
@@ -55,9 +55,9 @@ export const api = {
       p_idempotency_key: idempotencyKey,
     }),
 
-  /** Host only, on the reveal screen: override the verdict on answers (by normalized text). */
-  reviewAnswers: (roundId: string, answers: string[], verdict: ReviewVerdict, sameAs: string | null = null) =>
-    rpc<void>('review_answers', { p_round_id: roundId, p_answers: answers, p_verdict: verdict, p_same_as: sameAs }),
+  /** Host only, on the reveal screen: null rejects only pending submissions. */
+  reviewPlayer: (roundId: string, playerId: string | null, correct: boolean) =>
+    rpc<void>('review_player_answer', { p_round_id: roundId, p_player_id: playerId, p_correct: correct }),
 
   voteFinalDifficulty: (roomId: string, difficulty: Difficulty) =>
     rpc<void>('vote_final_difficulty', { p_room_id: roomId, p_difficulty: difficulty }),
