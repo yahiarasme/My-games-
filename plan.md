@@ -362,7 +362,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - The unique game shows a compact expandable preview of the frozen answer key to all players at reveal.
 - The picks card owns scrolling on short screens so tapping 20 keeps the prompt and input visible.
 
-### Score review after each question (017, pending launch approval)
+### Score review after each question (017)
 - Persist the view choice on the current revealed round. Host review remains available by returning to the answer list. Entering the shared board never advances a question or starts a timer.
 - Compute prior totals from current totals minus actual round awards. Count up or down, then move rows to their new competition ranks. Show signed point changes separately from movement in ranks. Respect reduced motion and avoid replay on refresh.
-- Local verification covered SQL, unit tests, build, three-phone closest and unique games, final stakes, keyboard layouts and offline recovery. Owner review is pending.
+- Local verification covered SQL, unit tests, build, three-phone closest and unique games, final stakes, keyboard layouts and offline recovery. Owner approved release. Supabase migration 017 was verified before merge.
