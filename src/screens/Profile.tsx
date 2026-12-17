@@ -1,3 +1,4 @@
+import { LegalFooter } from '@/components/LegalFooter'
 import { useState } from 'react'
 import { ArrowRight, Check, LogOut } from 'lucide-react'
 import { Brand } from '@/components/Brand'
@@ -75,7 +76,7 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     <div className="flex flex-col items-center gap-1 text-center">
       <PlayerAvatar avatar={avatar} seed={avatar} size="xl" className="size-20" />
       <h1 className="text-2xl font-bold">{profile ? 'ملفي الشخصي' : 'نورت قِشطة!'}</h1>
-      <p className="text-sm text-ink-soft">{profile ? 'غيّر اسمك وشخصيتك للألعاب الجاية.' : 'اختار اسمك وشخصيتك مرة واحدة.'}</p>
+      <p className="text-sm text-ink-soft">{profile ? 'غيّر اسمك وشخصيتك للألعاب الجاية.' : 'العب مع أصحابك في غرف جماعية. اختار اسمك وشخصيتك مرة واحدة.'}</p>
     </div>
     <Card className="p-4">
       <fieldset disabled={busy}><IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} /></fieldset>
@@ -92,5 +93,6 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
       <p className="flex items-center gap-2 text-sm font-semibold"><Check className="text-success" size={18}/> حساب مسجّل</p>
       <Button variant="ghost" disabled={busy} onClick={signOut}><LogOut size={18}/> تسجيل الخروج</Button>
     </Card>}
+    <LegalFooter />
   </Screen>
 }

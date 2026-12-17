@@ -1,3 +1,4 @@
+import { LegalFooter } from '@/components/LegalFooter'
 import { ArrowLeft, ArrowRight, Crown, Ticket } from 'lucide-react'
 import { GameInfo, GameLibrary } from '@/components/GameLibrary'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
@@ -80,6 +81,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
             </button>
           ))}
         </div>
+        <LegalFooter />
       </Screen>
     )
 

@@ -1,6 +1,6 @@
 # قِشطة — Arabic party games
 
-Arabic-first, mobile-first party games for friends and family. One person creates a room, everyone joins from their phone with a code or QR, and the server keeps score. Players can use a persistent guest identity; Google registration is optional. **Phase 1 is a review branch, not deployed.**
+Arabic-first, mobile-first party games for friends and family. One person creates a room, everyone joins from their phone with a code or QR, and the server keeps score. Players can use a persistent guest identity; Google registration is optional.
 
 [Play on games.yahiarasme.com](https://games.yahiarasme.com/) · [Admin panel](https://games.yahiarasme.com/admin)
 
@@ -12,7 +12,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 | المتكرر غلط | Live | Give a valid answer that nobody else submitted. Alternate spellings of the same answer count as duplicates. |
 | الأغلبية تكسب | Question editor only | Planned game where the most popular choice wins. |
 
-## Player identity — Phase 1 (review branch)
+## Player identity — Phase 1
 
 - First visit or first invite: choose a name and one of 20 Egyptian characters. The saved profile follows the same Supabase user across rooms and refreshes; returning players do not repeat setup. Open **ملفي الشخصي** from home to change name/avatar. Edits apply to future memberships, not games already in progress.
 - Guests play normally. Linking Google uses Supabase `linkIdentity` on the existing user UUID, preserving the profile, memberships, question history and completed match results. Returning Google users can sign in on a new device. A conflict with another existing Google account is not an automatic merge: the guest is retained and can choose a different Google account. Guests who clear browser data cannot restore their old identity unless already linked.
@@ -24,7 +24,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 1. In a separate development/staging Supabase project enable anonymous sign-ins and manual identity linking under Authentication → Sign In / Providers. Enable Google and configure the Google OAuth client ID and secret there (never in Vite).
 2. In Google Cloud configure the OAuth consent screen and authorized redirect URI supplied by Supabase (normally `https://<project-ref>.supabase.co/auth/v1/callback`). In Supabase Authentication → URL Configuration set the staging site URL and allow only the intended app redirects for home, profile, host/join, and invite routes (including the base path for Pages if used). Do not make unrelated redirects permissive.
 3. Apply migration 018 to staging first; run the app against staging. Test new guest → Google link, same UUID and results, Google sign-in on another browser, explicit sign-out, cancelled consent, conflicting already-linked account, direct invite callback, and refresh. Set rate limits and consider CAPTCHA before public launch.
-4. **Do not merge, deploy, or apply migration 018 to production without owner approval.** Existing production auth settings are unchanged. After approval, migrate before deploying the matching client.
+4. Migration 018 was applied before the approved Phase 1 client release. Verify Google login and linking on the production domain.
 
 ## Playing a match
 
@@ -92,7 +92,7 @@ Postgres functions enforce game rules, deadlines and scoring. Clients use authen
      15. `…015_pick_outcomes.sql` (personal pick history in room snapshots)
      16. `…016_player_review.sql` (host-only per-player score corrections)
      17. `…017_scoreboard.sql` (shared standings during reveal)
-     18. `…018_player_identity.sql` (review branch only; after approval and staging verification)
+     18. `…018_player_identity.sql`
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash
@@ -122,3 +122,7 @@ The [browser suites](scripts/e2e/README.md) use local PostgreSQL and a test stan
 - `plan.md`: full scope, roadmap (§11), implementation log (§19)
 - `AGENTS.md`: code layout, commands, rules for contributors and AI agents
 - `GAME_RULES.md`: rules per game and the question bank
+
+### Public legal pages
+
+The bilingual Privacy Policy (`/privacy/`) and Terms of Service (`/terms/`) are independent static Vite HTML entries with shared brand typography and colors. They need no account or Supabase session. The homepage footer links to both. Keep their disclosures aligned with actual backend and player identity behavior; review them before enabling additional data collection. No self-service deletion is implemented.
