@@ -1,25 +1,23 @@
+import { LegalFooter } from '@/components/LegalFooter'
 import { ArrowLeft, ArrowRight, Crown, Ticket } from 'lucide-react'
 import { GameInfo, GameLibrary } from '@/components/GameLibrary'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
 import type { GameOptions, LibraryGame } from '@/lib/types'
 import { useState } from 'react'
 import { Brand } from '@/components/Brand'
-import { IdentityFields } from '@/components/IdentityFields'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
-import { loadIdentity, saveIdentity } from '@/lib/identity'
+import type { PlayerProfile } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
-export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
-  const [initial] = useState(loadIdentity)
+export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
   const [game, setGame] = useState<LibraryGame | null>(null)
   const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30, difficulties: [] })
-  const [name, setName] = useState(initial.name)
-  const [avatar, setAvatar] = useState(initial.avatar)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,17 +26,16 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 6)
-  const canSubmit = name.trim().length > 0 && (game !== null || cleanCode.length === 6)
+  const canSubmit = game !== null || cleanCode.length === 6
 
   const submit = async () => {
     if (!canSubmit || busy) return
     setBusy(true)
     setError(null)
-    saveIdentity({ name: name.trim(), avatar })
     try {
       const res = game
-        ? await api.createRoom(game.id, name.trim(), avatar, options)
-        : await api.joinRoom(cleanCode, name.trim(), avatar)
+        ? await api.createRoom(game.id, options)
+        : await api.joinRoom(cleanCode)
       navigate(roomPath(res.code))
     } catch (err) {
       setError(errorMessage(err))
@@ -49,11 +46,15 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
   if (mode === 'home')
     return (
       <Screen>
-        <header className="pt-6">
+        <header className="flex items-center justify-between gap-2 pt-6">
           <Brand />
+          <button onClick={() => navigate('/profile')} aria-label="ملفي الشخصي" className="flex min-w-0 items-center gap-2 rounded-full bg-surface p-1 pe-3 ring-1 ring-line">
+            <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
+            <span className="max-w-28 truncate text-sm font-semibold">{profile.display_name}</span>
+          </button>
         </header>
         <div className="my-auto flex flex-col gap-4 pb-16">
-          <h1 className="text-3xl font-bold">كيف تحب تبدأ؟</h1>
+          <h1 className="text-3xl font-bold">يلا نلعب!</h1>
           <p className="mb-3 text-ink-soft">اجمع أصحابك والعبوا من جوالاتكم.</p>
           {(
             [
@@ -80,10 +81,7 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
             </button>
           ))}
         </div>
-        <footer className="flex flex-wrap justify-center gap-x-5 gap-y-2 pb-3 text-xs text-ink-soft">
-          <a className="underline underline-offset-4" href={`${import.meta.env.BASE_URL}privacy/`}>سياسة الخصوصية / Privacy</a>
-          <a className="underline underline-offset-4" href={`${import.meta.env.BASE_URL}terms/`}>شروط الاستخدام / Terms</a>
-        </footer>
+        <LegalFooter />
       </Screen>
     )
 
@@ -166,7 +164,10 @@ export function Home({ mode }: { mode: 'home' | 'host' | 'join' }) {
               </label>
             )}
 
-            <IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} />
+            <div className="flex items-center gap-3">
+              <PlayerAvatar avatar={profile.avatar} seed={profile.id} />
+              <div className="min-w-0 flex-1"><p className="text-xs text-ink-soft">هتلعب باسم</p><p className="truncate font-bold">{profile.display_name}</p></div>
+            </div>
 
             {error && (
               <p role="alert" className="rounded-xl bg-error/10 px-3 py-2 text-sm text-ink">

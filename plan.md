@@ -126,6 +126,10 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | 6 | Integrity modes: visibility/paste signals, host alerts, Friendly/Monitoring/Strict | | Advisory-only, no auto penalty |
 | 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
+| P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
+| P2 | Performance & statistics UI | Later | Derived from completed results |
+| P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
+| P4 | Friends, public profiles & social experience | Later | Privacy and social permissions |
 | — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
 
 ## 12. Critical test matrix
@@ -366,3 +370,13 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 - Persist the view choice on the current revealed round. Host review remains available by returning to the answer list. Entering the shared board never advances a question or starts a timer.
 - Compute prior totals from current totals minus actual round awards. Count up or down, then move rows to their new competition ranks. Show signed point changes separately from movement in ranks. Respect reduced motion and avoid replay on refresh.
 - Local verification covered SQL, unit tests, build, three-phone closest and unique games, final stakes, keyboard layouts and offline recovery. Owner approved release. Supabase migration 017 was verified before merge.
+
+### Phase 1 — Player identity (proposed implementation, review branch)
+- Reuse the existing persistent anonymous Supabase session and room membership IDs. Add a private-to-owner profile keyed by the stable Supabase user UUID; link Google identity in place rather than replacing that UUID. Use the 20 owner-created Egyptian avatar illustrations as local optimized assets.
+- First home visit or first invite join: a single name/avatar onboarding; existing room members resume directly. Profile edits apply to future room memberships, leaving active room snapshots unchanged. Existing profiles with old icons can keep playing and choose a new Egyptian avatar when editing.
+- New create/join calls derive identity on the server from the profile. Keep old RPC signatures compatible for rolling releases; they cannot overwrite an existing profile. Migrate latest existing room identity where available.
+- Record immutable final standings (including ties and signed wager totals) once per room/session/player on transition to FINISHED. Results are owner-readable only; replay does not erase them. No stats, XP, social UI, or historical backfill inferred from incomplete old sessions.
+- Google sign-in from fresh onboarding; link a guest profile in place. If Google already belongs to a different account, preserve the guest and report the conflict rather than silently replacing or merging identities. Google provider/manual linking and redirect allowlist require staging verification and owner-approved setup.
+- Verify SQL ownership, compatibility, final standings, replay, unit/build and mobile onboarding/regression. Draft PR only; no merge, production migration, authentication configuration change, or release until owner review.
+- Local verification: 31 Vitest tests; TypeScript and production build; lint has pre-existing warnings only. PostgreSQL 17 migration/engine/admin/fresh-question/wager suites and 20-player concurrent duplicate submissions passed. Added SQL tests for authenticated-only RPCs, invalid names/avatars, owner-only reads, no direct write, legacy compatibility, immutable standings/ranks, signed wager totals, same-UUID account upgrade, replay and retained results after room deletion.
+- Chromium mobile-viewport suites passed: identity (including synthetic local Google PKCE link, returning login, logout and identity conflict), game, resilience, admin, unique, wager, keyboard. The stand-in explicitly does not contact Google or provide real Supabase Realtime. A real provider, real phones, and release verification remain staging gates.

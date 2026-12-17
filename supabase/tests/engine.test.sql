@@ -491,3 +491,80 @@ select tests.ok((select spent is null and points = 0 from app_private.regular_aw
   jsonb_populate_record(null::public.rounds, '{"is_final":true}'), gen_random_uuid(), 8, true)),
   'final wager cannot spend or award a regular pick');
 \echo 'ALL ENGINE TESTS PASSED'
+
+-- Player Identity Phase 1 ------------------------------------------------------
+reset role;
+\set profile_a '''90909090-0000-4000-8000-000000000001'''
+\set profile_b '''90909090-0000-4000-8000-000000000002'''
+\set profile_c '''90909090-0000-4000-8000-000000000003'''
+select id as identity_game from app_private.library_cards where game_type='closest' and status='published' and questions>0 limit 1 \gset
+set role anon;
+select tests.expect_error('select public.get_player_profile()', 'permission denied');
+select tests.expect_error('select * from public.player_profiles', 'permission denied');
+set role authenticated;
+select tests.login(:profile_a);
+select tests.ok(public.get_player_profile() is null, 'new user has no profile');
+select tests.expect_error($$select public.join_profile_room('ZZZZZZ')$$, 'profile_required');
+select tests.expect_error($$select public.save_player_profile('   ','cream')$$, 'invalid_name');
+select tests.expect_error($$select public.save_player_profile('يحيى','bad-path')$$, 'invalid_avatar');
+select tests.ok(public.save_player_profile('  يحيى   علي  ','cream')->>'display_name'='يحيى علي', 'save normalized profile');
+select tests.ok(public.get_player_profile()->>'id'=:profile_a, 'stable profile id is auth uid');
+select tests.expect_error($$update public.player_profiles set display_name='forged'$$, 'permission denied');
+select tests.expect_error($$insert into public.player_match_results(player_id,room_id,session_number,game_type,score,rank,player_count) values(gen_random_uuid(),gen_random_uuid(),1,'closest',999,1,1)$$, 'permission denied');
+select r->>'code' as identity_code,r->>'room_id' as identity_room,r->>'player_id' as identity_member
+ from (select public.host_profile_game(:'identity_game',1,30,'{}') r) x \gset
+
+select tests.login(:profile_b);
+select tests.ok(public.get_player_profile() is null and (select count(*) from public.player_profiles)=0, 'no access to another profile');
+select public.save_player_profile('سارة','falafel');
+select public.join_profile_room(:'identity_code')->>'player_id' as identity_guest \gset
+select tests.ok(public.join_profile_room(:'identity_code')->>'player_id'=:'identity_guest','profile join retry reuses member');
+select public.save_player_profile('سارة الجديدة','tea');
+select tests.ok((public.get_room_snapshot(:'identity_code')->'players' @> '[{"display_name":"سارة","avatar":"falafel"}]') ,'profile changes do not rename active membership');
+
+select tests.login(:profile_c);
+select public.save_player_profile('عمر','mango');
+select public.join_profile_room(:'identity_code');
+select tests.login(:profile_a);
+select public.start_game(:'identity_room');
+select public.get_room_snapshot(:'identity_code')#>>'{round,id}' as identity_round \gset
+reset role;
+set role authenticated;
+select tests.login(:profile_a);
+select public.submit_answer(:'identity_round', '123',gen_random_uuid(),1);
+select tests.login(:profile_b);
+select public.submit_answer(:'identity_round', '123',gen_random_uuid(),1);
+select tests.login(:profile_c);
+select public.submit_answer(:'identity_round', '999999999',gen_random_uuid(),1);
+select tests.login(:profile_a);
+select tests.ok((select count(*) from public.player_match_results)=0,'no history before final state');
+select public.next_round(:'identity_room');
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=1,'caller sees only their result');
+reset role;
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=3,'one result per active player');
+select tests.ok((select bool_and(m.score=(select coalesce(sum(sc.points),0) from public.round_scores sc join public.rounds r on r.id=sc.round_id join public.players p on p.id=sc.player_id where r.room_id=m.room_id and r.session_number=m.session_number and p.auth_user_id=m.player_id)) from public.player_match_results m where room_id=:'identity_room'),'history equals authoritative match totals');
+select tests.ok((select bool_and(rank=expected_rank) from (select rank,rank() over(order by score desc) as expected_rank from public.player_match_results where room_id=:'identity_room') ranked),'competition ranks including ties');
+set role authenticated;
+select tests.login(:profile_b);
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room' and player_id=:profile_a)=0,'RLS hides another player result');
+select set_config('request.jwt.claims','{"is_anonymous":false}',false);
+select tests.ok(public.get_player_profile()->>'id'=:profile_b and (select count(*) from public.player_match_results where room_id=:'identity_room')=1,'linked account with same uid retains profile and results');
+select tests.login(:profile_a);
+select public.play_again(:'identity_room');
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=1,'replay retains completed history');
+select public.start_game(:'identity_room');
+select public.get_room_snapshot(:'identity_code')#>>'{round,id}' as second_round \gset
+reset role;
+update public.rounds set deadline_at=clock_timestamp()-interval '5 seconds' where id=:'second_round';
+set role authenticated;
+select public.get_room_snapshot(:'identity_code');
+select public.next_round(:'identity_room');
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=2,'second session records a separate match');
+select tests.expect_error(format('select public.next_round(%L)', :'identity_room'), 'invalid_phase');
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=2,'repeat finish cannot duplicate match history');
+select public.create_room('ignored legacy name','🐼')->>'code' as legacy_room_code \gset
+select tests.ok(public.get_room_snapshot(:'legacy_room_code')->'players' @> '[{"display_name":"يحيى علي","avatar":"cream"}]','legacy create cannot overwrite profile');
+reset role;
+delete from public.rooms where id=:'identity_room';
+select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=6,'room cleanup retains match history');
+\echo 'ALL PLAYER IDENTITY TESTS PASSED'

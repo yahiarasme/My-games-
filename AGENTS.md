@@ -34,7 +34,7 @@ src/lib/               api (RPC wrappers), supabase client, errors (codes → Ar
 src/hooks/             useRoom (snapshot + Realtime + fallbacks), useAnswerSubmission, useCountdown, useFirstSeen, useAction
 src/components/        shared UI (ui/ primitives, PlayerAvatar, Timer, Leaderboard, Podium, RoomCode, ConnectionBanner, Screen)
 src/games/<game>/      per-game input and reveal components; registry.ts lists games
-src/screens/           Home, JoinRoom, Lobby, RoomSettingsPage, Question, Wager, Reveal, Final, RoomPage (phase switch)
+src/screens/           Home, Profile, JoinRoom, Lobby, RoomSettingsPage, Question, Wager, Reveal, Final, RoomPage (phase switch)
 ```
 
 ## Non-negotiables (see context.md §7)
@@ -46,6 +46,7 @@ src/screens/           Home, JoinRoom, Lobby, RoomSettingsPage, Question, Wager,
 - Writes that touch a round take `app_private.lock_round(round_id)` first. Scoring goes through `app_private.finalize_round`, which is exactly-once.
 - Raise errors as stable snake_case codes via `app_private.fail('code')` and add the Arabic message in `src/lib/errors.ts`.
 - New RPCs: revoke from `public, anon`, grant to `authenticated`, and add a test in `supabase/tests/engine.test.sql`.
+- Player identity: `player_profiles.id = auth.uid()`; room membership IDs remain distinct. Host/join profile RPCs derive identity on the server. Never replace a guest session to link Google: call `linkIdentity`. Final results are immutable per room/session/profile, captured on FINISHED, and private to the owner. Do not add a client result-write RPC.
 - Animations never delay submission, deadlines or state changes. Use `useFirstSeen` so celebrations don't replay after reconnect.
 - Admin RPCs start with `app_private.require_admin()`; never expose answer keys outside admin RPCs or post-reveal snapshots.
 - Validation for questions lives in one place, `app_private.validate_question`, used by both the editor and CSV import.

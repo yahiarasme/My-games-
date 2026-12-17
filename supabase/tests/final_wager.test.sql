@@ -192,6 +192,10 @@ begin
   perform tests.ok((select (x ->> 'score')::int from jsonb_array_elements(snap -> 'players') x
                      where x ->> 'id' = tests.pid(1)::text) = 21,
                    'winner total: 1 + 20');
+  perform tests.ok((select score from public.player_match_results where room_id=rid and player_id=tests.u(1))=21, 'persistent results include winning final wager');
+  perform tests.login(tests.u(2));
+  perform tests.ok((select score from public.player_match_results where room_id=rid and player_id=tests.u(2))=-19, 'persistent results include losing final wager');
+  perform tests.login(tests.u(1));
   perform public.play_again(rid);
   perform tests.ok((select wager is null from public.rooms where id = rid), 'play again clears the wager');
 end;

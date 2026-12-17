@@ -1,5 +1,5 @@
 import { Input } from '@/components/ui/input'
-import { AVATARS } from '@/lib/identity'
+import { AVATARS, AVATAR_LABELS, avatarUrl } from '@/lib/identity'
 import { cn } from '@/lib/cn'
 
 export function IdentityFields({
@@ -23,7 +23,7 @@ export function IdentityFields({
           value={name}
           onChange={(e) => onName(e.target.value)}
           maxLength={24}
-          placeholder="مثلًا: أبو سعود"
+          placeholder="مثلًا: يحيى"
           autoComplete="nickname"
           enterKeyHint="go"
           autoFocus={autoFocus}
@@ -31,20 +31,20 @@ export function IdentityFields({
       </label>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium text-ink-soft">اختر شخصيتك</legend>
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-5 gap-2">
           {AVATARS.map((a) => (
             <button
               key={a}
               type="button"
               onClick={() => onAvatar(a)}
               aria-pressed={avatar === a}
-              aria-label={`الصورة ${a}`}
+              aria-label={`الصورة ${AVATAR_LABELS[a]}`}
               className={cn(
                 'grid aspect-square place-items-center rounded-2xl text-2xl transition',
                 avatar === a ? 'scale-105 bg-primary/25 ring-2 ring-ink' : 'bg-bg ring-1 ring-line hover:bg-surface',
               )}
             >
-              {a}
+              <img src={avatarUrl(a)!} alt="" className="size-full object-contain p-1" />
             </button>
           ))}
         </div>

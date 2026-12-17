@@ -1,7 +1,7 @@
 # Browser end-to-end tests
 
 Real Chrome (Playwright) against the real app and the real SQL, with a small **test-only stand-in**
-for the two Supabase services the app calls: auth (anonymous + email/password test users) and
+for the two Supabase services the app calls: auth (anonymous + email/password test users + synthetic local Google PKCE) and
 PostgREST-style RPC. Realtime is deliberately absent, so the polling fallback is exercised.
 
 ```bash
@@ -10,9 +10,10 @@ npm i --no-save pg && pip install playwright            # once
 printf 'VITE_SUPABASE_URL=http://localhost:54321\nVITE_SUPABASE_ANON_KEY=local\n' > .env.local
 node scripts/e2e/stand-in.mjs &                          # :54321
 npx vite --port 5173 &                                   # :5173
-for t in game resilience admin unique; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
+for t in identity game resilience admin unique wager keyboard; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
 ```
 
+- `identity.py`: first-use profile, 20 Egyptian avatars, edit, refresh, invite auto-join, code reconnect, synthetic Google link with the same UUID, returning-device sign-in, sign-out, and account conflict. This does not test the real Google provider.
 - `game.py`: 3 phones play a full game (join by link and code, early lock, refresh, offline, host offline).
 - `keyboard.py` checks question visibility, scrolling to pick 20, preserving the draft and focus, and Enter submission at three reduced viewport sizes. Run after resetting the local test database.
 - `resilience.py`: browser fully closed and reopened, back via home + code, weak 3G, offline through a deadline, late answer.
