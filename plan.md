@@ -345,3 +345,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Mobile question layout (2026-12-17)
 - The prompt, timer and answer form share a card. The form sends from the inline arrow or keyboard. Keep game-specific text and decimal input modes. Regular rounds show up to five circular picks per row in a separately scrolling card. Selecting a value preserves input focus. The final wager question has no regular picks.
 - The visible viewport sets the space available above the keyboard. Long prompts scroll inside their own region. Verified with simulated mobile viewports in scripts/e2e/keyboard.py. Physical device keyboards still need verification.
+
+### Compact player answers (2026-12-17)
+- Live submissions and results share a right-to-left player row with a highlighted current player. Live rows show only the avatar, name and answer. Points appear after reveal. Non-submitters stay in the result list.
+- The trophy toggles the match leaderboard. The editable score circle replaces the separate host switch. The headline, repeated pick, distance and unused-answer list are omitted. Scoring and server visibility rules are unchanged.

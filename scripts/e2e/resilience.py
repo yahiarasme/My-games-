@@ -165,7 +165,7 @@ with sync_playwright() as p:
     # revealed first) tells the player their answer did not arrive.
     expect(g2.get_by_text("انتهى وقت الجولة قبل وصول إجابتك", exact=False)
            .or_(g2.get_by_text("لم نتأكد بعد من وصول إجابتك", exact=False))
-           .or_(g2.get_by_text("لم تصل إجابتك في هذه الجولة", exact=False))).to_be_visible(timeout=30_000)
+           .or_(g2.locator('li[aria-current="true"]').get_by_text("لم يُجب"))).to_be_visible(timeout=30_000)
     g2.screenshot(path=f"{SHOTS_DIR}/r-late.png")
     os.remove(os.environ.get("E2E_DELAY_FILE", "/tmp/lamma-delay-submit-ms"))
     late = sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}' and r.round_number=3 and s.raw_answer='9'")

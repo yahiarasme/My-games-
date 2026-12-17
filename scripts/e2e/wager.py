@@ -112,11 +112,8 @@ with sync_playwright() as p:
         pg.get_by_role("button", name="أرسل الإجابة").click()
     for pg in phones:
         expect(pg.get_by_text("نتيجة السؤال الأخير")).to_be_visible(timeout=10_000)
-    expect(g1.get_by_text("كسبت الرهان! +٢٠")).to_be_visible()
-    expect(host.get_by_text("خسرت الرهان −٢٠")).to_be_visible()
-    expect(g2.get_by_text("رهانك ٠")).to_be_visible()
-    host.screenshot(path=f"{OUT}/wager-03-reveal.png", full_page=True)
-    g1.screenshot(path=f"{OUT}/wager-04-guest-reveal.png", full_page=True)
+    for pg, score in ((g1, 20), (host, -20), (g2, 0)):
+        expect(pg.locator(f'li[aria-current="true"] [aria-label="{score} نقطة"]')).to_be_visible()
     ok("reveal: +20 for the winning stake, -20 for the duplicated one, 0 for stake 0")
 
     host.get_by_role("button", name="النتائج النهائية").click()

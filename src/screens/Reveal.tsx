@@ -1,3 +1,5 @@
+import { Trophy } from 'lucide-react'
+import { useState } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -13,12 +15,10 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const firstSeen = useFirstSeen(`reveal:${round.id}`)
   const { busy, error, run } = useAction(refresh)
   const isLast = round.is_final || (round.round_number >= round.total_rounds && !round.next_is_final)
-  const gained = Object.fromEntries((round.reveal?.results ?? []).map((r) => [r.player_id, r.points]))
+  const [standings, setStandings] = useState(false)
   const unique = round.game_type === 'unique_answer'
-  // Answers the system couldn't judge; the host decides before moving on.
-  const pending = unique
-    ? groupAnswers(round.reveal?.results ?? []).filter((g) => g.status === 'unknown').flatMap((g) => g.normalized)
-    : []
+  const groups = unique ? groupAnswers(round.reveal?.results ?? []) : []
+  const pending = groups.filter(g => g.status === 'unknown').flatMap(g => g.normalized)
 
   return (
     <Screen
@@ -48,7 +48,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
         )
       }
     >
-      <header className="pt-2">
+      <header className="flex items-center justify-between">
         <span className="text-lg font-bold">
           {round.is_final ? (
             'نتيجة السؤال الأخير 🎲'
@@ -58,25 +58,29 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
             </>
           )}
         </span>
+        <button type="button" aria-label="الترتيب" aria-expanded={standings} onClick={() => setStandings(!standings)}
+          className="grid size-11 place-items-center rounded-full bg-surface aria-expanded:bg-primary">
+          <Trophy aria-hidden className="size-5" />
+        </button>
       </header>
+      {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
 
       {unique ? (
         <UniqueReveal
           round={round}
           players={snap.players}
           meId={snap.me.player_id}
-          isHost={snap.me.is_host}
           animateIn={firstSeen}
-          refresh={refresh}
+          groups={groups}
+          busy={busy}
+          onReview={snap.me.is_host ? group => run(() => api.reviewAnswers(
+            round.id, group.normalized, group.status === 'accepted' ? 'wrong' : 'correct',
+          )) : undefined}
         />
       ) : (
         <ClosestReveal round={round} players={snap.players} meId={snap.me.player_id} animateIn={firstSeen} />
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-bold">الترتيب</h2>
-        <Leaderboard players={snap.players} meId={snap.me.player_id} gained={gained} animateScores={firstSeen} />
-      </section>
     </Screen>
   )
 }
