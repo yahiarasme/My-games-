@@ -59,7 +59,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name=f"الصورة {avatar}").click()
         page.get_by_role("button", name="ادخل الغرفة").click()
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
-    sql(f"update rooms set settings = settings || '{{\"rounds\": 1}}' where code = '{code}'")
+    sql(f"update rooms set settings = settings || '{{\"rounds\": 1, \"difficulties\": [\"easy\"]}}' where code = '{code}'")
     host.get_by_role("button", name=re.compile("ابدأ")).click()
 
     # Round 1: three different accepted answers, one point each.
@@ -104,6 +104,7 @@ with sync_playwright() as p:
     ok("all stakes in: the final question starts")
 
     a2 = accepted(prompt2)
+    assert 7 <= len(a2) <= 15, prompt2
     for pg, ans in zip(phones, (a2[0], a2[1], a2[0])):   # g2 duplicates the host
         pg.locator("#answer").fill(ans)
         pg.get_by_role("button", name="أرسل الإجابة").click()

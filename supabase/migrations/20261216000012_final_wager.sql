@@ -120,15 +120,22 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Final question: pick, start, advance
 -- ---------------------------------------------------------------------------
--- A playable question not used in this match, as close as possible to the wanted
--- difficulty; among those, ones the room's players haven't seen come first.
+-- Count canonical answers only. Aliases and the number of players never affect eligibility.
+create function app_private.final_matches(d text, n int)
+returns boolean language sql immutable strict set search_path = '' as $$
+  select case d when 'hard' then n between 3 and 7
+                when 'medium' then n between 7 and 15
+                when 'easy' then n >= 16 else false end
+$$;
+revoke all on function app_private.final_matches(text, int) from public, anon, authenticated;
+
+-- Prefer fresh questions and shuffle within each tier. Never substitute another difficulty.
 create or replace function app_private.pick_final_question(p_room_id uuid, p_difficulty text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   r public.rooms;
   game app_private.library_games;
   v_users uuid[];
-  v_want int := array_position(array['easy', 'medium', 'hard'], p_difficulty);
   v_id uuid;
 begin
   select * into r from public.rooms where id = p_room_id;
@@ -143,7 +150,7 @@ begin
     join public.private_answer_keys k on k.question_id = q.id
     left join public.question_packs pk on pk.id = q.pack_id
     left join lateral (
-      select count(*) as viewers, max(v.last_seen_at) as last_seen
+      select count(*) as viewers, sum(v.times_seen) as views, max(v.last_seen_at) as last_seen
         from app_private.question_views v
        where v.question_id = q.id and v.auth_user_id = any (v_users)
     ) seen on true
@@ -151,8 +158,9 @@ begin
      and not (q.id = any (r.question_ids))
      and (game.id is null or q.pack_id is not distinct from game.pack_id)
      and (q.pack_id is null or pk.status = 'published')
-   order by abs(array_position(array['easy', 'medium', 'hard'], q.difficulty) - v_want),
-            coalesce(seen.viewers, 0), date_trunc('day', seen.last_seen) nulls first, random()
+     and q.difficulty = p_difficulty
+     and app_private.final_matches(q.difficulty, jsonb_array_length(k.accepted_answers))
+   order by seen.viewers, seen.views, date_trunc('day', seen.last_seen) nulls first, random()
    limit 1;
   return v_id;
 end;
@@ -165,20 +173,23 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   r public.rooms;
   v_eligible uuid[];
+  v_available text[];
 begin
   select * into r from public.rooms where id = p_room_id;
   select coalesce(array_agg(p.id order by p.joined_at), '{}') into v_eligible
     from public.players p where p.room_id = p_room_id and p.status = 'active';
 
-  if r.game_type <> 'unique_answer' or cardinality(v_eligible) = 0
-     or app_private.pick_final_question(p_room_id, 'medium') is null then
+  -- Check availability now, draw again after stakes so edits to the bank are respected.
+  v_available := array(select d from unnest(array['easy','medium','hard']) d
+                       where app_private.pick_final_question(p_room_id, d) is not null);
+  if r.game_type <> 'unique_answer' or cardinality(v_eligible) = 0 or cardinality(v_available) = 0 then
     update public.rooms set phase = 'FINISHED', wager = null where id = p_room_id;
   else
     delete from public.final_wagers where room_id = p_room_id and session_number = r.session_number;
     update public.rooms
        set phase = 'WAGER',
            wager = jsonb_build_object(
-             'stage', 'vote',
+             'stage', 'vote', 'available', v_available,
              'deadline_at', clock_timestamp() + make_interval(secs => coalesce((r.settings ->> 'wager_seconds')::int, 20)),
              'eligible', to_jsonb(v_eligible))
      where id = p_room_id;
@@ -211,7 +222,7 @@ begin
        and w.player_id::text in (select jsonb_array_elements_text(r.wager -> 'eligible'));
     select max(v::int) into v_max from jsonb_each_text(v_votes) e(k, v);
     select e.k into v_diff from jsonb_each_text(v_votes) e(k, v)
-     where e.v::int = v_max order by random() limit 1;
+     where e.v::int = v_max and (r.wager -> 'available') ? e.k order by random() limit 1;
 
     update public.rooms
        set wager = r.wager || jsonb_build_object(
@@ -292,6 +303,7 @@ begin
   if clock_timestamp() > (r.wager ->> 'deadline_at')::timestamptz then perform app_private.fail('wager_closed'); end if;
   if not (r.wager -> 'eligible') ? me.id::text then perform app_private.fail('not_eligible'); end if;
 
+  if not (r.wager -> 'available') ? p_difficulty then perform app_private.fail('invalid_request'); end if;
   insert into public.final_wagers (room_id, session_number, player_id, difficulty_vote)
   values (r.id, r.session_number, me.id, p_difficulty)
   on conflict (room_id, session_number, player_id) do update
@@ -498,6 +510,7 @@ begin
     'round', v_round,
     'wager', case when r.phase = 'WAGER' then jsonb_build_object(
         'stage', r.wager ->> 'stage',
+        'available', r.wager -> 'available',
         'deadline_at', r.wager ->> 'deadline_at',
         'difficulty', r.wager ->> 'difficulty',
         'votes', r.wager -> 'votes',

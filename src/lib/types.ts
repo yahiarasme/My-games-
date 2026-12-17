@@ -111,6 +111,7 @@ export interface RoomSnapshot {
 /** The final-question wager, while room.phase is WAGER. Stakes of others stay private until the reveal. */
 export interface WagerView {
   stage: 'vote' | 'stake'
+  available: Difficulty[]
   deadline_at: string
   /** set once the vote closes */
   difficulty: Difficulty | null

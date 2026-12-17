@@ -8,7 +8,11 @@ import { cn } from '@/lib/cn'
 import type { Difficulty, RoomSnapshot, WagerView } from '@/lib/types'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' }
-const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
+const ANSWER_RANGE: Record<Difficulty, string> = {
+  easy: '١٦ إجابة أو أكتر',
+  medium: 'من ٧ لـ ١٥ إجابة',
+  hard: 'من ٣ لـ ٧ إجابات',
+}
 const WAGER_SECONDS = 20
 
 /** The final question, before the leaderboard: players vote on its difficulty, then stake 20 or 0. */
@@ -47,12 +51,13 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
       ) : voting ? (
         <fieldset disabled={busy || closed} className="flex flex-col gap-3">
           <legend className="sr-only">صعوبة السؤال الأخير</legend>
-          {DIFFICULTIES.map((d) => (
+          {wager.available.map((d) => (
             <ChoiceButton
               key={d}
               pressed={wager.my_vote === d}
               onClick={() => run(() => api.voteFinalDifficulty(roomId, d))}
               title={DIFFICULTY_LABEL[d]}
+              hint={ANSWER_RANGE[d]}
             />
           ))}
           {wager.my_vote && <p className="text-center text-sm text-ink-soft">وصل صوتك. تقدر تغيّره لحد ما الوقت يخلص.</p>}
@@ -64,7 +69,7 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
             <p className="text-3xl font-bold">{wager.difficulty ? DIFFICULTY_LABEL[wager.difficulty] : ''}</p>
             {wager.votes && (
               <p className="text-sm text-ink-soft">
-                {DIFFICULTIES.map((d) => `${DIFFICULTY_LABEL[d]} ${wager.votes?.[d] ?? 0}`).join(' · ')}
+                {wager.available.map((d) => `${DIFFICULTY_LABEL[d]} ${wager.votes?.[d] ?? 0}`).join(' · ')}
               </p>
             )}
           </Card>

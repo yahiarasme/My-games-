@@ -136,6 +136,7 @@ begin
     'round', v_round,
     'wager', case when r.phase = 'WAGER' then jsonb_build_object(
         'stage', r.wager ->> 'stage',
+        'available', r.wager -> 'available',
         'deadline_at', r.wager ->> 'deadline_at',
         'difficulty', r.wager ->> 'difficulty',
         'votes', r.wager -> 'votes',

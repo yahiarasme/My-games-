@@ -3,7 +3,7 @@
 set client_min_messages = notice;
 reset role;
 
--- Known question pool: two regular questions plus one final question per difficulty.
+-- Known question pool: two short regular questions plus eligible finals in all three bands.
 update public.questions set status = 'draft' where game_type = 'unique_answer';
 do $$
 declare
@@ -13,9 +13,21 @@ declare
 begin
   perform app_private.save_question(app_private.validate_question(q || '{"prompt":"وجبة عادية أولى","difficulty":"easy"}') -> 'q', null);
   perform app_private.save_question(app_private.validate_question(q || '{"prompt":"وجبة عادية ثانية","difficulty":"easy"}') -> 'q', null);
-  foreach d in array array['easy', 'medium', 'hard'] loop
+  perform tests.ok(app_private.final_matches('hard', 3) and app_private.final_matches('hard', 7)
+    and not app_private.final_matches('hard', 2) and not app_private.final_matches('hard', 8)
+    and app_private.final_matches('medium', 7) and app_private.final_matches('medium', 15)
+    and not app_private.final_matches('medium', 6) and not app_private.final_matches('medium', 16)
+    and not app_private.final_matches('easy', 15) and app_private.final_matches('easy', 16)
+    and app_private.final_matches('easy', 100), 'strict final answer bands including shared boundary 7');
+  foreach d in array array['hard', 'medium', 'easy', 'easy', 'easy'] loop
+    if d <> 'hard' then
+      q := jsonb_set(q, '{accepted_answers}', (q -> 'accepted_answers') ||
+        (select jsonb_agg(jsonb_build_object('answer','بلد ' || i,'aliases','[]'::jsonb))
+           from generate_series(jsonb_array_length(q -> 'accepted_answers') + 1,
+             case when d = 'medium' then 7 else jsonb_array_length(q -> 'accepted_answers') + 9 end) i));
+    end if;
     perform app_private.save_question(
-      app_private.validate_question(q || jsonb_build_object('prompt', 'سؤال أخير ' || d, 'difficulty', d)) -> 'q', null);
+      app_private.validate_question(q || jsonb_build_object('prompt', 'سؤال أخير ' || d || jsonb_array_length(q -> 'accepted_answers'), 'difficulty', d)) -> 'q', null);
   end loop;
 end;
 $$;
@@ -64,6 +76,25 @@ end;
 $$;
 grant execute on function tests.wager_room(int) to authenticated;
 grant execute on function tests.u(int) to authenticated;
+
+-- Use a fixed random seed and three eligible questions, at most one used in round 1.
+begin;
+do $$
+declare rcode text; rid uuid; picked uuid; draws uuid[]; used uuid[];
+begin
+  rcode := tests.wager_room(2);
+  select id, question_ids into rid, used from public.rooms where code = rcode;
+  perform setseed(0.42);
+  select array_agg(distinct app_private.pick_final_question(rid, 'easy')) into draws from generate_series(1, 64);
+  perform tests.ok(cardinality(draws) >= 2 and not (draws && used), 'shuffle eligible finals and exclude regular rounds');
+  perform tests.ok(not exists (select from public.private_answer_keys k where k.question_id = any(draws)
+    and jsonb_array_length(k.accepted_answers) < 16), 'easy finals exclude short lists');
+  picked := draws[1];
+  insert into app_private.question_views(auth_user_id, question_id) values (tests.u(1), picked);
+  perform tests.ok(app_private.pick_final_question(rid, 'easy') <> picked, 'prefer unseen finals for a returning player');
+end;
+$$;
+rollback;
 
 set role authenticated;
 
@@ -209,6 +240,27 @@ begin
   perform tests.login(tests.u(2)); perform public.set_final_stake(rid, 0);
   snap := public.get_room_snapshot(rcode);
   perform tests.ok((snap #>> '{round,eligible_count}')::int = 2, 'final round is frozen to the wager players');
+end;
+$$;
+
+-- The two remaining easy questions have only four answers. Only hard qualifies.
+reset role;
+update public.questions set status = 'draft' where game_type = 'unique_answer'
+  and (difficulty = 'medium' or prompt like 'سؤال أخير easy%');
+do $$
+declare rcode text; rid uuid; snap jsonb;
+begin
+  rcode := tests.wager_room(2);
+  snap := public.get_room_snapshot(rcode);
+  rid := (snap #>> '{room,id}')::uuid;
+  perform tests.ok(snap #> '{wager,available}' = '["hard"]'::jsonb, 'hide levels without qualifying questions');
+  perform tests.expect_error(format('select public.vote_final_difficulty(%L, ''easy'')', rid), 'invalid_request');
+  update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(now() - interval '1 minute')) where id = rid;
+  perform tests.ok(public.get_room_snapshot(rcode) #>> '{wager,difficulty}' = 'hard', 'no votes selects only available levels');
+  update public.questions set status = 'draft' where game_type = 'unique_answer' and difficulty = 'hard';
+  perform public.set_final_stake(rid, 20);
+  perform tests.login(tests.u(2)); perform public.set_final_stake(rid, 20);
+  perform tests.ok(public.get_room_snapshot(rcode) #>> '{room,phase}' = 'FINISHED', 'no substitution when final is withdrawn');
 end;
 $$;
 
