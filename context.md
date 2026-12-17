@@ -3,7 +3,7 @@
 > Working name: لَمّة (provisional)
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
-> See §12 for the verified deployment and the changes in this branch. See `GAME_RULES.md` for gameplay rules and `AGENTS.md` for implementation guidance.
+> See §12 for the verified production release and outstanding checks. See `GAME_RULES.md` for gameplay rules and `AGENTS.md` for implementation guidance.
 > MVP definition: the full MVP scope below, built functional-first (everything works end to end before polish).
 
 ## 1. Why this product exists
@@ -35,7 +35,7 @@ Start with private gatherings and validate the experience before expanding to a 
 - Every current and future game uses the same scoring system for regular rounds. The game decides who won. Each winner earns their own selected value, including tied winners. Everyone else earns zero.
 - In a match with N regular rounds, each player gets a personal set of values from 1 to N. Use the actual number of rounds drawn for the pack. Each eligible round spends one value, even for a wrong, rejected or duplicate answer.
 - Sending without choosing spends the lowest unused value. Missing the deadline spends the lowest unused value for zero points, even if a higher value was selected locally. A spectator spends nothing. Starting a new match resets the values.
-- For example, in a 10-round game a player who spends 8 on a duplicate gets zero and cannot reuse 8. If the host changes a verdict, recalculate the affected scores and standings using the original picks. Leave the question bank unchanged.
+- For example, in a 10-round game a player who spends 8 on a duplicate gets zero and cannot reuse 8. If the host awards that player the round, they receive 8. The other duplicate still earns zero. Leave the question bank unchanged.
 - Everyone stays in the standings, including late joiners. Highest total wins and tied totals share a rank.
 
 ### المتكرر غلط
@@ -43,6 +43,14 @@ Start with private gatherings and validate the experience before expanding to a 
 - Match Arabic answers using normalization and per-question aliases. Duplicate accepted answers earn zero. The host resolves unknown answers before advancing and can override judgments during reveal.
 - After the last regular round, players vote on the difficulty and privately stake 0 or 20 before seeing the final question. This extra question neither consumes a pick nor increases N. A stake of 20 pays +20 for a correct unique answer and −20 otherwise, including a timeout. A zero stake leaves the score unchanged but the answer still counts toward duplicates.
 - Match both the stored difficulty and the number of canonical answers. Hard requires 3–7, medium 7–15 and easy 16 or more. Aliases and room size do not affect the count. Offer only available levels. Exclude questions already played this match, prefer less-seen questions and randomize within each freshness tier. If no qualifying question remains, go to results without settling a wager.
+
+### Answer review and standings
+
+- In both games, only the host sees the pencil on submitted answers. `review_player_answer` updates one player’s award using the original pick or stake. It cannot award a missed answer. Rejecting the remaining pending submissions is a separate bulk action.
+- In regular rounds, the result circle displays the value spent even when the award is zero. The picker uses five columns, left to right, with previous wins in light green and losses in light red. In المتكرر غلط the reveal includes up to five accepted answers and a control to expand the full key.
+- The trophy toggles a personal view. After pending verdicts are resolved, the host taps **التالي** to call `set_scoreboard`. The room stays in `REVEAL` and the snapshot exposes `round.showing_scores`. All players see the board, including after reconnect. **رجوع للإجابات** returns the whole room to review.
+- `RoundStandings` uses settled round awards. Subtract each signed award from the current total to recover the previous standings. Count to the new totals, then reorder by competition rank. Show point differences separately from rank changes. Skip replay on refresh in the same tab and honor reduced motion.
+- Only the host continues with `next_round`. Opening the board does not draw another question, change scores or start a timer.
 
 ## 4. Experience and scope
 
@@ -83,7 +91,7 @@ Use Motion for React and CSS; optional lightweight Lottie assets if justified. P
 
 ## 8. Technical direction
 
-In use: React 19 + TypeScript + Vite; Tailwind v4 tokens with shadcn-style primitives; Motion; Lucide; Supabase PostgreSQL + anonymous Auth + Realtime with all game logic in SQL RPCs; IndexedDB drafts; Vitest, psql engine tests and Playwright e2e; hosting on GitHub Pages (deploy on every push to `main`). Still planned: PWA service worker, Edge Functions only if needed. Free tiers are not a performance guarantee; verify quotas before a public launch.
+In use: React 19 + TypeScript + Vite; Tailwind v4 tokens with shadcn-style primitives; Motion; Lucide; Supabase PostgreSQL + anonymous Auth + Realtime with all game logic in SQL RPCs; IndexedDB drafts; Vitest, psql engine tests and Playwright e2e; Cloudflare production hosting and a separate GitHub Pages deployment. Still planned: PWA service worker, Edge Functions only if needed. Free tiers are not a performance guarantee; verify quotas before a public launch.
 
 The shared engine owns room lifecycle, timers, eligibility, submission receipts, point picks and scores. Each game validates its input and determines winners. The server reconciles expired stages when reading a snapshot. Realtime signals clients to refresh. Finalize each round once and recompute affected scores on authorized host review. Keep private answer keys out of client caches.
 
@@ -105,9 +113,9 @@ Repository docs: `plan.md` (scope, roadmap, implementation log), `context.md` (t
 
 ## 10. Decisions still open
 
-Still open: final product name and branding; typography and asset direction; tie/unanimous rules for future modes; host transfer and retention thresholds; final question packs; custom domain. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
+Still open: final product name and branding; typography and asset direction; tie/unanimous rules for future modes; host transfer and retention thresholds; final question packs. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
 
-Owner decisions (2026-12-16): MVP is the full scope, built functional-first; **no categories** (questions are grouped by game, difficulty and packs); admin sign-in by email + password; hosting on GitHub Pages; Supabase project in Frankfurt.
+Owner decisions (2026-12-16): MVP is the full scope, built functional-first; **no categories** (questions are grouped by game, difficulty and packs); admin sign-in by email + password; Supabase project in Frankfurt.
 
 Provisional choices made while building (also in `plan.md` §19): lazy deadline reconciliation on snapshot reads (no scheduler needed), 1 s submit grace for in-flight answers, early lock on by default, host may start solo, late joiners spectate until the next round, a question is playable only when it is published and its pack (if any) is published, Alexandria as the working font.
 
@@ -115,17 +123,11 @@ Provisional choices made while building (also in `plan.md` §19): lazy deadline 
 
 Players can join quickly, complete all three games, recover from temporary connection loss without losing server-confirmed answers or scores, and see fair synchronized results. The host receives useful but non-accusatory integrity signals. The UI is simple, Arabic-first and responsive, with purposeful animations on ordinary phones. Targets include join under 10 seconds, recovery under 3 seconds after stable connectivity returns in test conditions, 20 players per room and zero runtime AI tokens. These are goals, not measured outcomes.
 
-## 12. Deployment checkpoint (2026-12-17)
+## 12. Production checkpoint (2026-12-17)
 
-- [GitHub Pages](https://yahiarasme.github.io/My-games-/) deployed PR #11 on `main`. الأقرب صح, المتكرر غلط and the admin panel are live. Hosts choose a pack and settings before opening the lobby. Players join by code, link or QR.
-- Supabase project `nzmryulximnxdwycojig` had migrations 001–013 applied at this checkpoint, including fresh questions, final wagers and live answers. At that release regular wins in المتكرر غلط still earned one point.
-- PR #12 introduces migration 014 and the shared scoring rule in §3. Apply 014 before releasing the matching UI. Verify the migration history and deployed commit before reporting live behavior.
-- Local tests covered SQL, concurrent submissions, both game flows and final wagers in mobile browser emulation. Testing at a gathering on real phones remains open.
+- [Play](https://games.yahiarasme.com/) and [admin](https://games.yahiarasme.com/admin) run on Cloudflare. Both الأقرب صح and المتكرر غلط are live. Hosts select a game and configure it before opening the lobby. Guests join by code, QR or direct invite.
+- [PR #16](https://github.com/yahiarasme/My-games-/pull/16) merged as `34e7b46`. The production homepage and direct room route served the same client bundle with the shared scoreboard. [GitHub Pages](https://yahiarasme.github.io/My-games-/) is a separate deployment.
+- Supabase project `nzmryulximnxdwycojig` is current through migration 017. Migrations 014–017 cover shared picks, personal pick outcomes, per-player review and shared standings. Check migration history before applying changes. Apply required migrations before the client release and verify the live domain after deployment.
+- Release checks included 29 unit tests, a production build, local PostgreSQL tests with concurrent submissions and browser tests for both games, wagers, mobile keyboard layouts and offline recovery. Browser tests used a local stand-in. Testing on real phones at a gathering with Supabase Realtime remains open.
 - The next planned game is الأغلبية تكسب. Other planned work includes host failover, integrity modes, PWA support and accessibility improvements.
 - Private browsing sessions lose guest identity on close. The older `lamma_private` schema is unrelated to the active engine.
-
-### Individual reviews and production (2026-12-17)
-The host can override a submitted answer per player in either game at reveal. Approving one duplicate leaves the others unchanged. Only the current match is affected. Show up to five accepted answers before expanding the key. Deploy tested changes to main and verify the Cloudflare production domain https://games.yahiarasme.com/ including the built assets. Apply required database migrations before the client update.
-
-### Shared score review (2026-12-17)
-The owner approved launch. Migration 017 was applied and verified on Supabase before the client release. The host shows the round standings to everyone before starting the next question or opening results.

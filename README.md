@@ -2,30 +2,31 @@
 
 Arabic-first, mobile-first party games for friends and family. One person creates a room, everyone joins from their phone with a code or QR, and the server keeps score. No accounts for players.
 
-**Play:** https://yahiarasme.github.io/My-games-/
-**Admin:** https://yahiarasme.github.io/My-games-/admin
+[Play on games.yahiarasme.com](https://games.yahiarasme.com/) · [Admin panel](https://games.yahiarasme.com/admin)
 
 ## Status
 
-| | |
-|---|---|
-| الأقرب صح (closest number wins) | ✅ Playable end to end |
-| المتكرر غلط (unique answers win) | ⏳ Next. Questions can already be prepared in the admin panel |
-| الأغلبية تكسب (majority wins) | ⏳ After that. Questions can already be prepared |
-| Admin panel (question bank, packs, CSV) | ✅ Live |
-| Real phones / real Realtime at a gathering | Not tested yet |
+| Game | Availability | How to win a regular round |
+|---|---|---|
+| الأقرب صح | Live | Give the closest number to the target. Tied players can all win. |
+| المتكرر غلط | Live | Give a valid answer that nobody else submitted. Alternate spellings of the same answer count as duplicates. |
+| الأغلبية تكسب | Question editor only | Planned game where the most popular choice wins. |
 
-Roadmap: `plan.md` §11. What is built and how it was tested: `plan.md` §19.
+## Playing a match
 
-## What players get
+1. Choose **استضف لعبة** to search the library and choose a pack, round count, answer time and difficulty. In the lobby, the host can change settings from **الإعدادات**.
+2. Guests choose **انضم لغرفة** and enter the six-character code, or open an invite link or QR code. Everyone sees the pack and player list. The **المضيف** badge identifies the host.
+3. Submit one answer and choose how many points to play for. In **المتكرر غلط**, a confirmed submission unlocks the live answer list. The answer key, judgments and other players’ picks stay hidden until reveal.
+4. At reveal, only the host can tap the pencil to change a submitted answer’s verdict. This updates that player’s points and rank for the match, even on a duplicate. It leaves other players’ awards and the question bank unchanged. The host must resolve pending answers before continuing.
+5. The trophy opens standings for the viewer. The host’s **التالي** shows the scoreboard to everyone. Scores count up or down, then rows move to the new ranks. The host can return to the answers or continue to the next question, wager or final podium. The next question timer waits for the host.
 
-- Create a room, or join by link, QR or 6-letter code. Name + avatar, no sign-up.
-- Choose استضف لعبة to browse and search games, or انضم لغرفة to enter a code. Direct invite links still open the room.
-- Hosts choose the game, round count, answer time and difficulty before creating the room. During the lobby only the host can edit them from الإعدادات. Guests see the pack, invitation and roster with a المضيف badge. If the filtered question pool runs short, the point values match the number of rounds actually drawn.
-- Each player picks a value from 1 to the configured round count with every answer. Each eligible round spends one value. Missing picks and missed answers use the lowest remaining value. A missed answer earns zero. In every game, round winners earn their own picks, and the highest total wins. The separate final wager does not spend a pick.
-- Server-timed questions, one answer each, automatic scoring, reveal, leaderboard and final podium.
-- Recovers from refresh, closing the browser, weak or lost connection: same player, saved draft, answer sent once.
-- Arabic RTL throughout; Arabic-Indic digits accepted; reduced-motion respected.
+## Scoring
+
+- For N regular rounds, each player gets values 1 through N. If the pack has fewer eligible questions than requested, the game uses the actual round count. Each eligible player spends one value per round. Winners earn that value and everyone else earns zero.
+- An omitted pick uses the lowest remaining value. A timeout spends the lowest remaining value for zero points. Spectators spend nothing. A new match resets the picks.
+- The result badge keeps the original pick visible. Green means points earned and red means zero. Later questions mark spent picks with a check or cross. Picks run left to right, five per row.
+- **المتكرر غلط** can end with a separate wager. Players vote on difficulty and privately choose 0 or 20 before seeing the question. A 20-point wager wins or loses 20. A zero wager still participates in duplicate detection. If no qualifying question remains, the match goes straight to results.
+- Highest total wins. Equal totals share a rank. See [GAME_RULES.md](GAME_RULES.md) for the full rules.
 
 ## Publishing a game
 
@@ -51,9 +52,9 @@ Sign in at `/admin` with an email and password that has been made an admin.
 
 ## Stack
 
-React 19 + TypeScript + Vite · Tailwind v4 · Motion · Supabase (Postgres, anonymous Auth, Realtime, RPC) · IndexedDB drafts · GitHub Pages.
+React 19 + TypeScript + Vite · Tailwind v4 · Motion · Supabase (Postgres, anonymous Auth, Realtime, RPC) · IndexedDB drafts · Cloudflare hosting.
 
-All game rules, deadlines and scoring run in Postgres functions. Players never write to tables directly and never see answers before the reveal, including the host.
+Postgres functions enforce game rules, deadlines and scoring. Clients use authenticated RPCs for game actions and fetch room state through `get_room_snapshot`. Realtime signals trigger a refresh, with polling as a fallback.
 
 ## Run it yourself
 
@@ -75,6 +76,8 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      13. `…013_live_answers.sql`
      14. `…014_unique_point_picks.sql` (shared scoring, apply before deploying the UI)
      15. `…015_pick_outcomes.sql` (personal pick history in room snapshots)
+     16. `…016_player_review.sql` (host-only per-player score corrections)
+     17. `…017_scoreboard.sql` (shared standings during reveal)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash
@@ -82,7 +85,11 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
    cp .env.example .env.local   # Project URL + anon/publishable key from Supabase → Project Settings → API
    npm run dev                  # add -- --host to open it from phones on the same Wi-Fi
    ```
-3. **Deploy:** every push to `main` runs the tests, builds and publishes to GitHub Pages (`.github/workflows/pages.yml`). Settings → Pages → Source must be **GitHub Actions**. The Supabase URL and publishable key in the workflow are public by design; repository variables `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` override them. Never put the service-role key in the app.
+3. **Deploy**
+   - Apply any required database migrations before releasing the matching client.
+   - Cloudflare serves the production domain from `dist/`. Build with `npm run build` at the site root. Keep SPA routing enabled for direct links such as `/r/CODE` and `/admin`. Check [wrangler.jsonc](wrangler.jsonc) for the asset configuration.
+   - [GitHub Pages](https://yahiarasme.github.io/My-games-/) is a separate deployment. Pushes to `main` run [.github/workflows/pages.yml](.github/workflows/pages.yml) with the repository base path. Verify the production domain separately.
+   - Only use a public Supabase URL and publishable key in the client. Never include service-role credentials.
 
 ## Tests
 
@@ -92,11 +99,7 @@ npm run typecheck && npm run lint && npm run build
 PGHOST=… PGPORT=… PGUSER=postgres npm run test:db   # game engine + admin SQL tests + 20-player concurrency, on a local PostgreSQL 16
 ```
 
-Browser end-to-end tests (full game, weak connection/closing the browser, admin panel) run against a local stand-in: see `scripts/e2e/README.md`.
-
-## Free-tier notes
-
-Supabase Free comfortably covers several 20-player rooms at once. A Free project pauses after a week with no activity; data is kept, and you resume it from the dashboard. GitHub Pages is free for public repos.
+The [browser suites](scripts/e2e/README.md) use local PostgreSQL and a test stand-in for authentication and RPCs. They cover both games, host review, standings, wagers, keyboard layouts, recovery and admin flows. Real-device testing at a gathering with Supabase Realtime is still open.
 
 ## Docs
 
