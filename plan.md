@@ -391,3 +391,9 @@ Removed the separate reject action. التالي resolves pending answers as wro
 3. Wait for design approval before extending to other screens. Then check real devices, multiplayer, account linking and both game flows before considering release.
 
 No migration or new dependency. See [design/README.md](design/README.md) for tokens, assets and review boundaries.
+
+### Eshta rollout and QA (2026-12-17, phases 3–4, review branch)
+
+PRs #20 and #21 shipped the four-screen identity and adaptive favicon. The follow-up applies [shared tokens](design/README.md) to room entry, settings, lobby, review, wager, final standings, admin and legal pages. No changes to RPCs, routes, database or game rules.
+
+Local PostgreSQL 17 passed database tests including concurrent retries from 20 players. Chromium suites passed for identity, game, unique, wager, keyboard, resilience and admin with the local auth/RPC stand-in. Keyboard test expects the new error ink. Checked RTL overflow at 320, 390, 768 and 1440px across nine views. Automated WCAG A/AA checks at 390px covered home, join, library, create, lobby, settings, privacy, terms and admin sign-in. Real OAuth, Supabase Realtime, physical device and assistive technology checks remain separate. No release from this branch.

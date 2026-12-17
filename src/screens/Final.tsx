@@ -13,7 +13,7 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   const { busy, error, run } = useAction(refresh)
 
   return (
-    <Screen
+    <Screen brand="final"
       screenKey="final"
       footer={
         <div className="flex flex-col gap-2">

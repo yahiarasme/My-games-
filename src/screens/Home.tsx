@@ -47,7 +47,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
     return (
       <Screen brand="home">
         <header className="flex items-center justify-between gap-2 pt-1">
-          <Brand wordmark />
+          <Brand />
           <button onClick={() => navigate('/profile')} aria-label="ملفي الشخصي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
             <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
             <span className="max-w-28 truncate text-sm font-semibold">{profile.display_name}</span>
@@ -110,6 +110,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
   const browsing = mode === 'host' && !game
   return (
     <Screen
+      brand={browsing ? 'library' : 'setup'}
       footer={
         browsing ? undefined : (
           <Button block onClick={submit} disabled={!canSubmit || busy}>
@@ -128,7 +129,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
               <button
                 key={item.id}
                 aria-label={item.name}
-                className="min-w-0 rounded-3xl bg-surface p-4 ring-1 ring-line transition hover:ring-ink"
+                className="game-choice min-w-0 rounded-2xl bg-surface p-4"
                 onClick={() => {
                   setGame(item)
                   setOptions({ rounds: Math.min(item.questions, 5), seconds: 30, difficulties: [] })

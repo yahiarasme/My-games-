@@ -25,7 +25,7 @@ export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']
     })
 
   return (
-    <Screen
+    <Screen brand="setup"
       screenKey="settings"
       footer={
         <div className="flex flex-col gap-2">

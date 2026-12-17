@@ -33,7 +33,7 @@ export function Field({
 }
 
 const control =
-  'min-h-11 w-full rounded-xl bg-surface px-3 text-base text-ink ring-1 ring-line outline-none transition focus:ring-2 focus:ring-ink disabled:opacity-60'
+  'min-h-11 w-full rounded-xl bg-surface px-3 text-base text-ink ring-1 ring-control outline-none transition focus:ring-2 focus:ring-ink disabled:opacity-60'
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={cn(control, 'pe-8', className)} {...props} />
@@ -68,7 +68,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'min-h-9 rounded-lg px-3 text-sm font-semibold transition',
+            'min-h-11 rounded-lg px-3 text-sm font-semibold transition',
             value === o.value ? 'bg-ink text-white' : 'text-ink-soft hover:bg-surface',
           )}
         >
@@ -99,9 +99,9 @@ export function Banner({ tone = 'info', children }: { tone?: 'info' | 'error' | 
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
         'rounded-xl px-4 py-3 text-sm',
-        tone === 'error' && 'bg-error/10 text-ink',
-        tone === 'success' && 'bg-success/15 text-ink',
-        tone === 'info' && 'bg-blue/10 text-ink',
+        tone === 'error' && 'bg-(--error-surface) text-error',
+        tone === 'success' && 'bg-(--success-surface) text-success',
+        tone === 'info' && 'bg-(--sky)/20 text-(--color-info)',
       )}
     >
       {children}

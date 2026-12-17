@@ -56,7 +56,7 @@ export function Lobby({
   const name = room.settings.library_name ?? game.name
 
   return (
-    <Screen
+    <Screen brand="lobby"
       screenKey="lobby"
       footer={
         isHost ? (
@@ -150,7 +150,7 @@ export function Lobby({
                   {p.display_name}
                 </span>
                 {p.id === room.host_player_id && (
-                  <span className="rounded-full bg-primary/25 px-3 py-1 text-xs font-bold text-ink">المضيف</span>
+                  <span className="rounded-lg bg-reward px-3 py-1 text-xs font-bold text-ink">المضيف</span>
                 )}
               </motion.li>
             ))}

@@ -8,10 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Dark text on orange: white on #FF8243 fails contrast (plan.md §16).
-        primary: 'bg-primary text-ink hover:bg-primary-strong',
+        primary: 'action-primary bg-primary text-ink hover:bg-primary-strong',
         dark: 'bg-ink text-white hover:bg-ink/90',
-        secondary: 'bg-surface text-ink ring-1 ring-line hover:bg-bg',
+        secondary: 'bg-surface text-ink ring-1 ring-control hover:bg-bg',
         ghost: 'text-ink-soft hover:bg-ink/5',
       },
       size: {

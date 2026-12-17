@@ -22,7 +22,7 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }
         {answers.length > 0 && (
           <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
             <div className="min-w-0 flex-1 self-center">
-              <span className="font-semibold text-[#227749]">الإجابات الصحيحة </span>
+              <span className="font-semibold text-success">الإجابات الصحيحة </span>
               <span id="answer-key" className={expanded || answers.length <= 5 ? '' : 'line-clamp-2'}>
                 {(expanded ? answers : answers.slice(0, 5)).join('، ')}
               </span>

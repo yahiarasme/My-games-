@@ -26,8 +26,8 @@ function MultiChips({
   const all = selected.length === 0
   const chip = (active: boolean) =>
     cn(
-      'inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
-      active ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
+      'inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ring-1 transition disabled:opacity-60',
+      active ? 'bg-ink text-white ring-ink' : 'bg-surface ring-control hover:bg-bg',
     )
   return (
     <fieldset className="flex flex-col gap-2">
@@ -86,7 +86,7 @@ function Chips({
             onClick={() => onPick(o)}
             className={cn(
               'min-h-11 min-w-14 flex-1 rounded-xl px-1 text-sm font-semibold ring-1 transition disabled:opacity-60',
-              value === o ? 'bg-ink text-white ring-ink' : 'bg-bg ring-line',
+              value === o ? 'bg-ink text-white ring-ink' : 'bg-surface ring-control hover:bg-bg',
             )}
           >
             <span className="num">{o}</span> {typeof suffix === 'function' ? suffix(o) : suffix}
