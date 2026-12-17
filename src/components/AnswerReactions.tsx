@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
+import { OnionSticker } from './OnionSticker'
 import './reactions.css'
 
 const labels = { pro: 'حرام عليك', laugh: 'أحلى فتي', doubt: 'جبتها منين؟' }
@@ -10,6 +11,7 @@ const empty: AnswerReaction[] = []
 export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<void> } | null>(null)
 
 function Sticker({ kind }: { kind: ReactionKind }) {
+  if (kind === 'pro') return <OnionSticker />
   return <img alt="" draggable="false" src={`${import.meta.env.BASE_URL}reactions/${kind}.webp`} />
 }
 

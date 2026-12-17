@@ -28,7 +28,7 @@
 }
 .reaction-picker button:is(:hover,:focus-visible) { background: var(--cream); }
 .reaction-picker button[aria-pressed=true] { background: var(--yellow); }
-.reaction-picker img { width: min(17vw, 68px); height: min(17vw, 68px); object-fit: contain; }
+.reaction-picker :is(img, .onion) { width: min(17vw, 68px); height: min(17vw, 68px); object-fit: contain; }
 .reaction-chip {
   position: relative;
   display: inline-flex;
@@ -41,7 +41,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.reaction-chip img { width: 23px; height: 23px; object-fit: contain; }
+.reaction-chip :is(img, .onion) { width: 23px; height: 23px; object-fit: contain; }
 .reaction-chip[data-mine=true] { background: var(--cream); border-color: var(--orange); }
 .reaction-burst {
   width: max-content;
@@ -66,14 +66,13 @@
 }
 .reaction-burst[data-kind=laugh] { background: var(--sky); }
 .reaction-burst[data-kind=doubt] { background: var(--cream); }
-.reaction-burst img { flex: none; width: 35px; height: 35px; object-fit: contain; }
+.reaction-burst :is(img, .onion) { flex: none; width: 35px; height: 35px; object-fit: contain; }
 @keyframes settle {
   0% { opacity: 0; transform: scale(.3); }
   100% { opacity: 0; transform: scale(.82); }
   14% { opacity: 1; transform: scale(1.03) rotate(-3deg); }
   26%,80% { opacity: 1; transform: scale(1) rotate(-2deg); }
 }
-@keyframes cheer { 35% { transform: translateY(-7px) rotate(-8deg) scale(1.12); filter: brightness(1.25); } 70% { transform: translateY(1px) scale(.97); } }
 @keyframes laugh { 25% { transform: rotate(-13deg); } 75% { transform: rotate(11deg) translateY(-3px); } }
 @keyframes doubt { 50% { transform: rotate(17deg) scale(1.08); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -90,7 +89,6 @@
     color: var(--orange);
     animation: pop-accent .7s 2;
   }
-  :is(.reaction-picker button, .reaction-burst)[data-kind=pro]::after { content: '✦'; color: #fdbb00; }
   :is(.reaction-picker button, .reaction-burst)[data-kind=doubt]::after { content: '؟'; }
   :is(.reaction-picker button, .reaction-burst)[data-kind=laugh]::after {
     width: 7px; height: 10px;
@@ -98,16 +96,15 @@
     border-radius: 0 100% 60% 100%;
     animation-name: splash;
   }
-  .reaction-burst[data-kind=pro] img { animation: cheer .6s 2; }
   .reaction-burst[data-kind=laugh] img { animation: laugh .24s 5; }
   .reaction-burst[data-kind=doubt] img { animation: doubt .95s; }
   /* 1.2 seconds of movement followed by one second at rest. */
-  :is(.reaction-picker button, .reaction-chip) > img { animation: repeat-cheer 2.2s infinite; }
+  :is(.reaction-picker button, .reaction-chip) > img { animation-duration: 2.2s; animation-iteration-count: infinite; }
   :is(.reaction-picker button, .reaction-chip)[data-kind=laugh] > img { animation-name: repeat-laugh; }
   :is(.reaction-picker button, .reaction-chip)[data-kind=doubt] > img { animation-name: repeat-doubt; }
   .reaction-picker button[data-kind]::after { animation: repeat-accent 2.2s infinite; }
   .reaction-picker button[data-kind=laugh]::after { animation-name: repeat-splash; }
-  .reaction-picker button:active img { scale: 1.15; }
+  .reaction-picker button:active :is(img, .onion) { scale: 1.15; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reaction-burst { animation-name: quiet-reaction; }
@@ -123,11 +120,6 @@
   100% { transform: translate(10px, 16px) rotate(25deg); opacity: 0; }
 }
 
-@keyframes repeat-cheer {
-  10%, 37% { transform: translateY(-10%) rotate(-8deg) scale(1.12); filter: brightness(1.25); }
-  20%, 47% { transform: translateY(2%) scale(.97); }
-  0%, 27%, 54.55%, 100% { transform: none; filter: none; }
-}
 @keyframes repeat-laugh {
   5%, 16%, 27%, 38%, 49% { transform: rotate(-13deg); }
   10%, 21%, 32%, 43% { transform: rotate(11deg) translateY(-5%); }
@@ -144,4 +136,50 @@
 @keyframes repeat-splash {
   16% { opacity: 1; }
   54.55%, 100% { transform: translate(10px, 16px) rotate(25deg); opacity: 0; }
+}
+
+/* The eyebrow lift leads the shake. The tassel trails it, then a tear rolls off. */
+.reaction-burst[data-kind=pro] { background: #f6ccff; }
+@media (prefers-reduced-motion: no-preference) {
+  .onion-head { transform-origin: 60px 94px; animation-name: onion-shake; }
+  .onion-face { animation-name: onion-look; }
+  .onion-tassel { transform-origin: 93px 20px; animation-name: onion-swing; }
+  .onion-brows { animation-name: onion-plead; }
+  .onion-lip { animation-name: onion-quiver; }
+  .onion-tear { animation-name: onion-drop; }
+  .onion :is(.onion-head, .onion-face, .onion-tassel, .onion-brows, .onion-lip, .onion-tear) {
+    animation-duration: 2.2s;
+    animation-iteration-count: infinite;
+  }
+  .reaction-burst .onion * { animation-iteration-count: 1; }
+}
+@keyframes onion-shake {
+  10%, 33% { transform: rotate(-7deg); }
+  22% { transform: rotate(7deg); }
+  45% { transform: rotate(3deg); }
+  0%, 54.55%, 100% { transform: none; }
+}
+@keyframes onion-look {
+  10%, 33% { transform: translate(-4px, -2px); }
+  22% { transform: translate(4px, -2px); }
+  0%, 54.55%, 100% { transform: none; }
+}
+@keyframes onion-swing {
+  14%, 37% { transform: rotate(28deg); }
+  26%, 46% { transform: rotate(-23deg); }
+  0%, 54.55%, 100% { transform: none; }
+}
+@keyframes onion-plead {
+  9%, 30% { transform: translateY(-5px); }
+  0%, 48%, 100% { transform: none; }
+}
+@keyframes onion-quiver {
+  12%, 21%, 30%, 39% { transform: translateY(3px); }
+  0%, 17%, 26%, 35%, 44%, 100% { transform: none; }
+}
+@keyframes onion-drop {
+  0%, 14%, 54.55%, 100% { opacity: 1; transform: none; }
+  35% { opacity: 1; transform: translate(3px, 12px); }
+  44% { opacity: 0; transform: translate(5px, 23px); }
+  45% { opacity: 0; transform: translateY(-4px); }
 }
