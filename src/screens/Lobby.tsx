@@ -1,4 +1,4 @@
-import { Clock3, Layers, Settings } from 'lucide-react'
+import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
@@ -142,16 +142,21 @@ export function Lobby({
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }}
                 className="flex min-w-0 flex-col items-center gap-1.5"
               >
-                <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                <span className="relative flex">
+                  <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                  {p.id === room.host_player_id && (
+                    <span role="img" aria-label="المضيف" title="المضيف"
+                      className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
+                      <Crown size={14} strokeWidth={2.5} aria-hidden />
+                    </span>
+                  )}
+                </span>
                 <span
                   title={p.display_name}
                   className={cn('w-full truncate text-center text-sm', p.id === me.player_id && 'font-bold')}
                 >
                   {p.display_name}
                 </span>
-                {p.id === room.host_player_id && (
-                  <span className="rounded-lg bg-reward px-3 py-1 text-xs font-bold text-ink">المضيف</span>
-                )}
               </motion.li>
             ))}
           </AnimatePresence>
