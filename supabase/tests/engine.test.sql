@@ -201,8 +201,23 @@ select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '
 select tests.ok((select bool_and(e->>'answer' is null and e->>'points' = '0' and e->>'point_pick' is not null)
   from jsonb_array_elements(public.get_room_snapshot(:'code') #> '{round,reveal,results}') e), 'misses reveal spent values without answers or points');
 select public.next_round(:'room_id');
+select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'WAGER', 'closest opens the final wager after the last round');
+-- Let the vote, the stake and the final question time out (nobody staked, so no score moves).
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'room_id';
+set role authenticated;
+select public.get_room_snapshot(:'code') is not null;
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'room_id';
+set role authenticated;
+select tests.ok((public.get_room_snapshot(:'code') #>> '{round,is_final}')::boolean, 'final closest question starts');
+reset role;
+update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where room_id = :'room_id' and is_final;
+set role authenticated;
+select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'REVEAL', 'final closest question revealed');
+select public.next_round(:'room_id');
 select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
-select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'FINISHED', 'game finishes after last round');
+select tests.ok((:'snap'::jsonb -> 'room' ->> 'phase') = 'FINISHED', 'game finishes after the final question');
 reset role;
 select tests.ok((select sum((p ->> 'score')::int) from jsonb_array_elements(:'snap'::jsonb -> 'players') p)
                 = (select sum(points) from public.round_scores sc join public.rounds r on r.id = sc.round_id where r.room_id = :'room_id'),
@@ -539,6 +554,21 @@ select public.submit_answer(:'identity_round', '999999999',gen_random_uuid(),1);
 select tests.login(:profile_a);
 select tests.ok((select count(*) from public.player_match_results)=0,'no history before final state');
 select public.next_round(:'identity_room');
+-- Closest now has a final wager: let each stage time out, then finish.
+select tests.ok((select count(*) from public.player_match_results)=0,'no history during the final wager');
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'identity_room';
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'identity_room';
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
+reset role;
+update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where room_id = :'identity_room' and is_final;
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
+select public.next_round(:'identity_room');
 select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=1,'caller sees only their result');
 reset role;
 select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=3,'one result per active player');
@@ -558,6 +588,19 @@ reset role;
 update public.rounds set deadline_at=clock_timestamp()-interval '5 seconds' where id=:'second_round';
 set role authenticated;
 select public.get_room_snapshot(:'identity_code');
+select public.next_round(:'identity_room');
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'identity_room';
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
+reset role;
+update public.rooms set wager = jsonb_set(wager, '{deadline_at}', to_jsonb(clock_timestamp() - interval '1 second')) where id = :'identity_room';
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
+reset role;
+update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where room_id = :'identity_room' and is_final and session_number = 2;
+set role authenticated;
+select public.get_room_snapshot(:'identity_code') is not null;
 select public.next_round(:'identity_room');
 select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=2,'second session records a separate match');
 select tests.expect_error(format('select public.next_round(%L)', :'identity_room'), 'invalid_phase');

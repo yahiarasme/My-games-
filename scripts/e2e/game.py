@@ -194,6 +194,34 @@ with sync_playwright() as p:
     expect(g1.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=10_000)
     sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
     host.get_by_role("button", name="التالي", exact=True).click()
+
+    # Final wager (الأقرب صح has one too): the closest answer wins the stake.
+    host.get_by_role("button", name="السؤال الأخير 🎲").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_role("heading", name="مستوى الصعوبة")).to_be_visible(timeout=10_000)
+    level = host.locator("fieldset button").first.inner_text().strip()
+    for pg in (host, g1, g2):
+        pg.get_by_role("button", name=level, exact=True).click()
+    for pg in (host, g1, g2):
+        expect(pg.locator("fieldset button")).to_have_text(["٢٠ نقطة", "٠ نقطة"], timeout=10_000)
+    host.get_by_role("button", name="٢٠ نقطة", exact=True).click()
+    g1.get_by_role("button", name="٢٠ نقطة", exact=True).click()
+    g2.get_by_role("button", name="٠ نقطة", exact=True).click()
+    for pg in (host, g1, g2):
+        expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
+    target = float(sql(f"select (r.answer_snapshot->>'numeric_target') from rounds r join rooms m on m.id=r.room_id where m.code='{code}' and r.is_final"))
+    for pg, ans in ((host, target), (g1, target + 1000), (g2, target + 500)):
+        pg.locator("#answer").fill(f"{ans:g}")
+        pg.get_by_role("button", name="أرسل الإجابة").click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_text("نتيجة السؤال الأخير")).to_be_visible(timeout=10_000)
+    for pg, score in ((host, 20), (g1, -20), (g2, 0)):
+        expect(pg.locator(f'li[aria-current="true"] [aria-label="{score} نقطة"]')).to_be_visible()
+    host.screenshot(path=f"{OUT}/07b-closest-wager.png", full_page=True)
+    ok("closest final wager: +20 for the closest stake, -20 for a far one, 0 for stake 0")
+
+    host.get_by_role("button", name="التالي", exact=True).click()
     expect(host.get_by_role("button", name="النتائج النهائية")).to_be_visible(timeout=15_000)
     host.get_by_role("button", name="النتائج النهائية").click()
     for pg in (host, g1, g2):
