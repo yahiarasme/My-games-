@@ -8,6 +8,7 @@ The server applies every rule; clients only display results.
 - One answer per player per round. No edits after a confirmed submission.
 - The server clock decides the deadline. Answers arriving after the deadline plus a 1 s in-flight grace are rejected.
 - Each player starts with values 1 through the actual round count in a library game. Legacy rooms use the configured count. Each accepted answer spends one value, win or lose. Without an explicit pick, the answer uses the lowest unused value. Without an accepted answer, the player scores zero and spends the lowest unused value even if a higher value was selected locally. Spectators spend nothing. Picks are private until reveal. Play again resets every player’s choices.
+- In later questions, used picks show the points outcome for the current player. Light green with a check means points earned. Light red with a cross means zero, including duplicates and timeouts. Host review determines the final outcome.
 - Each game determines who won. Every regular-round winner earns their own pick and everyone else earns zero. A separate final wager uses only its stake.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.

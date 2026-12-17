@@ -157,12 +157,15 @@ select public.next_round(:'room_id');
 select (public.get_room_snapshot(:'code') -> 'round' ->> 'id') as round2 \gset
 select tests.ok((public.get_room_snapshot(:'code') -> 'round' ->> 'eligible_count')::int = 4, 'late joiner plays from the next round');
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[1]'::jsonb, 'missed first round spends 1');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_pick_wins}' = '{"1":false}'::jsonb, 'timeout marks the lowest pick as lost');
 select tests.expect_error(format('select public.submit_answer(%L, ''10'', gen_random_uuid(), 1)', :'round2'), 'point_pick_used');
 select tests.ok(public.submit_answer(:'round2', '10', gen_random_uuid()) ->> 'point_pick' = '2', 'omitting pick uses next lowest');
 select tests.login(:g1);
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[3]'::jsonb, 'own picks survive reconnect');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_pick_wins}' = '{"3":true}'::jsonb, 'only the caller’s winning pick is returned');
 select tests.expect_error(format('select public.submit_answer(%L, ''5'', gen_random_uuid(), 3)', :'round2'), 'point_pick_used');
 select tests.ok(public.submit_answer(:'round2', '20', gen_random_uuid(), null) ->> 'point_pick' = '1', 'null pick fills lowest gap');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_pick_wins}' = '{"3":true}'::jsonb, 'current pick has no result yet');
 select tests.login(:g2);  select public.submit_answer(:'round2', '30', gen_random_uuid(), 1);
 select tests.login(:late);
 select tests.ok((public.get_room_snapshot(:'code') -> 'room' ->> 'phase') = 'ANSWERING', 'round stays open until all answer');
@@ -203,6 +206,7 @@ select public.update_room_settings(:'room_id','closest',10,60);
 select public.start_game(:'room_id');
 select tests.login(:g1);
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[]'::jsonb, 'play again resets picks');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_pick_wins}' = '{}'::jsonb, 'new session clears results');
 select tests.ok((public.submit_answer((public.get_room_snapshot(:'code') #>> '{round,id}')::uuid, '42', gen_random_uuid(), 10)->>'point_pick')::int = 10, 'ten rounds allow a ten-point pick');
 reset role;
 
@@ -412,6 +416,12 @@ begin
 
   perform tests.login(e);
   perform tests.ok(public.get_room_snapshot(code) #> '{round,my_used_picks}' = '[1]'::jsonb, 'missing unique answer spends lowest even after reviews');
+  perform tests.login(h);
+  perform tests.ok(public.get_room_snapshot(code) #> '{round,my_pick_wins}' = '{"2":false}'::jsonb, 'duplicate loses its pick');
+  perform tests.login(d);
+  perform tests.ok(public.get_room_snapshot(code) #> '{round,my_pick_wins}' = '{"2":true}'::jsonb, 'host approval awards the same pick for another player');
+  perform tests.login(c);
+  perform tests.ok(public.get_room_snapshot(code) #> '{round,my_pick_wins}' = '{"1":false}'::jsonb, 'host rejection marks the pick lost');
   perform tests.login(h);
   -- Round 2: three identical answers all score zero.
   select * into strict rd from public.rounds where room_id = rid and round_number = 2;

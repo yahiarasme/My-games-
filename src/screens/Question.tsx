@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Loader2 } from 'lucide-react'
+import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
 import { Card } from '@/components/ui/card'
@@ -92,18 +92,31 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             <div className="grid justify-items-center gap-x-2 gap-y-1" style={{ gridTemplateColumns: `repeat(${Math.min(values.length, 5)}, minmax(0, 1fr))` }}>
               {values.map(value => {
                 const used = round.my_used_picks.includes(value)
+                const won = used ? round.my_pick_wins?.[value] : undefined
+                const outcome = won === true ? '، كسبت' : won === false ? '، خسرت' : ''
                 return (
                   <button
                     type="button"
                     key={value}
                     disabled={used}
-                    aria-label={`قيمة ${value}${used ? '، مستخدمة' : ''}`}
+                    aria-label={`قيمة ${value}${used ? '، مستخدمة' + outcome : ''}`}
                     aria-pressed={pick === value}
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => setPick(value)}
-                    className="num aspect-square w-full max-w-14 min-w-11 rounded-full border-2 border-line bg-surface text-lg font-bold aria-pressed:border-primary aria-pressed:bg-primary disabled:bg-line disabled:text-ink-soft disabled:line-through"
+                    className={cn(
+                      'num relative aspect-square w-full max-w-14 min-w-11 rounded-full border-2 text-lg font-bold disabled:opacity-100',
+                      won === true ? 'border-[#a8dfbf] bg-[#ddf6e7] text-[#17623b]'
+                        : won === false ? 'border-[#f5b8b8] bg-[#ffe3e3] text-[#9e3030]'
+                        : used ? 'border-line bg-line text-ink-soft'
+                        : 'border-line bg-surface aria-pressed:border-primary aria-pressed:bg-primary',
+                    )}
                   >
                     {value}
+                    {won !== undefined && (
+                      <span aria-hidden className="absolute -end-0.5 -bottom-0.5 grid size-4 place-items-center rounded-full bg-current">
+                        {won ? <Check className="size-3 text-white" strokeWidth={3} /> : <X className="size-3 text-white" strokeWidth={3} />}
+                      </span>
+                    )}
                   </button>
                 )
               })}

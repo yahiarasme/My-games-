@@ -138,6 +138,8 @@ with sync_playwright() as p:
     host.get_by_role("button", name="الجولة التالية").click()
     for pg in (host, g1, g2):
         expect(pg.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=10_000)
+    expect(g1.get_by_role("button", name="قيمة 3، مستخدمة، كسبت")).to_have_css("background-color", "rgb(221, 246, 231)")
+    expect(g2.get_by_role("button", name="قيمة 3، مستخدمة، خسرت")).to_have_css("background-color", "rgb(255, 227, 227)")
     g2.locator("#answer").fill("4242")
     expect(g2.get_by_role("button", name="قيمة 3، مستخدمة")).to_be_disabled()
     g2.get_by_role("button", name="قيمة 2", exact=True).click()
@@ -145,7 +147,8 @@ with sync_playwright() as p:
     g2.reload()
     expect(g2.locator("#answer")).to_have_value("4242", timeout=10_000)
     expect(g2.get_by_role("button", name="قيمة 2")).to_have_attribute("aria-pressed", "true")
-    ok("draft restored after refresh (same player)")
+    expect(g2.get_by_role("button", name="قيمة 3، مستخدمة، خسرت")).to_be_disabled()
+    ok("draft and pick outcome restored after refresh (same player)")
     g2.get_by_role("button", name="أرسل الإجابة").click()
     expect(g2.get_by_role("button", name="وصلت إجابتك ✓")).to_be_visible()
 

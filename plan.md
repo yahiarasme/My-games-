@@ -349,3 +349,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Compact player answers (2026-12-17)
 - Live submissions and results share a right-to-left player row with a highlighted current player. Live rows show only the avatar, name and answer. Points appear after reveal. Non-submitters stay in the result list.
 - The trophy toggles the match leaderboard. The editable score circle replaces the separate host switch. The headline, repeated pick, distance and unused-answer list are omitted. Scoring and server visibility rules are unchanged.
+
+### Personal pick history (migration 015)
+- The shared regular-round picker shows disabled previous values in light green with a check when they earned points, or light red with a cross for zero points. This includes duplicates, rejections and timeouts. The current selection stays orange.
+- The room snapshot derives my_pick_wins from the caller's previous regular scores in the current match. Host corrections and reconnects use the same score ledger. The wager is separate. No new stored data.

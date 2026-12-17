@@ -74,6 +74,7 @@ All game rules, deadlines and scoring run in Postgres functions. Players never w
      12. `…012_final_wager.sql`
      13. `…013_live_answers.sql`
      14. `…014_unique_point_picks.sql` (shared scoring, apply before deploying the UI)
+     15. `…015_pick_outcomes.sql` (personal pick history in room snapshots)
    - Authentication → Rate Limits: anonymous sign-ins are limited per IP. Everyone at one gathering shares one Wi-Fi IP, so raise it for big groups.
 2. **App**
    ```bash

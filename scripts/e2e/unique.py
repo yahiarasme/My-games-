@@ -131,9 +131,10 @@ with sync_playwright() as p:
     ok(f"scores {scores}; the question bank is unchanged")
 
     host.get_by_role("button", name="الجولة التالية").click()
-    expect(g2.get_by_role("button", name="قيمة 2، مستخدمة")).to_be_disabled(timeout=10_000)
+    expect(g2.get_by_role("button", name="قيمة 2، مستخدمة، كسبت")).to_be_disabled(timeout=10_000)
     expect(g2.get_by_role("button", name="قيمة 1", exact=True)).to_have_attribute("aria-pressed", "true")
-    ok("review pays 2, next round disables it and defaults to 1")
+    expect(host.get_by_role("button", name="قيمة 1، مستخدمة، خسرت")).to_be_disabled()
+    ok("review pays 2, duplicate loses 1 and both values stay disabled")
     assert not errors, errors
     ok("no page errors")
     browser.close()
