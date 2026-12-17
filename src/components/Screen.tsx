@@ -5,11 +5,13 @@ import { cn } from '@/lib/cn'
 
 /** Mobile-first page shell with safe areas and a pinned bottom action area. */
 export function Screen({
+  brand,
   children,
   footer,
   className,
   screenKey,
 }: {
+  brand?: 'home' | 'profile' | 'question' | 'scores'
   children: ReactNode
   footer?: ReactNode
   className?: string
@@ -18,6 +20,7 @@ export function Screen({
   useKeyboardInset()
   return (
     <motion.main
+      data-eshta={brand}
       key={screenKey}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}

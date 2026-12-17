@@ -383,3 +383,11 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 
 ### Host review footer
 Removed the separate reject action. التالي resolves pending answers as wrong before opening standings. Build and 31 unit tests passed.
+
+### Eshta visual review (2026-12-17, phases 1–2 only)
+
+1. Audit the React screen shell, Tailwind utilities, Motion, shared primitives, existing profile catalog and hardcoded round colors.
+2. Scope the visual system to home, profile/identity, question and shared round standings. Keep the existing mobile column, controls, keyboard behavior, timing and game assets.
+3. Wait for design approval before extending to other screens. Then check real devices, multiplayer, account linking and both game flows before considering release.
+
+No migration or new dependency. See [design/README.md](design/README.md) for tokens, assets and review boundaries.

@@ -58,7 +58,7 @@ export function Leaderboard({
             style={{ zIndex: move > 0 ? 1 : 0 }}
             className={cn(
               'relative flex items-center gap-2 rounded-2xl bg-surface px-3 py-2.5 ring-1 ring-line',
-              gained && p.rank === 1 && ready && 'bg-[#fff3d4]',
+              gained && p.rank === 1 && ready && 'leader',
               p.id === meId && 'ring-2 ring-ink',
             )}
           >
@@ -70,18 +70,18 @@ export function Leaderboard({
             </span>
             {move !== 0 && (
               <span dir="ltr" aria-label={move > 0 ? `صعد ${move}` : `تراجع ${-move}`}
-                className={cn('num flex items-center text-xs font-bold', move > 0 ? 'text-[#17623b]' : 'text-[#a52e2e]')}>
+                className={cn('num flex items-center text-xs font-bold', move > 0 ? 'text-success' : 'text-error')}>
                 <Arrow size={14} aria-hidden />{Math.abs(move)}
               </span>
             )}
             {gained && (
               <span dir="ltr" className={cn('num w-11 rounded-full py-1 text-center text-sm font-bold',
-                plus > 0 ? 'bg-[#ddf6e7] text-[#17623b]' : plus < 0 ? 'bg-[#ffe3e3] text-[#9e3030]' : 'bg-black/5 text-ink-soft',
+                plus > 0 ? 'pick-win' : plus < 0 ? 'pick-loss' : 'bg-black/5 text-ink-soft',
                 stage === 0 && !reduce && 'invisible')}>
                 {plus > 0 ? `+${plus}` : plus < 0 ? `−${-plus}` : '0'}
               </span>
             )}
-            <span className="min-w-12 text-center text-lg font-bold">
+            <span className="total min-w-12 text-center text-lg font-bold">
               <Score value={stage === 1 && !reduce ? p.score + plus : p.score} />
             </span>
           </motion.li>

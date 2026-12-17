@@ -26,6 +26,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
 
   return (
     <Screen
+      brand={showing ? 'scores' : undefined}
       screenKey={`r-${round.id}-${showing}`}
       footer={
         snap.me.is_host ? (

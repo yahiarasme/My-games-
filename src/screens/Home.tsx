@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
-import type { PlayerProfile } from '@/lib/identity'
+import { avatarUrl, type PlayerProfile } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
 export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
@@ -45,21 +45,24 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
 
   if (mode === 'home')
     return (
-      <Screen>
-        <header className="flex items-center justify-between gap-2 pt-6">
-          <Brand />
-          <button onClick={() => navigate('/profile')} aria-label="ملفي الشخصي" className="flex min-w-0 items-center gap-2 rounded-full bg-surface p-1 pe-3 ring-1 ring-line">
+      <Screen brand="home">
+        <header className="flex items-center justify-between gap-2 pt-1">
+          <Brand wordmark />
+          <button onClick={() => navigate('/profile')} aria-label="ملفي الشخصي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
             <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
             <span className="max-w-28 truncate text-sm font-semibold">{profile.display_name}</span>
           </button>
         </header>
-        <div className="my-auto flex flex-col gap-4 pb-16">
-          <h1 className="text-3xl font-bold">يلا نلعب!</h1>
-          <p className="mb-3 text-ink-soft">اجمع أصحابك والعبوا من جوالاتكم.</p>
+        <div className="my-auto flex flex-col gap-4 py-4">
+          <div className="friends" aria-hidden="true">
+            {(['tea', 'cream', 'falafel'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
+          </div>
+          <h1 className="text-center font-extrabold">يلا نلعب!</h1>
+          <p className="mb-3 text-center text-sm text-ink-soft">لمّ أصحابك والعبوا من موبايلاتكم.</p>
           {(
             [
               ['/host', 'استضف لعبة', 'اختر اللعبة وشارك رمز الغرفة', Crown, 'bg-primary'],
-              ['/join', 'انضم لغرفة', 'أدخل الرمز اللي أرسله لك المضيف', Ticket, 'bg-purple/20'],
+              ['/join', 'انضم لغرفة', 'أدخل الرمز اللي أرسله لك المضيف', Ticket, 'bg-ink text-surface'],
             ] as const
           ).map(([path, title, hint, Icon, color]) => (
             <button
@@ -67,15 +70,15 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
               onClick={() => navigate(path)}
               aria-label={title}
               className={
-                'flex min-h-36 items-center gap-4 rounded-[2rem] p-5 text-start transition active:scale-[.98] ' + color
+                'entry flex items-center gap-3 rounded-2xl p-4 text-start ' + color
               }
             >
-              <span className="grid size-14 shrink-0 -rotate-6 place-items-center rounded-2xl bg-surface">
+              <span className="grid size-12 shrink-0 -rotate-6 place-items-center rounded-xl bg-surface text-ink">
                 <Icon size={30} />
               </span>
               <span className="flex-1">
                 <strong className="block text-xl">{title}</strong>
-                <span className="mt-2 block text-sm leading-relaxed">{hint}</span>
+                <span className="mt-1 block text-xs font-medium leading-relaxed">{hint}</span>
               </span>
               <ArrowLeft size={22} />
             </button>
