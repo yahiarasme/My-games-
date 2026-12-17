@@ -7,8 +7,22 @@ export function ClosestInput({ value, onChange, editable, unit }: {
   unit?: string
 }) {
   const parsed = parseAnswerNumber(value)
+  const negative = /^\s*[-−]/.test(value)
+  // Phone number pads (iOS decimal pad, some Android keyboards) have no minus
+  // key, so years before 1 AD / 1 AH need this toggle.
+  const toggleSign = () => onChange(negative ? value.replace(/^\s*[-−]/, '') : `-${value.trimStart()}`)
   return (
     <>
+      <button
+        type="button"
+        onClick={toggleSign}
+        disabled={!editable}
+        aria-label={negative ? 'إلغاء السالب' : 'اجعلها بالسالب'}
+        aria-pressed={negative}
+        className="num grid size-11 shrink-0 place-items-center rounded-lg text-xl font-bold text-ink-soft ring-1 ring-line aria-pressed:bg-ink aria-pressed:text-bg disabled:opacity-50"
+      >
+        ±
+      </button>
       <input
         autoFocus
         id="answer"
