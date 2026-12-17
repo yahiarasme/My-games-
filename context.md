@@ -131,3 +131,7 @@ Players can join quickly, complete all three games, recover from temporary conne
 - Release checks included 29 unit tests, a production build, local PostgreSQL tests with concurrent submissions and browser tests for both games, wagers, mobile keyboard layouts and offline recovery. Browser tests used a local stand-in. Testing on real phones at a gathering with Supabase Realtime remains open.
 - The next planned game is الأغلبية تكسب. Other planned work includes host failover, integrity modes, PWA support and accessibility improvements.
 - Private browsing sessions lose guest identity on close. The older `lamma_private` schema is unrelated to the active engine.
+
+### Public legal pages
+
+Arabic/English privacy and terms are static public pages with homepage footer links, separate from the player identity frontend. The privacy policy covers anonymous authentication, room records, device storage, existing profile/result storage and conditional Google linking. No account deletion or auth configuration changes are part of this release.
