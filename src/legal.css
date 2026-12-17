@@ -1,0 +1,19 @@
+.legal-shell { max-width: 48rem; margin-inline: auto; padding: max(env(safe-area-inset-top), 1rem) 1rem max(env(safe-area-inset-bottom), 1.5rem); }
+.legal-header, .legal-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.legal-header { padding-block: 0.5rem 1.5rem; }
+.legal-brand { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.5rem; font-weight: 700; }
+.legal-brand img { width: 2rem; height: 2rem; }
+.legal-home, .legal-footer a { text-decoration: underline; text-underline-offset: .2em; font-size: .8rem; }
+.legal-languages { display: flex; gap: .5rem; margin-block-end: 1rem; }
+.legal-languages a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1.25rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 2rem; font-weight: 600; }
+.legal-languages a:hover { background: var(--color-primary); }
+.legal-shell article { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1.5rem; padding: clamp(1rem, 4vw, 2rem); margin-block-end: 1rem; scroll-margin-top: 1rem; }
+.legal-shell article h1 { font-size: clamp(1.5rem, 5vw, 2.25rem); font-weight: 700; line-height: 1.4; }
+.legal-date { color: var(--color-ink-soft); font-size: .8rem; margin-block: .5rem 1.5rem; }
+.legal-shell section + section { border-block-start: 1px solid var(--color-line); }
+.legal-shell section { padding-block: 1rem; }
+.legal-shell section:last-child { padding-block-end: 0; }
+.legal-shell h2 { font-size: 1.05rem; font-weight: 700; margin-block-end: .5rem; }
+.legal-shell section p { font-size: .95rem; line-height: 2; overflow-wrap: anywhere; }
+.legal-shell section a { text-decoration: underline; text-underline-offset: .2em; font-weight: 500; }
+.legal-footer { padding: .75rem .25rem; color: var(--color-ink-soft); }

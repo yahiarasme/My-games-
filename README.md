@@ -107,3 +107,7 @@ The [browser suites](scripts/e2e/README.md) use local PostgreSQL and a test stan
 - `plan.md`: full scope, roadmap (§11), implementation log (§19)
 - `AGENTS.md`: code layout, commands, rules for contributors and AI agents
 - `GAME_RULES.md`: rules per game and the question bank
+
+### Public legal pages
+
+The bilingual Privacy Policy (`/privacy/`) and Terms of Service (`/terms/`) are independent static Vite HTML entries with shared brand typography and colors. They need no account or Supabase session. The homepage footer links to both. Keep their disclosures aligned with actual backend and player identity behavior; review them before enabling additional data collection. No self-service deletion is implemented.
