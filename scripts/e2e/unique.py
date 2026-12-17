@@ -130,7 +130,7 @@ with sync_playwright() as p:
     ok("host changes one duplicate only; guest can expand and collapse the key")
 
     g2.screenshot(path=f"{OUT}/unique-03-guest-reveal.png", full_page=True)
-    expect(host.get_by_role("button", name=re.compile("الجولة التالية|النتائج النهائية|السؤال الأخير"))).to_be_enabled()
+    expect(host.get_by_role("button", name="التالي", exact=True)).to_be_enabled()
     scores = sql(f"select string_agg(p.display_name || '=' || sc.points, ',' order by p.joined_at) from round_scores sc "
                  f"join players p on p.id = sc.player_id join rooms r on r.id = p.room_id where r.code = '{code}'")
     assert scores == "هند=0,سارة=0,عمر=2", scores
@@ -139,6 +139,11 @@ with sync_playwright() as p:
     assert bank == "0", bank
     ok(f"scores {scores}; the question bank is unchanged")
 
+    host.get_by_role("button", name="التالي", exact=True).click()
+    expect(host.get_by_text("+2", exact=True)).to_be_visible()
+    host.get_by_role("button", name="رجوع للإجابات").click()
+    expect(host.get_by_text("نتيجة الجولة 1 من")).to_be_visible()
+    host.get_by_role("button", name="التالي", exact=True).click()
     host.get_by_role("button", name="الجولة التالية").click()
     expect(g2.get_by_role("button", name="قيمة 2، مستخدمة، كسبت")).to_be_disabled(timeout=10_000)
     expect(g2.get_by_role("button", name="قيمة 1", exact=True)).to_have_attribute("aria-pressed", "true")

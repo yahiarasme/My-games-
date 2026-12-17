@@ -126,3 +126,6 @@ Players can join quickly, complete all three games, recover from temporary conne
 
 ### Individual reviews and production (2026-12-17)
 The host can override a submitted answer per player in either game at reveal. Approving one duplicate leaves the others unchanged. Only the current match is affected. Show up to five accepted answers before expanding the key. Deploy tested changes to main and verify the Cloudflare production domain https://games.yahiarasme.com/ including the built assets. Apply required database migrations before the client update.
+
+### Shared score review (2026-12-17)
+The owner approved launch. Migration 017 was applied and verified on Supabase before the client release. The host shows the round standings to everyone before starting the next question or opening results.

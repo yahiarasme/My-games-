@@ -118,6 +118,7 @@ with sync_playwright() as p:
     ok("all three see round 1 results, including the weak link")
 
     # B) Round 2: g1 answers, closes the browser, comes back via the HOME page + code.
+    host.get_by_role("button", name="التالي", exact=True).click()
     host.get_by_role("button", name="الجولة التالية").click()
     expect(g1.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=10_000)
     g1.locator("#answer").fill("42")
@@ -145,6 +146,7 @@ with sync_playwright() as p:
     expect(host.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
     expect(g2.get_by_text("لا يوجد اتصال بالإنترنت", exact=False)).to_be_visible(timeout=10_000)
     g2.screenshot(path=f"{SHOTS_DIR}/r-offline.png")
+    host.get_by_role("button", name="التالي", exact=True).click()
     host.get_by_role("button", name="الجولة التالية").click()
     time.sleep(2)
     g2ctx.set_offline(False)

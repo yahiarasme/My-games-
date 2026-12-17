@@ -64,6 +64,7 @@ export const api = {
 
   setFinalStake: (roomId: string, stake: 0 | 20) => rpc<void>('set_final_stake', { p_room_id: roomId, p_stake: stake }),
 
+  setScoreboard: (roundId: string, visible: boolean) => rpc<void>('set_scoreboard', { p_round_id: roundId, p_visible: visible }),
   nextRound: (roomId: string) => rpc<void>('next_round', { p_room_id: roomId }),
 
   playAgain: (roomId: string) => rpc<void>('play_again', { p_room_id: roomId }),

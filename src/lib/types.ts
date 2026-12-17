@@ -53,6 +53,7 @@ export type AnswerStatus = 'accepted' | 'unknown' | 'rejected' | 'none'
 export type ReviewVerdict = 'correct' | 'wrong' | 'auto'
 
 export interface RoundView {
+  showing_scores?: boolean
   id: string
   round_number: number
   total_rounds: number

@@ -155,11 +155,22 @@ select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(public.g
                   where e ->> 'player_id' = :'g1_pid') = 0, 'host can reverse a closest winner');
 select public.review_player_answer(:'round1', :'g1_pid', true);
 
+select public.set_scoreboard(:'round1', true);
+select public.set_scoreboard(:'round1', true);
+select tests.login(:g1);
+select tests.ok(public.get_room_snapshot(:'code') #>> '{round,showing_scores}' = 'true', 'guest sees the shared board after retry');
+select tests.login(:host);
+select public.set_scoreboard(:'round1', false);
+select tests.ok(public.get_room_snapshot(:'code') #>> '{round,showing_scores}' = 'false', 'host can return to answers');
+select public.set_scoreboard(:'round1', true);
+
 -- Round 2: early lock when everyone (now including the late joiner) answers.
 select tests.login(:g1);
 select tests.expect_error(format('select public.next_round(%L)', :'room_id'), 'host_only');
 select tests.login(:host);
 select public.next_round(:'room_id');
+select tests.expect_error(format('select public.set_scoreboard(%L,true)', :'round1'), 'invalid_phase');
+select tests.ok(public.get_room_snapshot(:'code') #>> '{round,showing_scores}' = 'false', 'new round starts without a scoreboard');
 select (public.get_room_snapshot(:'code') -> 'round' ->> 'id') as round2 \gset
 select tests.ok((public.get_room_snapshot(:'code') -> 'round' ->> 'eligible_count')::int = 4, 'late joiner plays from the next round');
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,my_used_picks}' = '[1]'::jsonb, 'missed first round spends 1');
@@ -390,7 +401,9 @@ begin
   c_norm := pts -> (select id from public.players where auth_user_id = c)::text ->> 'normalized';
 
   perform tests.expect_error(format('select public.next_round(%L)', rid), 'review_pending');
+  perform tests.expect_error(format('select public.set_scoreboard(%L,true)',rd.id), 'review_pending');
   perform tests.login(b);
+  perform tests.expect_error(format('select public.set_scoreboard(%L,true)',rd.id), 'host_only');
   perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'')', rd.id, d_norm), 'host_only');
   perform tests.login(h);
   perform tests.expect_error(format('select public.review_answers(%L, array[''شيء'' ], ''correct'')', rd.id), 'invalid_request');
