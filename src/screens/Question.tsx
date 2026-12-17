@@ -4,6 +4,7 @@ import { Timer } from '@/components/Timer'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
+import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -15,34 +16,58 @@ export function Question({ snap, round, refresh }: { snap: RoomSnapshot; round: 
   const remaining = useCountdown(round.deadline_at)
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
   const locked = remaining <= 0
+  // المتكرر غلط: once I've answered, show everyone's answers as they arrive instead of a waiting screen.
+  const compact = round.game_type === 'unique_answer'
+  const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
 
   return (
     <Screen
       screenKey={`q-${round.id}`}
       footer={
-        round.i_am_eligible ? (
+        round.i_am_eligible && !showLive ? (
           <AnswerFooter key={round.id} snap={snap} round={round} locked={locked} refresh={refresh} />
         ) : undefined
       }
     >
+      {!compact && (
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-lg font-bold">
-            الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+            {round.is_final ? (
+              'السؤال الأخير 🎲'
+            ) : (
+              <>
+                الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+              </>
+            )}
           </span>
           <SubmittedProgress submitted={round.submitted_count} total={round.eligible_count} />
         </div>
         <Timer remainingMs={remaining} totalMs={totalMs} />
       </header>
+      )}
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-        <Card className="flex flex-col gap-3">
-          <div className="flex gap-2 text-xs">
-            <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
-          </div>
-          <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
-        </Card>
+        {compact ? (
+          // المتكرر غلط: just the question with the countdown beside it.
+          <Card className="flex items-center gap-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {round.is_final && <span className="text-sm font-semibold text-ink-soft">السؤال الأخير 🎲</span>}
+              <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
+            </div>
+            <Timer remainingMs={remaining} totalMs={totalMs} />
+          </Card>
+        ) : (
+          <Card className="flex flex-col gap-3">
+            <div className="flex gap-2 text-xs">
+              <span className="rounded-full bg-bg px-2.5 py-1 ring-1 ring-line">{DIFFICULTY[round.question.difficulty]}</span>
+            </div>
+            <h1 className="text-2xl leading-relaxed font-bold">{round.question.prompt}</h1>
+          </Card>
+        )}
       </motion.div>
+
+      {showLive && <LiveAnswers round={round} players={snap.players} meId={snap.me.player_id} />}
 
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">انضممت أثناء هذه الجولة. شاهد الآن، وستلعب من الجولة القادمة.</Card>

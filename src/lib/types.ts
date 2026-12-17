@@ -1,4 +1,5 @@
-export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'FINISHED' | 'EXPIRED'
+export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'WAGER' | 'FINISHED' | 'EXPIRED'
+export type Difficulty = 'easy' | 'medium' | 'hard'
 export type GameTypeId = 'closest' | 'unique_answer' | 'majority'
 
 export interface RoomSettings {
@@ -9,6 +10,8 @@ export interface RoomSettings {
   answer_seconds: number
   early_lock: boolean
   submit_grace_ms: number
+  /** seconds for each wager stage (vote, then stake); the server default is 20 */
+  wager_seconds?: number
   difficulties?: ('easy' | 'medium' | 'hard')[]
 }
 
@@ -41,6 +44,8 @@ export interface RevealResult {
   /** the accepted answer the system matched, whatever the host decided */
   matched?: string | null
   same_count?: number | null
+  /** final question only: the 20 or 0 the player staked */
+  stake?: number | null
 }
 
 /** accepted = counts; unknown = waiting for the host; rejected = wrong; none = no answer. */
@@ -51,6 +56,10 @@ export interface RoundView {
   id: string
   round_number: number
   total_rounds: number
+  /** the last wager question, played after the regular rounds */
+  is_final: boolean
+  /** the next step after this reveal is the final wager (المتكرر غلط) */
+  next_is_final: boolean
   game_type: GameTypeId
   state: 'ANSWERING' | 'REVEAL' | 'SKIPPED'
   question: {
@@ -65,6 +74,8 @@ export interface RoundView {
   submitted_count: number
   i_am_eligible: boolean
   my_used_picks: number[]
+  /** المتكرر غلط: what others have submitted so far; only sent once I have submitted myself */
+  live_answers?: { player_id: string; answer: string }[]
   my_submission: {
     receipt_id: string
     answer: string
@@ -94,6 +105,22 @@ export interface RoomSnapshot {
   me: { player_id: string; role: 'host' | 'player'; is_host: boolean }
   players: PlayerView[]
   round: RoundView | null
+  wager: WagerView | null
+}
+
+/** The final-question wager, while room.phase is WAGER. Stakes of others stay private until the reveal. */
+export interface WagerView {
+  stage: 'vote' | 'stake'
+  available: Difficulty[]
+  deadline_at: string
+  /** set once the vote closes */
+  difficulty: Difficulty | null
+  votes: Record<Difficulty, number> | null
+  eligible_count: number
+  done_count: number
+  i_am_eligible: boolean
+  my_vote: Difficulty | null
+  my_stake: 0 | 20 | null
 }
 
 export interface JoinResult {

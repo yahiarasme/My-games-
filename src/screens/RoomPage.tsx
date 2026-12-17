@@ -11,6 +11,7 @@ import { JoinRoom } from './JoinRoom'
 import { Lobby } from './Lobby'
 import { Question } from './Question'
 import { Reveal } from './Reveal'
+import { Wager } from './Wager'
 
 export function RoomPage({ code }: { code: string }) {
   const { snapshot, fatal, connection, onlinePlayers, refresh } = useRoom(code)
@@ -49,6 +50,7 @@ export function RoomPage({ code }: { code: string }) {
   if (room.phase === 'LOBBY') body = <Lobby snap={snapshot} online={onlinePlayers} refresh={refresh} />
   else if (room.phase === 'ANSWERING' && round) body = <Question snap={snapshot} round={round} refresh={refresh} />
   else if (room.phase === 'REVEAL' && round) body = <Reveal snap={snapshot} round={round} refresh={refresh} />
+  else if (room.phase === 'WAGER' && snapshot.wager) body = <Wager snap={snapshot} wager={snapshot.wager} refresh={refresh} />
   else if (room.phase === 'FINISHED') body = <Final snap={snapshot} refresh={refresh} />
   else body = <Screen><Card className="mt-16 text-center">انتهت صلاحية هذه الغرفة.</Card></Screen>
 

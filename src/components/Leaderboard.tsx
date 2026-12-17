@@ -17,7 +17,7 @@ function Score({ value, animateFrom }: { value: number; animateFrom?: number }) 
     const controls = animate(mv, value, { duration: 0.5, ease: 'easeOut' })
     return () => controls.stop()
   }, [value, reduce, mv])
-  return <motion.span className="num">{text}</motion.span>
+  return <motion.span className="num" dir="ltr">{text}</motion.span>
 }
 
 export function Leaderboard({
@@ -53,7 +53,14 @@ export function Leaderboard({
               {p.display_name}
               {p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
             </span>
-            {plus > 0 && <span className="num rounded-full bg-success/20 px-2 py-0.5 text-xs font-bold text-ink">+{plus}</span>}
+            {plus !== 0 && (
+              <span
+                dir="ltr"
+                className={cn('num rounded-full px-2 py-0.5 text-xs font-bold text-ink', plus > 0 ? 'bg-success/20' : 'bg-error/20')}
+              >
+                {plus > 0 ? `+${plus}` : `−${-plus}`}
+              </span>
+            )}
             <span className="min-w-8 text-end text-lg font-bold">
               <Score value={p.score} animateFrom={animateScores ? p.score - plus : undefined} />
             </span>

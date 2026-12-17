@@ -54,7 +54,6 @@ export function UniqueInput({
           onChange={(e) => onChange(e.target.value)}
           placeholder="اكتب إجابة محدش هيفكر فيها"
           className="min-h-16 w-full rounded-3xl bg-transparent px-12 text-center text-xl font-bold outline-none placeholder:text-base placeholder:font-normal placeholder:text-ink-soft/50 disabled:text-ink"
-          aria-describedby="answer-hint"
         />
         <AnimatePresence>
           {status === 'confirmed' && (
@@ -74,9 +73,6 @@ export function UniqueInput({
           )}
         </AnimatePresence>
       </div>
-      <p id="answer-hint" className="text-center text-xs text-ink-soft">
-        التشكيل والهمزات والمسافات مش بتفرق. لو حد كتب نفس إجابتك، الاتنين ما ياخدوش نقط.
-      </p>
       <button type="submit" hidden aria-hidden tabIndex={-1} />
     </form>
   )

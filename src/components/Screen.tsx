@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { useKeyboardInset } from '@/hooks/useKeyboardInset'
 import { cn } from '@/lib/cn'
 
 /** Mobile-first page shell with safe areas and a pinned bottom action area. */
@@ -14,6 +15,7 @@ export function Screen({
   className?: string
   screenKey?: string
 }) {
+  useKeyboardInset()
   return (
     <motion.main
       key={screenKey}
@@ -24,7 +26,7 @@ export function Screen({
     >
       <div className={cn('flex flex-1 flex-col gap-4 pb-4', className)}>{children}</div>
       {footer && (
-        <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-4 pt-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div style={{ bottom: 'var(--kb-inset, 0px)' }} className="sticky -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-4 pt-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
           {footer}
         </div>
       )}

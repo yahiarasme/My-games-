@@ -12,7 +12,7 @@ import type { RoomSnapshot, RoundView } from '@/lib/types'
 export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: RoundView; refresh: () => Promise<void> }) {
   const firstSeen = useFirstSeen(`reveal:${round.id}`)
   const { busy, error, run } = useAction(refresh)
-  const isLast = round.round_number >= round.total_rounds
+  const isLast = round.is_final || (round.round_number >= round.total_rounds && !round.next_is_final)
   const gained = Object.fromEntries((round.reveal?.results ?? []).map((r) => [r.player_id, r.points]))
   const unique = round.game_type === 'unique_answer'
   // Answers the system couldn't judge; the host decides before moving on.
@@ -38,7 +38,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
               </Button>
             )}
             <Button block onClick={() => run(() => api.nextRound(snap.room.id))} disabled={busy || pending.length > 0}>
-              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : isLast ? 'النتائج النهائية' : 'الجولة التالية'}
+              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
             </Button>
           </div>
         ) : (
@@ -50,7 +50,13 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
     >
       <header className="pt-2">
         <span className="text-lg font-bold">
-          نتيجة الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+          {round.is_final ? (
+            'نتيجة السؤال الأخير 🎲'
+          ) : (
+            <>
+              نتيجة الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+            </>
+          )}
         </span>
       </header>
 
