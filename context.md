@@ -22,6 +22,12 @@ Start with private gatherings and validate the experience before expanding to a 
 - Reliable recovery is a launch requirement, not a later enhancement.
 - No AI calls required during gameplay. No purchased UI kit, dedicated VPS or paid domain required for initial private testing, subject to hosting limits.
 
+### Egyptian player copy (2026-12-18)
+
+- Use conversational Egyptian Arabic for the player journey. Keep labels brief and keep numbers visible on every scoring decision. Preserve pack authors’ descriptions, questions, admin screens and legal wording.
+- The host is كبير القعدة. The entry choices are لمّ الشلة and ادخل مع صحابك. The final wager is سؤال الحسم.
+- Use the existing snapshot for contextual comments. Only identify the last player when the live submissions and eligible roster make the name unambiguous. Keep the observed winning streak local to this tab and room. Comments never influence scoring or readiness.
+
 ## 3. Initial games
 
 | Game | Core mechanic | Input |
@@ -50,9 +56,9 @@ Start with private gatherings and validate the experience before expanding to a 
 
 ### Answer review and standings
 
-- In both games, only the host sees the pencil on submitted answers. `review_player_answer` updates one player’s award using the original pick or stake. It cannot award a missed answer. التالي rejects any untouched pending submissions before showing standings.
+- In both games, only the host sees the pencil on submitted answers. `review_player_answer` updates one player’s award using the original pick or stake. It cannot award a missed answer. شوف الترتيب rejects any untouched pending submissions before showing standings.
 - In regular rounds, the result circle displays the value spent even when the award is zero. The picker uses five columns, left to right, with previous wins in light green and losses in light red. In المتكرر غلط the reveal includes up to five accepted answers and a control to expand the full key.
-- The trophy toggles a personal view. After pending verdicts are resolved, the host taps **التالي** to call `set_scoreboard`. The room stays in `REVEAL` and the snapshot exposes `round.showing_scores`. All players see the board, including after reconnect. **رجوع للإجابات** returns the whole room to review.
+- The trophy toggles a personal view. After pending verdicts are resolved, the host taps **شوف الترتيب** to call `set_scoreboard`. The room stays in `REVEAL` and the snapshot exposes `round.showing_scores`. All players see the board, including after reconnect. **نرجع للإجابات** returns the whole room to review.
 - `RoundStandings` uses settled round awards. Subtract each signed award from the current total to recover the previous standings. Count to the new totals, then reorder by competition rank. Show point differences separately from rank changes. Skip replay on refresh in the same tab and honor reduced motion.
 - Only the host continues with `next_round`. Opening the board does not draw another question, change scores or start a timer.
 

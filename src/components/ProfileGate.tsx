@@ -45,7 +45,7 @@ export function ProfileGate({ children, edit = false, invite = false, onEditSave
 
   function retry() { setStatus('loading'); setAttempt(a => a + 1) }
 
-  if (status === 'loading') return <div className="grid min-h-dvh place-items-center" role="status"><Loader2 className="size-8 animate-spin text-ink-soft" aria-label="جارٍ التحميل"/></div>
+  if (status === 'loading') return <div className="grid min-h-dvh place-items-center" role="status"><Loader2 className="size-8 animate-spin text-ink-soft" aria-label="بنحمّل"/></div>
   if (status === 'error') return <Screen><p role="alert" className="mt-16 text-center">{error}</p><Button onClick={retry}>حاول مرة تانية</Button></Screen>
   if (edit || !profile) return <Profile profile={profile} isGuest={isGuest} invite={invite} onSignedOut={() => { setProfile(null); retry() }} onSaved={p => {
     const first = !profile

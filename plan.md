@@ -419,3 +419,9 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 
 - Removed the smile-plus icon. Hold a submitted answer card for 450 ms or activate it with the keyboard. Moving more than 10 CSS pixels cancels the hold. Host score controls remain separate.
 - Picker and counter stickers repeat after a one-second rest. The confirmation burst still plays once. No new migration.
+
+### Egyptian player copy (2026-12-18, review branch)
+
+- Updated onboarding, room entry, invitations, settings, play, host review, standings, final wager, replay and recovery messages. The two stake amounts remain visible. No audio, new RPC or migration.
+- Added short contextual lines in src/lib/banter.ts. The room and turn select a stable variant through refresh. Ranking comments use reviewed results, and zero stakes do not imply a wrong answer. Consecutive wins require observed finishes in this room and tab.
+- Local checks included a production build with test settings, typecheck, lint, 36 unit tests and mobile browser runs for identity, admin, keyboard, connection recovery, both games and final wagers.

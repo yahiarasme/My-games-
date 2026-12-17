@@ -30,7 +30,7 @@ export function IdentityFields({
         />
       </label>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-ink-soft">اختر شخصيتك</legend>
+        <legend className="mb-2 text-sm font-medium text-ink-soft">اختار شخصيتك</legend>
         <div className="grid grid-cols-5 gap-2">
           {AVATARS.map((a) => (
             <button

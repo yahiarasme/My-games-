@@ -22,7 +22,7 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }
         {answers.length > 0 && (
           <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
             <div className="min-w-0 flex-1 self-center">
-              <span className="font-semibold text-success">الإجابات الصحيحة </span>
+              <span className="font-semibold text-success">الإجابات الصح </span>
               <span id="answer-key" className={expanded || answers.length <= 5 ? '' : 'line-clamp-2'}>
                 {(expanded ? answers : answers.slice(0, 5)).join('، ')}
               </span>
@@ -31,7 +31,7 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }
               <button type="button" aria-expanded={expanded} aria-controls="answer-key"
                 onClick={() => setExpanded(!expanded)}
                 className="flex min-h-10 shrink-0 items-center gap-1 font-semibold text-ink">
-                {expanded ? 'إخفاء' : `الكل (${answers.length})`}
+                {expanded ? 'لمّ الإجابات' : `الكل (${answers.length})`}
                 <ChevronDown aria-hidden className={expanded ? 'size-4 rotate-180' : 'size-4'} />
               </button>
             )}

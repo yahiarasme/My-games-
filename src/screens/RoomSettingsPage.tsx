@@ -34,16 +34,16 @@ export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']
             </p>
           )}
           <Button block disabled={busy} onClick={save}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ التغييرات'}
+            {busy ? 'بنحفظ…' : 'احفظ التغييرات'}
           </Button>
         </div>
       }
     >
       <header className="flex items-center gap-3">
-        <Button size="icon" variant="secondary" disabled={busy} aria-label="رجوع بدون حفظ" onClick={close}>
+        <Button size="icon" variant="secondary" disabled={busy} aria-label="ارجع من غير ما تحفظ" onClick={close}>
           <ArrowRight size={20} />
         </Button>
-        <h1 className="text-xl font-bold">إعدادات الغرفة</h1>
+        <h1 className="text-xl font-bold">إعدادات الأوضة</h1>
       </header>
       <p className="break-words text-ink-soft">{settings.library_name}</p>
       <GameOptionsForm count={settings.library_count ?? 10} options={draft} onChange={setDraft} disabled={busy} />

@@ -12,7 +12,7 @@ export function Timer({ remainingMs, totalMs }: { remainingMs: number; totalMs: 
 
   return (
     <div className="flex items-center gap-2" role="timer" aria-live={urgent ? 'assertive' : 'off'}>
-      {urgent && <span className="text-sm font-semibold text-error">أسرع!</span>}
+      {urgent && <span className="text-sm font-semibold text-error">إلحق!</span>}
       <motion.div
         animate={urgent && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }}
         transition={urgent && !reduce ? { duration: 0.8, repeat: Infinity } : { duration: 0.2 }}

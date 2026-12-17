@@ -28,11 +28,11 @@ Arabic-first, mobile-first party games for friends and family. One person create
 
 ## Playing a match
 
-1. Choose **استضف لعبة** to search the library and choose a pack, round count and answer time. Regular rounds draw from all available difficulty levels. In the lobby, the host can change settings from **الإعدادات**.
-2. Guests choose **انضم لغرفة** and enter the six-character code, or open an invite link or QR code. Everyone sees the pack and player list. The **المضيف** badge identifies the host.
+1. Choose **لمّ الشلة** to search the library and choose a pack, round count and answer time. Regular rounds draw from all available difficulty levels. In the lobby, the host can change settings from **الإعدادات**.
+2. Guests choose **ادخل مع صحابك** and enter the six-character code, or open an invite link or QR code. Everyone sees the pack and player list. The **كبير القعدة** badge identifies the host.
 3. Submit one answer and choose how many points to play for. In **المتكرر غلط**, a confirmed submission unlocks the live answer list. The answer key, judgments and other players’ picks stay hidden until reveal.
-4. At reveal, only the host can tap the pencil to change a submitted answer’s verdict. This updates that player’s points and rank for the match, even on a duplicate. It leaves other players’ awards and the question bank unchanged. The host must resolve pending answers before continuing.
-5. The trophy opens standings for the viewer. The host’s **التالي** shows the scoreboard to everyone. Scores count up or down, then rows move to the new ranks. The host can return to the answers or continue to the next question, wager or final podium. The next question timer waits for the host.
+4. At reveal, only the host can tap the pencil to change a submitted answer’s verdict. This updates that player’s points and rank for the match, even on a duplicate. It leaves other players’ awards and the question bank unchanged. Opening the scoreboard marks untouched pending answers wrong.
+5. The trophy opens standings for the viewer. The host’s **شوف الترتيب** shows the scoreboard to everyone. Scores count up or down, then rows move to the new ranks. The host can return to the answers or continue to the next question, wager or final podium. The next question timer waits for the host.
 
 ## Scoring
 

@@ -65,12 +65,12 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
             if (err.isNetwork) {
               if (serverNow() > deadline + graceMs) {
                 // It may still have landed; the next snapshot tells us either way.
-                setMessage('لم نتأكد بعد من وصول إجابتك قبل انتهاء الوقت.')
+                setMessage('لسه مش متأكدين إن إجابتك وصلت قبل انتهاء الوقت.')
                 settled.current()
                 return
               }
               attempt += 1
-              setMessage('الاتصال متقطع، نعيد إرسال إجابتك…')
+              setMessage('النت بيقطّع، بنبعت إجابتك تاني…')
               await sleep(Math.min(4_000, 500 * 2 ** attempt) * (0.5 + Math.random()))
               continue
             }
@@ -149,7 +149,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
   const submit = useCallback(async () => {
     if (status !== 'editing' || serverNow() >= deadline) return
     if (needsPick && pick === null) {
-      setMessage('اختر قيمة النقاط قبل الإرسال.')
+      setMessage('اختار هتلعب على كام الأول.')
       return
     }
     const problem = answerProblem(gameType, answer)

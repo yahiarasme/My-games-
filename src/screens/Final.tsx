@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { finalLine } from '@/lib/banter'
 import { Leaderboard } from '@/components/Leaderboard'
 import { Podium } from '@/components/Podium'
 import { Screen } from '@/components/Screen'
@@ -9,6 +11,20 @@ import { navigate } from '@/lib/router'
 import type { RoomSnapshot } from '@/lib/types'
 
 export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
+  const { id, session_number: session } = snap.room
+  const key = `eshta:winner:${id}:`
+  // Count only consecutive games actually seen in this tab. Refreshes reuse the same key.
+  const previous: string[] = []
+  try {
+    for (const n of [session - 2, session - 1]) previous.push(sessionStorage.getItem(key + n) ?? '')
+  } catch { /* Storage can be disabled. */ }
+  const { winner, text } = finalLine(snap.players, id, session, previous)
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(key + session, winner)
+      sessionStorage.removeItem(key + (session - 3))
+    } catch { /* A missing streak never blocks the podium. */ }
+  }, [key, session, winner])
   const celebrate = useFirstSeen(`final:${snap.room.id}:${snap.room.session_number}`)
   const { busy, error, run } = useAction(refresh)
 
@@ -24,18 +40,18 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
           )}
           {snap.me.is_host && (
             <Button block onClick={() => run(() => api.playAgain(snap.room.id))} disabled={busy}>
-              العب مرة أخرى
+              واحدة كمان؟
             </Button>
           )}
           <Button block variant="secondary" onClick={() => navigate('/')}>
-            الصفحة الرئيسية
+            نرجع للرئيسية
           </Button>
         </div>
       }
     >
       <header className="pt-4 text-center">
-        <h1 className="text-3xl font-bold">انتهت اللعبة!</h1>
-        <p className="text-ink-soft">مبروك للفائزين 🎉</p>
+        <h1 className="text-3xl font-bold">خلصت يا معلم!</h1>
+        <p className="text-ink-soft">{text}</p>
       </header>
       <Podium players={snap.players} celebrate={celebrate} />
       <Leaderboard players={snap.players} meId={snap.me.player_id} />

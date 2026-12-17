@@ -52,9 +52,9 @@ with sync_playwright() as p:
     host.get_by_placeholder("مثلًا: يحيى").fill("هند")
     host.get_by_role("button", name="الصورة قشطة").click()
     host.get_by_role("button", name="يلا نلعب").click()
-    host.get_by_role("button", name="استضف لعبة").click()
+    host.get_by_role("button", name="لمّ الشلة").click()
     host.get_by_role("button", name="المتكرر غلط").first.click()
-    host.get_by_role("button", name="أنشئ غرفة").click()
+    host.get_by_role("button", name="يلا بينا").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
     code = host.url.rsplit("/", 1)[1]
     for page, name, avatar in ((g1, "سارة", "طعمية"), (g2, "عمر", "شاي صعيدي")):
@@ -62,11 +62,11 @@ with sync_playwright() as p:
         page.get_by_placeholder("مثلًا: يحيى").fill(name)
         page.get_by_role("button", name=f"الصورة {avatar}").click()
         page.get_by_role("button", name="احفظ وادخل اللعبة").click()
-        expect(page.get_by_text("بانتظار المضيف ليبدأ اللعبة")).to_be_visible()
+        expect(page.get_by_text("مستنيين الكبير يبدأ")).to_be_visible()
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
     ok(f"room {code} created for المتكرر غلط; two guests joined")
 
-    host.get_by_role("button", name=re.compile("ابدأ")).click()
+    host.get_by_role("button", name=re.compile("يلا نبدأ|نجرّب لوحدنا")).click()
     for pg in (host, g1, g2):
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
         expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(2)
@@ -76,27 +76,28 @@ with sync_playwright() as p:
     host.locator("#answer").fill("مِصْر")
     g1.locator("#answer").fill("جمهورية مصر العربية")
     g1.screenshot(path=f"{OUT}/unique-01-question.png")
-    host.get_by_role("button", name="أرسل الإجابة").click()
-    g1.get_by_role("button", name="أرسل الإجابة").click()
+    host.get_by_role("button", name="ابعت").click()
+    g1.get_by_role("button", name="ابعت").click()
     # Answered players move to a live board of everyone's answers; g2 hasn't answered and sees none.
-    expect(g1.get_by_role("region", name="الإجابات حتى الآن")).to_be_visible()
+    expect(g1.get_by_role("region", name="الإجابات لحد دلوقتي")).to_be_visible()
     expect(g1.get_by_text("مِصْر")).to_be_visible(timeout=10_000)
     expect(host.get_by_text("جمهورية مصر العربية")).to_be_visible(timeout=10_000)
     expect(g1.get_by_text("2/3")).to_be_visible()
-    expect(g2.get_by_role("region", name="الإجابات حتى الآن")).to_have_count(0)
+    expect(g2.get_by_role("region", name="الإجابات لحد دلوقتي")).to_have_count(0)
     expect(g2.get_by_text("مِصْر")).to_have_count(0)
     expect(g1.get_by_role("button", name=re.compile("تفاعل مع"))).to_have_count(0)
+    expect(g1.get_by_role("status").filter(has_text="مستنيينك يا")).to_contain_text("عمر")
     g1.screenshot(path=f"{OUT}/unique-01b-live-answers.png", full_page=True)
     ok("answered players see others' answers live; a player who hasn't answered sees none")
     g2.locator("#answer").fill("فرنسا")
-    g2.get_by_role("button", name="أرسل الإجابة").click()
+    g2.get_by_role("button", name="ابعت").click()
     for pg in (host, g1, g2):
-        expect(pg.get_by_text("نتيجة الجولة 1 من")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("نتيجة السؤال 1 من")).to_be_visible(timeout=10_000)
     ok("free-text answers confirmed; early lock reveals")
 
-    expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible()
-    expect(g2.locator('li[aria-current="true"] [aria-label$="بانتظار الحكم"]')).to_be_visible()
-    expect(host.get_by_role("button", name="التالي", exact=True)).to_be_enabled()
+    expect(g1.locator('li[aria-current="true"]').get_by_text("اتقفشت!")).to_be_visible()
+    expect(g2.locator('li[aria-current="true"] [aria-label$="مستني الحكم"]')).to_be_visible()
+    expect(host.get_by_role("button", name="شوف الترتيب", exact=True)).to_be_enabled()
     for label in ("اعتبرها غلط", "اعتبر الباقي غلط"):
         expect(host.get_by_role("button", name=label, exact=True)).to_have_count(0)
     expect(g1.get_by_role("button", name=re.compile("تعديل حكم"))).to_have_count(0)
@@ -105,9 +106,9 @@ with sync_playwright() as p:
     ok("alias counted as a duplicate; unknown answer waits for the host; only the host can judge")
 
     expect(host.get_by_role("list", name="ترتيب اللاعبين")).to_have_count(0)
-    host.get_by_role("button", name="الترتيب").click()
+    host.get_by_role("button", name="الترتيب", exact=True).click()
     expect(host.get_by_role("list", name="ترتيب اللاعبين")).to_be_visible()
-    host.get_by_role("button", name="الترتيب").click()
+    host.get_by_role("button", name="الترتيب", exact=True).click()
     def react(pg, label):
         card = pg.get_by_role("button", name="تفاعل مع إجابة هند")
         if pg == g1:
@@ -168,8 +169,8 @@ with sync_playwright() as p:
     egypt.click()
     expect(egypt).to_have_attribute("aria-pressed", "true")
     expect(egypt.locator('span[aria-label="1 نقطة"]')).to_be_visible()
-    expect(host.get_by_text("مكررة", exact=True)).to_have_count(1)
-    expect(g1.locator('li[aria-current="true"]').get_by_text("مكررة")).to_be_visible()
+    expect(host.get_by_text("اتقفشت!", exact=True)).to_have_count(1)
+    expect(g1.locator('li[aria-current="true"]').get_by_text("اتقفشت!")).to_be_visible()
     egypt.click()
     expect(egypt).to_have_attribute("aria-pressed", "false")
     expect(egypt.locator('span[aria-label$="المكسب صفر"]')).to_have_text("1")
@@ -177,12 +178,12 @@ with sync_playwright() as p:
     more.click()
     expect(g1.locator("#answer-key")).to_have_text("، ".join(
         sql("select jsonb_array_elements(accepted_answers)->>'answer' from private_answer_keys k join questions q on q.id=k.question_id where q.prompt like 'اذكر دولة عضوًا%' limit 100").splitlines()))
-    g1.get_by_role("button", name="إخفاء").click()
+    g1.get_by_role("button", name="لمّ الإجابات").click()
     expect(more).to_have_attribute("aria-expanded", "false")
     ok("host changes one duplicate only; guest can expand and collapse the key")
 
     g2.screenshot(path=f"{OUT}/unique-03-guest-reveal.png", full_page=True)
-    expect(host.get_by_role("button", name="التالي", exact=True)).to_be_enabled()
+    expect(host.get_by_role("button", name="شوف الترتيب", exact=True)).to_be_enabled()
     scores = sql(f"select string_agg(p.display_name || '=' || sc.points, ',' order by p.joined_at) from round_scores sc "
                  f"join players p on p.id = sc.player_id join rooms r on r.id = p.room_id where r.code = '{code}'")
     assert scores == "هند=0,سارة=0,عمر=2", scores
@@ -191,12 +192,12 @@ with sync_playwright() as p:
     assert bank == "0", bank
     ok(f"scores {scores}; the question bank is unchanged")
 
-    host.get_by_role("button", name="التالي", exact=True).click()
+    host.get_by_role("button", name="شوف الترتيب", exact=True).click()
     expect(host.get_by_text("+2", exact=True)).to_be_visible()
-    host.get_by_role("button", name="رجوع للإجابات").click()
-    expect(host.get_by_text("نتيجة الجولة 1 من")).to_be_visible()
-    host.get_by_role("button", name="التالي", exact=True).click()
-    host.get_by_role("button", name="الجولة التالية").click()
+    host.get_by_role("button", name="نرجع للإجابات").click()
+    expect(host.get_by_text("نتيجة السؤال 1 من")).to_be_visible()
+    host.get_by_role("button", name="شوف الترتيب", exact=True).click()
+    host.get_by_role("button", name="عاللي بعده").click()
     expect(g2.get_by_role("button", name="قيمة 2، مستخدمة، كسبت")).to_be_disabled(timeout=10_000)
     expect(g2.get_by_role("button", name="قيمة 1", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(host.get_by_role("button", name="قيمة 1، مستخدمة، خسرت")).to_be_disabled()

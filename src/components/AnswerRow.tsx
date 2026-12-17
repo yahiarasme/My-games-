@@ -19,13 +19,13 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   const accepted = result?.status === 'accepted'
   const duplicate = accepted && (result.same_count ?? 0) > 1
   const correct = result?.status == null ? (result?.points ?? 0) > 0 : accepted && !duplicate
-  const verdict = pending ? 'بانتظار الحكم' : duplicate ? 'مكررة' : accepted ? 'صح' : result?.status === 'rejected' ? 'غلط' : ''
+  const verdict = pending ? 'مستني الحكم' : duplicate ? 'اتقفشت!' : accepted ? 'صح' : result?.status === 'rejected' ? 'غلط' : ''
   const points = result?.points ?? 0
   // Regular rounds display the pick. Only the color follows the current award.
   const pick = result?.point_pick
   const scoreLabel = pick != null && points === 0
-    ? `القيمة ${pick}، ${pending ? 'بانتظار الحكم' : 'المكسب صفر'}`
-    : pending ? 'بانتظار الحكم' : `${points} نقطة`
+    ? `القيمة ${pick}، ${pending ? 'مستني الحكم' : 'المكسب صفر'}`
+    : pending ? 'مستني الحكم' : `${points} نقطة`
   const score = result && (
     <span
       dir="ltr"
@@ -52,9 +52,9 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
           <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
           <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
             <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
-              {answer ?? 'لم يُجب'}
+              {answer ?? 'مجاوبش'}
             </bdi>
-            {verdict && <span className="sr-only">{verdict}</span>}
+            {verdict && <span className={duplicate && mine ? 'block text-xs font-semibold text-error' : 'sr-only'}>{verdict}</span>}
           </div>
         </div>
         {result && answer !== null && (

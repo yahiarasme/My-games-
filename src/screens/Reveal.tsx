@@ -39,7 +39,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
             )}
             {showing && (
               <Button block variant="ghost" size="sm" disabled={busy}
-                onClick={() => run(() => api.setScoreboard(round.id, false))}>رجوع للإجابات</Button>
+                onClick={() => run(() => api.setScoreboard(round.id, false))}>نرجع للإجابات</Button>
             )}
             <Button key={showing ? 'advance' : 'show'} block
               onClick={() => run(async () => {
@@ -49,27 +49,27 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
                 await api.setScoreboard(round.id, true)
               })}
               disabled={busy}>
-              {busy ? 'لحظة…' : !showing ? 'التالي' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
+              {busy ? 'لحظة…' : !showing ? 'شوف الترتيب' : isLast ? 'مين كسب؟' : round.next_is_final ? 'سؤال الحسم 🔥' : 'عاللي بعده'}
             </Button>
           </div>
         ) : (
           <p className="flex min-h-14 items-center justify-center rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
-            بانتظار المضيف…
+            مستنيين الكبير…
           </p>
         )
       }
     >
       {showing ? (
-        <RoundStandings key={round.id} players={snap.players} meId={snap.me.player_id} round={round} />
+        <RoundStandings roomId={snap.room.id} key={round.id} players={snap.players} meId={snap.me.player_id} round={round} />
       ) : (
         <>
           <header className="flex items-center justify-between">
             <span className="text-lg font-bold">
               {round.is_final ? (
-                'نتيجة السؤال الأخير 🎲'
+                'نتيجة سؤال الحسم 🔥'
               ) : (
                 <>
-                  نتيجة الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+                  نتيجة السؤال <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
                 </>
               )}
             </span>

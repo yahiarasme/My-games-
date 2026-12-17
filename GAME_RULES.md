@@ -11,7 +11,7 @@ The server applies every rule; clients only display results.
 - During reveal in both games, only the host may tap the score of a submitted answer to toggle its result. An individual decision changes only that player's award, including when another player submitted the same answer. A missing submission cannot be awarded points. Final stakes still determine the payout.
 - During answer review, each room member can hold another player's submitted answer card to pick one reaction. Choosing a different reaction replaces the previous one. Choosing the same one again removes it. Counts are shared. Reactions close when the score presentation starts and never affect scores or host decisions.
 - Regular results show the spent value in green for a win or red for a loss. A red value awards zero even after host review. The picker counts from left to right within each row.
-- After reviewing answers, the host taps التالي to show standings to everyone, with signed round earnings and movement in ranks. Players remain on that screen until the host continues or returns to the answers. The next timer starts only when the next question opens.
+- After reviewing answers, the host taps شوف الترتيب to show standings to everyone, with signed round earnings and movement in ranks. Players remain on that screen until the host continues or returns to the answers. The next timer starts only when the next question opens.
 - In later questions, used picks show the points outcome for the current player. Light green with a check means points earned. Light red with a cross means zero, including duplicates and timeouts. Host review determines the final outcome.
 - Each game determines who won. Every regular-round winner earns their own pick and everyone else earns zero. A separate final wager uses only its stake.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
@@ -51,4 +51,4 @@ The server applies every rule; clients only display results.
 - There is no correct answer; questions must not define one.
 
 ### Host answer toggle
-Only the host can toggle each submitted answer. التالي marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.
+Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.

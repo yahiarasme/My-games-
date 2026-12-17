@@ -34,10 +34,10 @@ function JoinConfirmation({code, profile, onJoined, joining, joinError}: {
     try { await api.joinRoom(code); onJoined() }
     catch (err) { setError(errorMessage(err)); setBusy(false) }
   }
-  return <Screen brand="setup" footer={<Button block onClick={join} disabled={busy || joining}>{busy || joining ? 'لحظة…' : 'ادخل الغرفة'}</Button>}>
+  return <Screen brand="setup" footer={<Button block onClick={join} disabled={busy || joining}>{busy || joining ? 'لحظة…' : 'ادخل الأوضة'}</Button>}>
     <header className="pt-2"><Brand compact /></header>
-    <h1 className="text-2xl font-bold">انضم للعبة</h1>
-    <p className="text-ink-soft">رمز الغرفة <span className="num font-bold text-ink">{code}</span></p>
+    <h1 className="text-2xl font-bold">ادخل مع صحابك</h1>
+    <p className="text-ink-soft">كود الأوضة <span className="num font-bold text-ink">{code}</span></p>
     <Card className="flex items-center gap-3">
       <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="lg"/>
       <div className="min-w-0"><p className="text-xs text-ink-soft">هتلعب باسم</p><p className="truncate text-lg font-bold">{profile.display_name}</p></div>

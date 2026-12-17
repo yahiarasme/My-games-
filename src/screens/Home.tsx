@@ -48,7 +48,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
       <Screen brand="home">
         <header className="flex items-center justify-between gap-2 pt-1">
           <Brand />
-          <button onClick={() => navigate('/profile')} aria-label="ملفي الشخصي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
+          <button onClick={() => navigate('/profile')} aria-label="بروفايلي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
             <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
             <span className="max-w-28 truncate text-sm font-semibold">{profile.display_name}</span>
           </button>
@@ -57,12 +57,12 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
           <div className="friends" aria-hidden="true">
             {(['tea', 'cream', 'falafel'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
           </div>
-          <h1 className="text-center font-extrabold">يلا نلعب!</h1>
-          <p className="mb-3 text-center text-sm text-ink-soft">لمّ أصحابك والعبوا من موبايلاتكم.</p>
+          <h1 className="text-center font-extrabold">نلعب إيه النهارده؟</h1>
+          <p className="mb-3 text-center text-sm text-ink-soft">كل واحد يمسك موبايله ويلا بينا!</p>
           {(
             [
-              ['/host', 'استضف لعبة', 'اختر اللعبة وشارك رمز الغرفة', Crown, 'bg-primary'],
-              ['/join', 'انضم لغرفة', 'أدخل الرمز اللي أرسله لك المضيف', Ticket, 'bg-ink text-surface'],
+              ['/host', 'لمّ الشلة', 'اختار لعبة وابعت الكود لصحابك', Crown, 'bg-primary'],
+              ['/join', 'ادخل مع صحابك', 'معاك كود؟ اكتبه وادخل', Ticket, 'bg-ink text-surface'],
             ] as const
           ).map(([path, title, hint, Icon, color]) => (
             <button
@@ -114,7 +114,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
       footer={
         browsing ? undefined : (
           <Button block onClick={submit} disabled={!canSubmit || busy}>
-            {busy ? 'لحظة…' : game ? 'أنشئ غرفة' : 'انضم للغرفة'}
+            {busy ? 'لحظة…' : game ? 'يلا بينا' : 'ادخل الأوضة'}
           </Button>
         )
       }
@@ -122,7 +122,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
       {back}
       {mode === 'host' && (
         <div className={browsing ? 'flex flex-col gap-4' : 'hidden'}>
-          <h1 className="text-2xl font-bold">اختر لعبة</h1>
+          <h1 className="text-2xl font-bold">هنلعب إيه؟</h1>
           <GameLibrary
             load={api.library}
             render={(item) => (
@@ -144,7 +144,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
       )}
       {!browsing && (
         <>
-          <h1 className="text-2xl font-bold">{game ? 'استضف اللعبة' : 'انضم لغرفة'}</h1>
+          <h1 className="text-2xl font-bold">{game ? 'ظبّط اللعبة' : 'ادخل مع صحابك'}</h1>
           {game && (
             <Card>
               <GameInfo game={game} detail />
@@ -154,7 +154,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
           <Card className="flex flex-col gap-5">
             {mode === 'join' && (
               <label className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-ink-soft">رمز الغرفة</span>
+                <span className="text-sm font-medium text-ink-soft">كود الأوضة</span>
                 <Input
                   value={cleanCode}
                   onChange={(e) => setCode(e.target.value)}
