@@ -84,7 +84,7 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     {isGuest ? <Card className="flex flex-col gap-3">
       {profile && <div><h2 className="font-bold">حساب ضيف</h2><p className="mt-1 text-sm text-ink-soft">اربط حسابك عشان تحتفظ بشخصيتك ونتايجك على أي جهاز.</p></div>}
       <Button block variant="secondary" onClick={google} disabled={busy || (!!profile && !name.trim())}>
-        <span className="text-xl font-bold text-blue" aria-hidden="true">G</span>
+        <img src={`${import.meta.env.BASE_URL}google-logo.png`} alt="" className="size-5 shrink-0 object-contain" />
         {profile ? (name.trim() !== profile.display_name || avatar !== profile.avatar ? 'احفظ واربط Google' : 'اربط حساب Google') : 'دخول بـ Google'}
       </Button>
       {!profile && <p className="text-center text-xs text-ink-soft">اختياري — تقدر تلعب من غير تسجيل.</p>}
