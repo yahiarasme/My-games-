@@ -14,6 +14,7 @@ for t in game resilience admin unique; do scripts/e2e/reset-db.sh && python3 scr
 ```
 
 - `game.py`: 3 phones play a full game (join by link and code, early lock, refresh, offline, host offline).
+- `keyboard.py` checks question visibility, scrolling to pick 20, preserving the draft and focus, and Enter submission at three reduced viewport sizes. Run after resetting the local test database.
 - `resilience.py`: browser fully closed and reopened, back via home + code, weak 3G, offline through a deadline, late answer.
 - `unique.py`: المتكرر غلط with 3 phones (alias duplicate, unknown answer, host accepts, overrides and reverts a verdict).
 - `admin.py`: admin login, editor for all 3 games, categories, packs, CSV import errors/commit, export, lobby filters.

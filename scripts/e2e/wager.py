@@ -78,24 +78,25 @@ with sync_playwright() as p:
 
     host.get_by_role("button", name="السؤال الأخير 🎲").click()
     for pg in phones:
-        expect(pg.get_by_text("اختاروا صعوبة السؤال")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_role("heading", name="مستوى الصعوبة")).to_be_visible(timeout=10_000)
     host.screenshot(path=f"{OUT}/wager-01-vote.png", full_page=True)
     ok("everybody sees the difficulty vote")
 
     host.get_by_role("button", name="متوسط").click()
     g1.get_by_role("button", name="متوسط").click()
-    expect(host.get_by_text("وصل صوتك")).to_be_visible()
+    expect(host.get_by_role("button", name="متوسط", exact=True)).to_have_attribute("aria-pressed", "true")
     g2.get_by_role("button", name="صعب").click()
     for pg in phones:
-        expect(pg.get_by_text("اختر رهانك قبل ما تشوف السؤال")).to_be_visible(timeout=10_000)
-    expect(host.get_by_text("متوسط 2 · صعب 1", exact=False)).to_be_visible()
+        expect(pg.get_by_role("heading", name="متوسط", exact=True)).to_be_visible(timeout=10_000)
+        expect(pg.locator("fieldset button")).to_have_text(["٢٠ نقطة", "٠ نقطة"])
+        expect(pg.get_by_text("اختاروا الرهان", exact=False)).to_have_count(0)
     host.screenshot(path=f"{OUT}/wager-02-stake.png", full_page=True)
-    ok("majority (2 of 3) chose medium; vote counts are shown")
+    ok("majority (2 of 3) chose medium; only the difficulty and stake options are shown")
 
-    host.get_by_role("button", name=re.compile("ارهن بـ ٢٠")).click()
-    g1.get_by_role("button", name=re.compile("ارهن بـ ٢٠")).click()
-    expect(g1.get_by_text("رهانك سرّي")).to_be_visible()
-    g2.get_by_role("button", name=re.compile("^٠")).click()
+    host.get_by_role("button", name="٢٠ نقطة", exact=True).click()
+    g1.get_by_role("button", name="٢٠ نقطة", exact=True).click()
+    expect(g1.get_by_role("button", name="٢٠ نقطة", exact=True)).to_have_attribute("aria-pressed", "true")
+    g2.get_by_role("button", name="٠ نقطة", exact=True).click()
     for pg in phones:
         expect(pg.get_by_text("السؤال الأخير 🎲")).to_be_visible(timeout=10_000)
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
@@ -111,11 +112,8 @@ with sync_playwright() as p:
         pg.get_by_role("button", name="أرسل الإجابة").click()
     for pg in phones:
         expect(pg.get_by_text("نتيجة السؤال الأخير")).to_be_visible(timeout=10_000)
-    expect(g1.get_by_text("كسبت الرهان! +٢٠")).to_be_visible()
-    expect(host.get_by_text("خسرت الرهان −٢٠")).to_be_visible()
-    expect(g2.get_by_text("رهانك ٠")).to_be_visible()
-    host.screenshot(path=f"{OUT}/wager-03-reveal.png", full_page=True)
-    g1.screenshot(path=f"{OUT}/wager-04-guest-reveal.png", full_page=True)
+    for pg, score in ((g1, 20), (host, -20), (g2, 0)):
+        expect(pg.locator(f'li[aria-current="true"] [aria-label="{score} نقطة"]')).to_be_visible()
     ok("reveal: +20 for the winning stake, -20 for the duplicated one, 0 for stake 0")
 
     host.get_by_role("button", name="النتائج النهائية").click()

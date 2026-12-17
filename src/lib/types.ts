@@ -74,6 +74,8 @@ export interface RoundView {
   submitted_count: number
   i_am_eligible: boolean
   my_used_picks: number[]
+  /** Prior regular picks for this player. Missing entries have no settled result. */
+  my_pick_wins?: Partial<Record<number, boolean>>
   /** المتكرر غلط: what others have submitted so far; only sent once I have submitted myself */
   live_answers?: { player_id: string; answer: string }[]
   my_submission: {
