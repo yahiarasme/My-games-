@@ -27,8 +27,7 @@ export function answerProblem(gameType: RoundView['game_type'], answer: string):
 export function useAnswerSubmission(round: RoundView, lowest: number | undefined, playerId: string, graceMs: number, onSettled: () => void) {
   const roundId = round.id
   const gameType = round.game_type
-  // Point picks belong to الأقرب صح only.
-  const needsPick = gameType === 'closest'
+  const needsPick = !round.is_final && (gameType === 'closest' || gameType === 'unique_answer')
   const deadline = Date.parse(round.deadline_at)
   const confirmedAnswer = round.my_submission?.answer ?? null
 
@@ -165,5 +164,5 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
     await send(answer, key, pick)
   }, [answer, pick, needsPick, gameType, deadline, status, roundId, playerId, send])
 
-  return { answer, setAnswer, pick, setPick, submit, status, message }
+  return { answer, setAnswer, needsPick, pick, setPick, submit, status, message }
 }

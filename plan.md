@@ -329,3 +329,8 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Random final question by difficulty and answer count (2026-12-17, PR #11)
 - Only the final wager uses these bands. Hard requires 3–7 canonical answers, medium 7–15, easy 16 or more. A question with seven answers retains its stored difficulty. Aliases and player count do not change eligibility.
 - Offer only levels with matching unused questions in this pack. Draw after stakes, preferring fewer viewers, then fewer total views, then an earlier last-seen day. Randomize ties. Skip to results without changing scores if no level is available or the selected pool disappears.
+
+### Regular point picks in المتكرر غلط (migration 014)
+- The player can assign each value from 1 through the match's regular round count once. Sending without a choice or timing out spends the lowest remaining value. Only an accepted, unique answer earns the value. Duplicate and rejected answers spend it for zero points.
+- Reuse the submitted pick when the host reviews an answer. Show the player their own pick on the live board and show everyone's spent values at reveal. The separate final wager still uses 0 or 20 and consumes no regular pick.
+- Deploy migration 014 before the UI. Completed matches are unchanged. Start a new match after deployment for a full pool of picks.

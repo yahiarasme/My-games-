@@ -89,7 +89,7 @@ function AnswerFooter({
 }) {
   const lowest = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
     .find(value => !round.my_used_picks.includes(value))
-  const { answer, setAnswer, pick, setPick, submit, status, message } = useAnswerSubmission(
+  const { answer, setAnswer, needsPick: usesPicks, pick, setPick, submit, status, message } = useAnswerSubmission(
     round,
     lowest,
     snap.me.player_id,
@@ -97,7 +97,6 @@ function AnswerFooter({
     () => void refresh(),
   )
 
-  const usesPicks = round.game_type === 'closest'
   const label =
     status === 'confirmed'
       ? 'وصلت إجابتك ✓'
@@ -111,7 +110,7 @@ function AnswerFooter({
 
   return (
     <div className="flex flex-col gap-3">
-      {usesPicks ? (
+      {round.game_type === 'closest' ? (
         <ClosestInput
           value={answer}
           onChange={setAnswer}

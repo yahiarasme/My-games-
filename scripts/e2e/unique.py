@@ -22,8 +22,15 @@ def ok(label):
     print("ok -", label, flush=True)
 
 
-# Play only the Arab League question so the expected verdicts are known.
+# Two regular questions with the same key give predictable verdicts and two choices.
 sql("update questions set status='draft' where game_type='unique_answer' and prompt not like 'اذكر دولة عضوًا%'")
+
+sql("""with extra as (
+       insert into questions(game_type, prompt, difficulty, status)
+       values ('unique_answer', 'دولة عربية للاختبار', 'easy', 'published') returning id)
+       insert into private_answer_keys(question_id, accepted_answers)
+       select extra.id, k.accepted_answers from extra, private_answer_keys k
+       join questions q on q.id = k.question_id where q.prompt like 'اذكر دولة عضوًا%' limit 1""")
 
 errors = []
 with sync_playwright() as p:
@@ -61,8 +68,9 @@ with sync_playwright() as p:
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     for pg in (host, g1, g2):
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
-        expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
-    ok("text question shown with no point picks")
+        expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(2)
+    g2.get_by_role("button", name="قيمة 2", exact=True).click()
+    ok("text question offers both point picks")
 
     host.locator("#answer").fill("مِصْر")
     g1.locator("#answer").fill("جمهورية مصر العربية")
@@ -112,12 +120,16 @@ with sync_playwright() as p:
     expect(host.get_by_role("button", name=re.compile("الجولة التالية|النتائج النهائية|السؤال الأخير"))).to_be_enabled()
     scores = sql(f"select string_agg(p.display_name || '=' || sc.points, ',' order by p.joined_at) from round_scores sc "
                  f"join players p on p.id = sc.player_id join rooms r on r.id = p.room_id where r.code = '{code}'")
-    assert scores == "هند=0,سارة=0,عمر=1", scores
+    assert scores == "هند=0,سارة=0,عمر=2", scores
     bank = sql("select count(*) from private_answer_keys k join questions q on q.id = k.question_id "
                "where q.prompt like 'اذكر دولة عضوًا%' and k.accepted_answers::text like '%فرنسا%'")
     assert bank == "0", bank
     ok(f"scores {scores}; the question bank is unchanged")
 
+    host.get_by_role("button", name="الجولة التالية").click()
+    expect(g2.get_by_role("button", name="قيمة 2، مستخدمة")).to_be_disabled(timeout=10_000)
+    expect(g2.get_by_role("button", name="قيمة 1", exact=True)).to_have_attribute("aria-pressed", "true")
+    ok("review pays 2, next round disables it and defaults to 1")
     assert not errors, errors
     ok("no page errors")
     browser.close()

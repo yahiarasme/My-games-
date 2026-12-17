@@ -99,6 +99,7 @@ with sync_playwright() as p:
     for pg in phones:
         expect(pg.get_by_text("السؤال الأخير 🎲")).to_be_visible(timeout=10_000)
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
     prompt2 = host.locator("h1").inner_text()
     assert prompt2 != prompt1, prompt2
     ok("all stakes in: the final question starts")

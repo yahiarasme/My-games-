@@ -339,12 +339,13 @@ begin
 
   perform tests.expect_error(format('select public.submit_answer(%L, ''   '', gen_random_uuid())', rd.id), 'invalid_answer');
   perform tests.expect_error(format('select public.submit_answer(%L, ''!!؟'', gen_random_uuid())', rd.id), 'invalid_answer');
-  perform tests.ok((public.submit_answer(rd.id, 'مِصْر', gen_random_uuid(), 99) ->> 'point_pick') is null,
-                   'point picks are ignored outside الأقرب صح');
+  perform tests.expect_error(format('select public.submit_answer(%L, ''مصر'', gen_random_uuid(), 99)',rd.id), 'invalid_point_pick');
+  perform tests.ok(public.submit_answer(rd.id, 'مِصْر', gen_random_uuid(), 2) ->> 'point_pick' = '2',
+                   'unique answers spend the chosen value');
   perform tests.login(a); perform public.submit_answer(rd.id, 'جمهورية مصر العربية', gen_random_uuid());
   perform tests.login(b); perform public.submit_answer(rd.id, 'المغرب', gen_random_uuid());
   perform tests.login(c); perform public.submit_answer(rd.id, 'ليبـــيا', gen_random_uuid());
-  perform tests.login(d); perform public.submit_answer(rd.id, 'الجزائر', gen_random_uuid());
+  perform tests.login(d); perform public.submit_answer(rd.id, 'الجزائر', gen_random_uuid(), 2);
 
   perform tests.login(h);
   snap := public.get_room_snapshot(code);
@@ -352,7 +353,7 @@ begin
                    'host never sees the key or verdicts before reveal');
   perform tests.ok(jsonb_array_length(snap #> '{round,live_answers}') = 5
                    and position('المغرب' in (snap #> '{round,live_answers}')::text) > 0
-                   and position('verdict' in snap::text) = 0 and position('status' in (snap #> '{round,live_answers}')::text) = 0,
+                   and position('point_pick' in (snap #> '{round,live_answers}')::text) = 0 and position('verdict' in snap::text) = 0 and position('status' in (snap #> '{round,live_answers}')::text) = 0,
                    'a player who already answered sees the others'' answers so far (text only)');
   perform tests.login(e);
   snap := public.get_room_snapshot(code);
@@ -389,7 +390,7 @@ begin
   -- Host accepts an unknown answer, then counts it as an existing answer, then reverts it.
   perform public.review_answers(rd.id, array[d_norm], 'correct');
   perform tests.ok((select points from public.round_scores sc join public.players p on p.id = sc.player_id
-                     where sc.round_id = rd.id and p.auth_user_id = d) = 1, 'host can accept an unknown answer');
+                     where sc.round_id = rd.id and p.auth_user_id = d) = 2, 'host acceptance pays the chosen value');
   perform public.review_answers(rd.id, array[d_norm], 'correct', 'المغرب');
   perform tests.ok((select sum(points) from public.round_scores sc join public.players p on p.id = sc.player_id
                      where sc.round_id = rd.id and p.auth_user_id in (b, d)) = 0,
@@ -401,7 +402,7 @@ begin
   perform public.review_answers(rd.id, array[c_norm], 'wrong');
   snap := public.get_room_snapshot(code);
   perform tests.ok((select jsonb_object_agg(p ->> 'display_name', (p ->> 'score')::int) from jsonb_array_elements(snap -> 'players') p)
-                   = '{"هند":0,"أحمد":0,"بسمة":1,"كريم":0,"دينا":1,"عمر":0}'::jsonb,
+                   = '{"هند":0,"أحمد":0,"بسمة":1,"كريم":0,"دينا":2,"عمر":0}'::jsonb,
                    'match totals follow the host''s verdicts');
   perform tests.ok((select count(*) from public.activity_logs where round_id = rd.id and action = 'answer.review') = 5,
                    'every review is logged');
@@ -409,9 +410,13 @@ begin
   perform public.next_round(rid);
   perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'')', rd.id, c_norm), 'invalid_phase');
 
+  perform tests.login(e);
+  perform tests.ok(public.get_room_snapshot(code) #> '{round,my_used_picks}' = '[1]'::jsonb, 'missing unique answer spends lowest even after reviews');
+  perform tests.login(h);
   -- Round 2: three identical answers all score zero.
   select * into strict rd from public.rounds where room_id = rid and round_number = 2;
-  perform public.submit_answer(rd.id, 'تونس', gen_random_uuid());
+  perform tests.expect_error(format('select public.submit_answer(%L, ''تونس'', gen_random_uuid(), 2)',rd.id), 'point_pick_used');
+  perform tests.ok(public.submit_answer(rd.id, 'تونس', gen_random_uuid()) ->> 'point_pick' = '1', 'duplicate spent 2, omitted pick fills 1');
   perform tests.login(a); perform public.submit_answer(rd.id, 'تُونِس', gen_random_uuid());
   perform tests.login(b); perform public.submit_answer(rd.id, ' تونس.', gen_random_uuid());
   perform tests.login(c); perform public.submit_answer(rd.id, 'مصر', gen_random_uuid());
@@ -419,8 +424,8 @@ begin
   perform tests.login(e); perform public.submit_answer(rd.id, 'المغرب', gen_random_uuid());
   perform tests.ok((select state from public.rounds where id = rd.id) = 'REVEAL', 'early lock reveals once everyone answers');
   perform tests.ok((select array_agg(points order by p.joined_at) from public.round_scores sc
-                      join public.players p on p.id = sc.player_id where sc.round_id = rd.id) = array[0,0,0,1,1,1],
-                   'three identical answers score zero; unique ones score 1');
+                      join public.players p on p.id = sc.player_id where sc.round_id = rd.id) = array[0,0,0,2,1,2],
+                   'duplicates score zero, review and timeout preserve spent values');
   perform tests.login(h);
   perform public.next_round(rid);
   perform tests.ok((select phase from public.rooms where id = rid) = 'FINISHED', 'game finishes after the last round');

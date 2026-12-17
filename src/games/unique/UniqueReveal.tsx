@@ -96,6 +96,7 @@ export function UniqueReveal({
               <div className="min-w-0 flex-1">
                 <p className={cn('truncate text-sm', r.player_id === meId && 'font-bold')}>
                   {p.display_name}
+                  {!round.is_final && r.point_pick != null && <span className="num ms-2 text-ink-soft">اختار {r.point_pick}</span>}
                   {round.is_final && <span className="num ms-2 text-ink-soft">رهان {r.stake ?? 0}</span>}
                 </p>
                 <p className={cn('text-xl font-bold break-words', tone)}>{r.answer}</p>
@@ -112,7 +113,10 @@ export function UniqueReveal({
 
       {silent.length > 0 && (
         <p className="text-sm text-ink-soft">
-          ما جاوبوش: {silent.map((r) => byId.get(r.player_id)?.display_name).filter(Boolean).join('، ')}
+          ما جاوبوش: {silent.map((r) => {
+            const name = byId.get(r.player_id)?.display_name
+            return name && r.point_pick != null ? `${name} (استخدم ${r.point_pick})` : name
+          }).filter(Boolean).join('، ')}
         </p>
       )}
 
