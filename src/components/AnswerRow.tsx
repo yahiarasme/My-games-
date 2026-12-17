@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react'
 import { motion } from 'motion/react'
+import { AnswerReactions } from './AnswerReactions'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
 import type { PlayerView, RevealResult } from '@/lib/types'
@@ -45,13 +46,20 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
       aria-current={mine ? 'true' : undefined}
       className={cn('flex min-h-16 items-center gap-2 px-3 py-2', mine && 'bg-mine')}
     >
-      <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" className="border border-black/15" />
-      <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
-      <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
-        <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
-          {answer ?? 'لم يُجب'}
-        </bdi>
-        {verdict && <span className="sr-only">{verdict}</span>}
+      <div className="relative min-w-0 flex-1">
+        <div className={cn('flex min-h-11 items-center gap-2', result && !mine && answer !== null && 'ps-5')}>
+          <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" className="border border-black/15" />
+          <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
+          <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
+            <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
+              {answer ?? 'لم يُجب'}
+            </bdi>
+            {verdict && <span className="sr-only">{verdict}</span>}
+          </div>
+        </div>
+        {result && answer !== null && (
+          <AnswerReactions target={player.id} name={player.display_name} mine={mine} reactions={result.reactions} />
+        )}
       </div>
       {onReview && answer !== null ? (
         <button

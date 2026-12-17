@@ -1,0 +1,112 @@
+.reaction-picker {
+  position: fixed;
+  inset: auto 0;
+  margin-inline: auto;
+  width: min(22rem, calc(100vw - 20px));
+  background: white;
+  color: var(--navy);
+  border-radius: 24px;
+  border: 2px solid var(--navy);
+  box-shadow: 0 4px var(--navy);
+}
+.reaction-picker::backdrop { background: rgb(20 35 67 / 20%); }
+.reaction-picker button {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding-block: 8px;
+  font-size: clamp(12px, 3.5vw, 14px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.reaction-picker button:is(:hover,:focus-visible) { background: var(--cream); }
+.reaction-picker button[aria-pressed=true] { background: var(--yellow); }
+.reaction-picker img { width: min(17vw, 68px); height: min(17vw, 68px); object-fit: contain; }
+.reaction-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 20px;
+  background: white;
+  border: 1px solid var(--color-line);
+  font-size: 12px;
+  font-weight: 700;
+}
+.reaction-chip img { width: 23px; height: 23px; object-fit: contain; }
+.reaction-chip[data-mine=true] { background: var(--cream); border-color: var(--orange); }
+.reaction-burst {
+  width: max-content;
+  pointer-events: none;
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  background: var(--yellow);
+  color: var(--navy);
+  padding: 1px 4px 1px 9px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  border-radius: 40px;
+  box-shadow: 0 2px 0 2px var(--navy);
+  transform-origin: left bottom;
+  animation: settle 1.5s both;
+}
+.reaction-burst[data-kind=laugh] { background: var(--sky); }
+.reaction-burst[data-kind=doubt] { background: var(--cream); }
+.reaction-burst img { flex: none; width: 35px; height: 35px; object-fit: contain; }
+@keyframes settle {
+  0% { opacity: 0; transform: scale(.3); }
+  100% { opacity: 0; transform: scale(.82); }
+  14% { opacity: 1; transform: scale(1.03) rotate(-3deg); }
+  26%,80% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+@keyframes cheer { 35% { transform: translateY(-7px) rotate(-8deg) scale(1.12); filter: brightness(1.25); } 70% { transform: translateY(1px) scale(.97); } }
+@keyframes laugh { 25% { transform: rotate(-13deg); } 75% { transform: rotate(11deg) translateY(-3px); } }
+@keyframes doubt { 50% { transform: rotate(17deg) scale(1.08); } }
+@media (prefers-reduced-motion: no-preference) {
+  .reaction-picker[open] button { position: relative; }
+  [data-kind]::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--orange);
+    animation: pop-accent .7s 2;
+  }
+  [data-kind=pro]::after { content: '✦'; color: #fdbb00; }
+  [data-kind=doubt]::after { content: '؟'; }
+  [data-kind=laugh]::after {
+    width: 7px; height: 10px;
+    background: #00c8eb;
+    border-radius: 0 100% 60% 100%;
+    animation-name: splash;
+  }
+  [data-kind=pro] img { animation: cheer .6s 2; }
+  [data-kind=laugh] img { animation: laugh .24s 5; }
+  [data-kind=doubt] img { animation: doubt .95s; }
+  .reaction-picker button:active img { scale: 1.15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-burst { animation-name: quiet-reaction; }
+  @keyframes quiet-reaction { 100% { opacity: 1; } }
+}
+
+@keyframes pop-accent {
+  40% { transform: translateY(-6px) scale(1.2); opacity: 1; }
+  100% { transform: translateY(-12px) scale(.75); opacity: 0; }
+}
+@keyframes splash {
+  30% { opacity: 1; }
+  100% { transform: translate(10px, 16px) rotate(25deg); opacity: 0; }
+}

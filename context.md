@@ -56,6 +56,10 @@ Start with private gatherings and validate the experience before expanding to a 
 - `RoundStandings` uses settled round awards. Subtract each signed award from the current total to recover the previous standings. Count to the new totals, then reorder by competition rank. Show point differences separately from rank changes. Skip replay on refresh in the same tab and honor reduced motion.
 - Only the host continues with `next_round`. Opening the board does not draw another question, change scores or start a timer.
 
+### Answer reactions (review branch, migration 020)
+
+Both games use the same reactions on revealed submissions. Tap another player's name or answer to open the animated picker. Keep the host's score control separate. Show shared counts with the Arabic captions يا حريف!، أحلى فتي، جبتها منين؟ and highlight the viewer's selection. Respect reduced motion. The server returns aggregate counts and the viewer's selection with the room snapshot.
+
 ## 4. Experience and scope
 
 MVP: create/join room, guest name/avatar, lobby, game picker, configurable rounds and timer, mixed difficulty (no categories: owner decision 2026-12-16), question, answer submission, wait, reveal/review, scores, leaderboard, final podium, host controls, reconnect recovery, integrity alerts, admin question bank and CSV import/export, PWA, polished animations. Target 2–20 players per room and 300+ reviewed questions across games; these are planning targets.
