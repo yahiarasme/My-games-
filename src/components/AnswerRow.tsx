@@ -19,18 +19,20 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   const duplicate = accepted && (result.same_count ?? 0) > 1
   const verdict = pending ? 'بانتظار الحكم' : duplicate ? 'مكررة' : accepted ? 'صح' : result?.status === 'rejected' ? 'غلط' : ''
   const points = result?.points ?? 0
-  // Show the value spent on a loss without changing the points used for ranking.
-  const lostPick = !pending && points === 0 && result?.stake == null ? result?.point_pick : null
-  const scoreLabel = pending ? 'بانتظار الحكم' : lostPick != null ? `القيمة ${lostPick}، المكسب صفر` : `${points} نقطة`
+  // Regular rounds display the pick. Only the color follows the current award.
+  const pick = result?.point_pick
+  const scoreLabel = pick != null && points === 0
+    ? `القيمة ${pick}، ${pending ? 'بانتظار الحكم' : 'المكسب صفر'}`
+    : pending ? 'بانتظار الحكم' : `${points} نقطة`
   const score = result && (
     <span
       dir="ltr"
       aria-label={scoreLabel}
       className={cn('num grid size-9 place-items-center rounded-full text-sm font-bold',
-        pending ? 'bg-reward/40 text-ink' : points > 0 ? 'bg-[#227749] text-white'
-          : points < 0 || lostPick != null ? 'bg-[#ba3636] text-white' : 'bg-line text-ink-soft')}
+        pending && pick == null ? 'bg-reward/40 text-ink' : points > 0 ? 'bg-[#227749] text-white'
+          : points < 0 || pick != null ? 'bg-[#ba3636] text-white' : 'bg-line text-ink-soft')}
     >
-      {pending ? '…' : result.stake != null && points > 0 ? `+${points}` : lostPick ?? points}
+      {pick ?? (pending ? '…' : result.stake != null && points > 0 ? `+${points}` : points)}
     </span>
   )
 
