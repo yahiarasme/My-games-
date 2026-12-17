@@ -263,7 +263,7 @@ with sync_playwright() as p:
     host.get_by_role("button", name="قيمة 20", exact=True).click()
     host.locator("#answer").fill("42")
     host.get_by_role("button", name="أرسل الإجابة").click()
-    expect(host.get_by_text("+20", exact=True).first).to_be_visible()
+    expect(host.get_by_role("button", name=re.compile("تعديل حكم هند.*20 نقطة"))).to_be_visible()
     ok("20 rounds in setup and settings, and 20-point scoring")
 
     # Mobile admin layout check
