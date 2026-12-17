@@ -338,3 +338,6 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Shared scoring across games (migration 014)
 - All game types use the same regular-round pick selector and server validation. A game determines winners and passes the result to app_private.regular_award for the points and spent value. Only the separate final wager bypasses picks.
 - This also applies to future games, including the planned majority game. No new game is enabled here.
+
+### Compact final question screens (2026-12-17)
+- Show the timer and a short header above the available difficulty options. On the stake screen show the chosen difficulty in the header and only the two point values below it. The pressed button indicates the player's selection. Voting, question selection and scoring are unchanged.
