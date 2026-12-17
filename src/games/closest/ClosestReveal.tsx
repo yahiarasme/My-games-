@@ -3,11 +3,13 @@ import { Card } from '@/components/ui/card'
 import { formatNumber } from '@/lib/numbers'
 import type { PlayerView, RoundView } from '@/lib/types'
 
-export function ClosestReveal({ round, players, meId, animateIn }: {
+export function ClosestReveal({ round, players, meId, animateIn, busy, onReview }: {
   round: RoundView
   players: PlayerView[]
   meId: string
   animateIn: boolean
+  busy: boolean
+  onReview?: (playerId: string, correct: boolean) => void
 }) {
   const reveal = round.reveal
   if (!reveal) return null
@@ -33,6 +35,8 @@ export function ClosestReveal({ round, players, meId, animateIn }: {
               result={result}
               index={index}
               animateIn={animateIn}
+              busy={busy}
+              onReview={onReview}
             />
           )
         })}

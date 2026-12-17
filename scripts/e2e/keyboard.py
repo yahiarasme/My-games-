@@ -41,6 +41,11 @@ with sync_playwright() as p:
         expect(button("أرسل الإجابة")).to_be_in_viewport(ratio=1)
         assert prompt.evaluate("el => el.scrollHeight <= el.clientHeight")
         assert prompt.bounding_box()["y"] + prompt.bounding_box()["height"] < answer.bounding_box()["y"]
+        boxes = [button(f"قيمة {n}").bounding_box() for n in (1, 5, 16, 20)]
+        first, fifth, sixteenth, last = boxes
+        assert first["x"] < fifth["x"] and first["y"] == fifth["y"]
+        assert first["x"] == sixteenth["x"] and first["y"] < sixteenth["y"]
+        assert last["x"] == fifth["x"] and last["y"] == sixteenth["y"]
         before = prompt.bounding_box()["y"]
         for value in (1, 20):
             pick = button(f"قيمة {value}")
@@ -61,8 +66,15 @@ with sync_playwright() as p:
     button("قيمة 19").click()
     answer.fill("النقطة")
     answer.press("Enter")
+    expect(page.locator('[aria-label="19 نقطة"]')).to_have_text("19")
     page.get_by_role("button", name=re.compile("تعديل حكم")).click()
     expect(page.get_by_role("button", name=re.compile("تعديل حكم"))).to_have_attribute("aria-pressed", "false")
+    lost = page.locator('[aria-label="القيمة 19، المكسب صفر"]')
+    expect(lost).to_have_text("19")
+    expect(lost).to_have_css("background-color", "rgb(186, 54, 54)")
+    page.screenshot(path=f"{os.getenv('E2E_SHOTS','/tmp')}/lost-pick.png")
+    button("الترتيب").click()
+    expect(page.get_by_role("list", name="ترتيب اللاعبين").get_by_text("20", exact=True)).to_be_visible()
     button("الجولة التالية").click()
     expect(button("قيمة 19، مستخدمة، خسرت")).to_be_disabled()
     expect(button("قيمة 20، مستخدمة، كسبت")).to_be_disabled()

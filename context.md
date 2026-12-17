@@ -123,3 +123,6 @@ Players can join quickly, complete all three games, recover from temporary conne
 - Local tests covered SQL, concurrent submissions, both game flows and final wagers in mobile browser emulation. Testing at a gathering on real phones remains open.
 - The next planned game is الأغلبية تكسب. Other planned work includes host failover, integrity modes, PWA support and accessibility improvements.
 - Private browsing sessions lose guest identity on close. The older `lamma_private` schema is unrelated to the active engine.
+
+### Individual reviews and production (2026-12-17)
+The host can override a submitted answer per player in either game at reveal. Approving one duplicate leaves the others unchanged. Only the current match is affected. Show up to five accepted answers before expanding the key. Deploy tested changes to main and verify the Cloudflare production domain https://games.yahiarasme.com/ including the built assets. Apply required database migrations before the client update.

@@ -353,3 +353,11 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ### Personal pick history (migration 015)
 - The shared regular-round picker shows disabled previous values in light green with a check when they earned points, or light red with a cross for zero points. This includes duplicates, rejections and timeouts. The current selection stays orange.
 - The room snapshot derives my_pick_wins from the caller's previous regular scores in the current match. Host corrections and reconnects use the same score ledger. The wager is separate. No new stored data.
+
+### Regular round reveal and pick order (2026-12-17)
+- A losing regular pick stays visible in red with its original value. It adds zero to the standings. Final wagers retain signed payouts. The pick grid flows left to right in groups of five, with the rest of the page in RTL.
+
+### Per-player host decisions and accepted answers (016)
+- The host toggles the award for one submitted answer during reveal. Use the stored pick or wager. Dismissing pending answers affects only submissions still awaiting review. Keep individual decisions on legacy group rescoring.
+- The unique game shows a compact expandable preview of the frozen answer key to all players at reveal.
+- The picks card owns scrolling on short screens so tapping 20 keeps the prompt and input visible.

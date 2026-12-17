@@ -149,6 +149,12 @@ select tests.ok(not app_private.finalize_round(:'round1'), 'finalize is a no-op 
 select tests.ok((select count(*) from public.round_scores where round_id = :'round1') = 3, 'one score row per eligible player');
 set role authenticated;
 
+select tests.login(:host);
+select public.review_player_answer(:'round1', :'g1_pid', false);
+select tests.ok((select (e ->> 'points')::int from jsonb_array_elements(public.get_room_snapshot(:'code') #> '{round,reveal,results}') e
+                  where e ->> 'player_id' = :'g1_pid') = 0, 'host can reverse a closest winner');
+select public.review_player_answer(:'round1', :'g1_pid', true);
+
 -- Round 2: early lock when everyone (now including the late joiner) answers.
 select tests.login(:g1);
 select tests.expect_error(format('select public.next_round(%L)', :'room_id'), 'host_only');
@@ -391,6 +397,18 @@ begin
   perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''maybe'')', rd.id, d_norm), 'invalid_request');
   perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'', ''الجزائر'')', rd.id, d_norm), 'invalid_request');
 
+  perform tests.login(b);
+  perform tests.expect_error(format('select public.review_player_answer(%L,%L,true)', rd.id,pid), 'host_only');
+  perform tests.login(h);
+  perform tests.expect_error(format('select public.review_player_answer(%L,%L,true)', rd.id,
+    (select id from public.players where auth_user_id = e)), 'invalid_request');
+  perform public.review_player_answer(rd.id,pid,true);
+  perform tests.ok((select points=2 from public.round_scores where round_id=rd.id and player_id=pid)
+    and (select points=0 from public.round_scores where round_id=rd.id and player_id=(select id from public.players where auth_user_id=a)),
+    'only the selected duplicate wins');
+  perform public.review_player_answer(rd.id,pid,false);
+  perform tests.ok((select points=0 and point_pick=2 from public.round_scores where round_id=rd.id and player_id=pid),
+    'reversal preserves the original pick');
   -- Host accepts an unknown answer, then counts it as an existing answer, then reverts it.
   perform public.review_answers(rd.id, array[d_norm], 'correct');
   perform tests.ok((select points from public.round_scores sc join public.players p on p.id = sc.player_id
@@ -412,6 +430,7 @@ begin
                    'every review is logged');
 
   perform public.next_round(rid);
+  perform tests.expect_error(format('select public.review_player_answer(%L,%L,true)',rd.id,pid), 'invalid_phase');
   perform tests.expect_error(format('select public.review_answers(%L, array[%L], ''correct'')', rd.id, c_norm), 'invalid_phase');
 
   perform tests.login(e);

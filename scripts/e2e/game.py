@@ -169,7 +169,7 @@ with sync_playwright() as p:
     for pg in (host, g1, g2):
         expect(pg.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
     expect(host.locator('li[aria-current="true"]').get_by_text("لم يُجب")).to_be_visible()
-    expect(host.locator('li[aria-current="true"] [aria-label="0 نقطة"]')).to_be_visible()
+    expect(host.locator('li[aria-current="true"] [aria-label="القيمة 2، المكسب صفر"]')).to_have_text("2")
     ok("deadline reconciliation reveals without host input")
     subs = sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}'")
     assert subs == "5", subs
