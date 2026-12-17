@@ -40,8 +40,8 @@ export function IdentityFields({
               aria-pressed={avatar === a}
               aria-label={`الصورة ${AVATAR_LABELS[a]}`}
               className={cn(
-                'grid aspect-square place-items-center rounded-2xl text-2xl transition',
-                avatar === a ? 'scale-105 bg-primary/25 ring-2 ring-ink' : 'bg-bg ring-1 ring-line hover:bg-surface',
+                'avatar-option relative grid aspect-square place-items-center rounded-2xl text-2xl transition',
+                avatar === a ? 'scale-105 bg-primary ring-2 ring-ink' : 'bg-surface ring-1 ring-line hover:bg-bg',
               )}
             >
               <img src={avatarUrl(a)!} alt="" className="size-full object-contain p-1" />

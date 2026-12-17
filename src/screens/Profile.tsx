@@ -66,15 +66,15 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     } catch (e) { setError(errorMessage(e)); setBusy(false) }
   }
 
-  return <Screen footer={<Button block disabled={!name.trim() || busy} onClick={save}>
+  return <Screen brand="profile" footer={<Button block disabled={!name.trim() || busy} onClick={save}>
     {busy ? 'لحظة…' : profile ? 'حفظ التغييرات' : invite ? 'احفظ وادخل اللعبة' : 'يلا نلعب'}
   </Button>}>
     <header className="flex items-center justify-between pt-2">
-      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact />}
-      {profile && <Brand compact />}
+      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact wordmark />}
+      {profile && <Brand compact wordmark />}
     </header>
     <div className="flex flex-col items-center gap-1 text-center">
-      <PlayerAvatar avatar={avatar} seed={avatar} size="xl" className="size-20" />
+      <PlayerAvatar avatar={avatar} seed={avatar} size="xl" className="portrait size-20" />
       <h1 className="text-2xl font-bold">{profile ? 'ملفي الشخصي' : 'نورت قِشطة!'}</h1>
       <p className="text-sm text-ink-soft">{profile ? 'غيّر اسمك وشخصيتك للألعاب الجاية.' : 'العب مع أصحابك في غرف جماعية. اختار اسمك وشخصيتك مرة واحدة.'}</p>
     </div>

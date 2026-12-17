@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './eshta.css';
 @import '@fontsource-variable/alexandria';
 
 /* Proposed tokens from plan.md §16 — provisional, not final branding. */

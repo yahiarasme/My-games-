@@ -39,7 +39,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
     : locked ? 'انتهى الوقت' : 'أرسل الإجابة'
 
   return (
-    <Screen screenKey={`q-${round.id}`} className={showPicks ? 'question-layout' : undefined}>
+    <Screen brand="question" screenKey={`q-${round.id}`} className={showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
         {numeric && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
@@ -59,7 +59,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             event.preventDefault()
             if (canSend) void submit()
           }}>
-            <div className="flex items-center gap-2 rounded-full bg-bg p-1.5 ps-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink">
+            <div className="flex items-center gap-2 answer-box rounded-xl bg-bg p-1.5 ps-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink">
               {numeric ? (
                 <ClosestInput value={answer} onChange={setAnswer} editable={editable} unit={round.question.unit} />
               ) : (
@@ -69,7 +69,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
                 type="submit"
                 aria-label={label}
                 disabled={!canSend}
-                className={cn('grid size-11 shrink-0 place-items-center rounded-full bg-primary text-ink',
+                className={cn('grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-ink',
                   status === 'confirmed' ? 'bg-success' : !canSend && 'bg-line text-ink-soft')}
               >
                 {status === 'confirmed' ? <Check aria-hidden /> : status === 'pending'
@@ -104,11 +104,11 @@ function RoundQuestion({ snap, round, refresh }: Props) {
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => setPick(value)}
                     className={cn(
-                      'num relative aspect-square w-full max-w-14 min-w-11 rounded-full border-2 text-lg font-bold disabled:opacity-100',
-                      won === true ? 'border-[#a8dfbf] bg-[#ddf6e7] text-[#17623b]'
-                        : won === false ? 'border-[#f5b8b8] bg-[#ffe3e3] text-[#9e3030]'
+                      'num relative aspect-square w-full max-w-14 min-w-11 rounded-xl border-2 text-lg font-bold disabled:opacity-100',
+                      won === true ? 'pick-win'
+                        : won === false ? 'pick-loss'
                         : used ? 'border-line bg-line text-ink-soft'
-                        : 'border-line bg-surface aria-pressed:border-primary aria-pressed:bg-primary',
+                        : 'border-(--control-border) bg-surface aria-pressed:border-ink aria-pressed:bg-primary',
                     )}
                   >
                     {value}

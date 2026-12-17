@@ -15,7 +15,7 @@ export function RoundStandings({ players, meId, round }: {
   return (
     <>
       <header className="flex items-center gap-3 pt-2">
-        <span className="grid size-12 place-items-center rounded-2xl bg-primary"><Trophy aria-hidden /></span>
+        <span className="grid size-12 place-items-center rounded-xl bg-reward ring-2 ring-ink"><Trophy aria-hidden /></span>
         <div>
           <p className="text-sm text-ink-soft">{round.is_final ? 'السؤال الأخير' : `الجولة ${round.round_number} من ${round.total_rounds}`}</p>
           <h1 className="text-2xl font-bold">ترتيب اللاعبين</h1>

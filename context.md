@@ -59,6 +59,7 @@ MVP: create/join room, guest name/avatar, lobby, game picker, configurable round
 V2: room-wide short text chat, emoji reactions on revealed answers, sounds, advanced character animation, profiles, match history, awards, custom question packs and optional Capacitor mobile packaging. Chat is available in lobby/results/between rounds and after the game, never during answering or other closed phases. Enforce chat availability on the server. No private messages or media initially. Reactions do not affect scoring.
 
 ## 5. Design direction
+Review branch (2026-12-17). قِشطة / Eshta uses Alexandria and the supplied wordmark. [Brand review](design/README.md) supersedes the provisional palette below on four surfaces only. Await owner approval before expanding.
 
 The owner supplied two light-themed mobile quiz app references. Use the first for clean, spacious quiz layouts and the second for warm neutral backgrounds, playful 3D-style characters, colorful cards, and celebratory podiums. Create original visuals rather than copying references.
 
@@ -113,7 +114,7 @@ Repository docs: `plan.md` (scope, roadmap, implementation log), `context.md` (t
 
 ## 10. Decisions still open
 
-Still open: final product name and branding; typography and asset direction; tie/unanimous rules for future modes; host transfer and retention thresholds; final question packs. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
+Still open: visual rollout approval; tie/unanimous rules for future modes; host transfer and retention thresholds; final question packs. Keep the current defaults provisional. Do not silently treat them as owner-approved changes.
 
 Owner decisions (2026-12-16): MVP is the full scope, built functional-first; **no categories** (questions are grouped by game, difficulty and packs); admin sign-in by email + password; Supabase project in Frankfurt.
 

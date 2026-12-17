@@ -1,0 +1,23 @@
+# قِشطة / Eshta
+
+Screen sets `data-eshta` on home, profile (including first visit), question and shared standings. Tab and touch icons also use the new identity. Keep room setup, game covers, final podium and admin styling for separate review.
+
+## Tokens
+
+`src/eshta.css` scopes Tailwind overrides to the active surface. The base theme remains in `src/index.css`. Reuse Button, Card, Input, PlayerAvatar, Timer and Leaderboard.
+
+| Role | Treatment |
+| --- | --- |
+| Action | Orange #FF512D with navy #142343 type (4.79:1), navy secondary with white type |
+| Canvas | Cream #FFF1D6 for identity and social screens, cool neutral for questions, white cards |
+| Emphasis | Yellow #F9E900 for the trophy and first place tint, sky #74C9FF for the portrait and join accent |
+| Feedback | Semantic success/error ink on light fills, paired with check/cross or signed gain. Warning and info ink reserved for subsequent surfaces |
+| Interaction | Strong hover, pressed fill, disabled surface and visible focus. Use offset shadows selectively |
+| Type | Alexandria Variable, responsive display, 24px headings, 16px body, 14px labels, 20px totals and 18px timer. Keep tabular numerals isolated LTR |
+
+## Files
+
+- `public/brand/eshta.png` is the approved wordmark with the cream background separated and excess margin trimmed. Preserve its aspect ratio. The cream character appears on solid cream at 32, 180, 192 and 512px. The last two sizes are prepared for future installable app support.
+- `design/avatars/*.png` contains the twenty transparent 384px exports from the five supplied sheets. Maximum artwork dimension is 330px. Keep them outside the web bundle.
+- `public/avatars/*.webp` already contains the same twenty characters optimized at 256px. Keep filenames aligned with `src/lib/identity.ts`. Existing profile IDs, room snapshots and legacy rendering remain unchanged.
+- Preserve the server clock, points, rank animation, reduced motion and Arabic RTL. Validate small keyboards and long player names when expanding this system.
