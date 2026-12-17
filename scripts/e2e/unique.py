@@ -123,7 +123,7 @@ with sync_playwright() as p:
             card.click(delay=550)
         picker = pg.get_by_role("dialog")
         expect(picker).to_be_visible()
-        if label == "يا حريف!":
+        if label == "حرام عليك":
             pg.screenshot(path=f"{OUT}/reaction-picker.png")
         picker.get_by_role("button", name=label, exact=True).click()
         expect(picker).not_to_be_visible()
@@ -137,14 +137,14 @@ with sync_playwright() as p:
     target.press("Enter")
     expect(g1.get_by_role("dialog")).to_be_visible()
     g1.keyboard.press("Escape")
-    react(g1, "يا حريف!")
+    react(g1, "حرام عليك")
     expect(g1.locator(".reaction-chip[data-mine=true]")).to_be_visible()
-    expect(host.locator(".reaction-burst")).to_have_text("يا حريف!", timeout=10_000)
+    expect(host.locator(".reaction-burst")).to_have_text("حرام عليك", timeout=10_000)
     host.wait_for_timeout(360)
     host.screenshot(path=f"{OUT}/reaction-burst.png")
-    react(g2, "يا حريف!")
+    react(g2, "حرام عليك")
     for pg in (host, g1, g2):
-        expect(pg.locator(".reaction-chip")).to_contain_text("يا حريف! 2", timeout=10_000)
+        expect(pg.locator(".reaction-chip")).to_contain_text("حرام عليك 2", timeout=10_000)
     react(g2, "جبتها منين؟")
     expect(host.locator(".reaction-chip")).to_have_count(2, timeout=10_000)
     react(g1, "أحلى فتي")

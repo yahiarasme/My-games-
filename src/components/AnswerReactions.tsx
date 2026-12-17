@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import './reactions.css'
 
-const labels = { pro: 'يا حريف!', laugh: 'أحلى فتي', doubt: 'جبتها منين؟' }
+const labels = { pro: 'حرام عليك', laugh: 'أحلى فتي', doubt: 'جبتها منين؟' }
 const kinds = Object.keys(labels) as ReactionKind[]
 const empty: AnswerReaction[] = []
 export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<void> } | null>(null)

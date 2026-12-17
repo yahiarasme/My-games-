@@ -64,7 +64,7 @@ Start with private gatherings and validate the experience before expanding to a 
 
 ### Answer reactions (migration 020, deployed in PR #25)
 
-Both games use the same reactions on revealed submissions. Hold another player's answer card for 450 ms to open the animated picker. Short taps and scrolling leave it closed. Stickers repeat with a one-second pause. The confirmation burst plays once. Keep the host's score control separate. Show shared counts with the Arabic captions يا حريف!، أحلى فتي، جبتها منين؟ and highlight the viewer's selection. Respect reduced motion. The server returns aggregate counts and the viewer's selection with the room snapshot.
+Both games use the same reactions on revealed submissions. Hold another player's answer card for 450 ms to open the animated picker. Short taps and scrolling leave it closed. Stickers repeat with a one-second pause. The confirmation burst plays once. Keep the host's score control separate. Show shared counts with the Arabic captions حرام عليك، أحلى فتي، جبتها منين؟ and highlight the viewer's selection. Respect reduced motion. The server returns aggregate counts and the viewer's selection with the room snapshot.
 
 ## 4. Experience and scope
 
