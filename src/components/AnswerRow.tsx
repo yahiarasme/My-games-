@@ -43,11 +43,11 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.04, 0.35), duration: 0.18 }}
       aria-current={mine ? 'true' : undefined}
-      className={cn('flex min-h-16 items-center gap-2 px-3 py-2', mine && 'bg-primary/15')}
+      className={cn('flex min-h-16 items-center gap-2 px-3 py-2', mine && 'bg-[#f2f2f2]')}
     >
-      <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" />
-      <bdi className="min-w-0 flex-1 truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
-      <div className="min-w-0 flex-[1.35] text-end text-base font-bold wrap-anywhere">
+      <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" className="border border-black/15" />
+      <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
+      <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
         <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-[#b22d2d] line-through')}>
           {answer ?? 'لم يُجب'}
         </bdi>
