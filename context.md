@@ -46,7 +46,7 @@ Start with private gatherings and validate the experience before expanding to a 
 
 ### Answer review and standings
 
-- In both games, only the host sees the pencil on submitted answers. `review_player_answer` updates one player’s award using the original pick or stake. It cannot award a missed answer. Rejecting the remaining pending submissions is a separate bulk action.
+- In both games, only the host sees the pencil on submitted answers. `review_player_answer` updates one player’s award using the original pick or stake. It cannot award a missed answer. التالي rejects any untouched pending submissions before showing standings.
 - In regular rounds, the result circle displays the value spent even when the award is zero. The picker uses five columns, left to right, with previous wins in light green and losses in light red. In المتكرر غلط the reveal includes up to five accepted answers and a control to expand the full key.
 - The trophy toggles a personal view. After pending verdicts are resolved, the host taps **التالي** to call `set_scoreboard`. The room stays in `REVEAL` and the snapshot exposes `round.showing_scores`. All players see the board, including after reconnect. **رجوع للإجابات** returns the whole room to review.
 - `RoundStandings` uses settled round awards. Subtract each signed award from the current total to recover the previous standings. Count to the new totals, then reorder by competition rank. Show point differences separately from rank changes. Skip replay on refresh in the same tab and honor reduced motion.

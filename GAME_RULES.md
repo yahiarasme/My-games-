@@ -47,3 +47,6 @@ The server applies every rule; clients only display results.
 - Input: multiple choice first; free text later.
 - Score (proposed): everyone who picked the most-chosen option earns their own selected value. Tied leading options all score. A unanimous choice scores for everyone.
 - There is no correct answer; questions must not define one.
+
+### Host answer toggle
+Only the host can toggle each submitted answer. التالي marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.
