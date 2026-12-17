@@ -89,7 +89,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         <Card className="flex min-h-20 flex-col px-2 py-1.5">
           <fieldset disabled={locked} className="min-h-0 min-w-0 overflow-y-auto overscroll-contain scroll-py-1 px-1 py-0.5">
             <legend className="sr-only">اختر نقاطك، بدون إجابة تُستخدم {lowest}</legend>
-            <div className="grid justify-items-center gap-x-2 gap-y-1" style={{ gridTemplateColumns: `repeat(${Math.min(values.length, 5)}, minmax(0, 1fr))` }}>
+            <div dir="ltr" className="grid justify-items-center gap-x-2 gap-y-1" style={{ gridTemplateColumns: `repeat(${Math.min(values.length, 5)}, minmax(0, 1fr))` }}>
               {values.map(value => {
                 const used = round.my_used_picks.includes(value)
                 const won = used ? round.my_pick_wins?.[value] : undefined
