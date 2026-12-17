@@ -109,7 +109,17 @@ with sync_playwright() as p:
     expect(host.get_by_role("list", name="ترتيب اللاعبين")).to_be_visible()
     host.get_by_role("button", name="الترتيب").click()
     def react(pg, label):
-        pg.get_by_role("button", name="تفاعل مع إجابة هند").click()
+        card = pg.get_by_role("button", name="تفاعل مع إجابة هند")
+        if pg == g1:
+            card.scroll_into_view_if_needed()
+            box = card.bounding_box()
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+                {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
+            ]})
+            expect(pg.get_by_role("dialog")).to_be_visible()
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        else:
+            card.click(delay=550)
         picker = pg.get_by_role("dialog")
         expect(picker).to_be_visible()
         if label == "يا حريف!":
@@ -118,6 +128,14 @@ with sync_playwright() as p:
         expect(picker).not_to_be_visible()
 
     expect(host.get_by_role("button", name="تفاعل مع إجابة هند")).to_have_count(0)
+    touch = g1.context.new_cdp_session(g1)
+    target = g1.get_by_role("button", name="تفاعل مع إجابة هند")
+    target.tap()
+    g1.wait_for_timeout(500)
+    expect(g1.get_by_role("dialog")).not_to_be_visible()
+    target.press("Enter")
+    expect(g1.get_by_role("dialog")).to_be_visible()
+    g1.keyboard.press("Escape")
     react(g1, "يا حريف!")
     expect(g1.locator(".reaction-chip[data-mine=true]")).to_be_visible()
     expect(host.locator(".reaction-burst")).to_have_text("يا حريف!", timeout=10_000)
