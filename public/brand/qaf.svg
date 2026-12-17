@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280">
+  <title>قِشطة</title>
+  <style>@media (prefers-color-scheme: dark) { #qaf { fill: #FFF1D6 } }</style>
+  <g id="qaf" fill="#142343">
+    <path d="M131 36 160 7 189 36 160 65ZM196 36 225 7 254 36 225 65Z"/>
+    <path fill-rule="evenodd" d="M30 120 84 107C75 160 81 172 126 172Q177 172 202 160L204 146C106 174 98 100 153 77C218 50 267 91 250 157Q237 222 117 226C39 230 5 198 30 120ZM205 118C198 85 151 100 160 116Q168 126 205 118Z"/>
+  </g>
+  <path fill="#FF512D" d="M91 244 211 221 198 253 78 277Z"/>
+</svg>
