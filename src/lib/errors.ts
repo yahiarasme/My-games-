@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   game_unavailable: 'اللعبة لم تعد متاحة. ارجع للمكتبة واختر لعبة أخرى.',
   game_not_supported: 'هذه اللعبة غير متاحة بعد.',
   invalid_settings: 'إعدادات غير صالحة.',
-  no_questions: 'لا توجد أسئلة منشورة تطابق اختيارك. جرّب صعوبة أخرى.',
+  no_questions: 'لا توجد أسئلة متاحة لهذه اللعبة حاليًا. جرّب لعبة أخرى.',
   question_unavailable: 'السؤال غير متاح.',
   round_not_found: 'الجولة غير موجودة.',
   not_eligible: 'انضممت أثناء الجولة، ستلعب من الجولة القادمة.',

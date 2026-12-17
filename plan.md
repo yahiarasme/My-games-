@@ -400,3 +400,4 @@ Local PostgreSQL 17 passed database tests including concurrent retries from 20 p
 
 ### Mixed difficulty for regular rounds
 Removed the difficulty selector from host setup and settings. Both use an empty filter. The final wager vote stays independent.
+Direct starts from previously filtered rooms also clear the legacy filter before drawing regular questions. Active rounds keep their original questions.

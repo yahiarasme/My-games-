@@ -17,7 +17,7 @@ import { navigate, roomPath } from '@/lib/router'
 
 export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
   const [game, setGame] = useState<LibraryGame | null>(null)
-  const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30, difficulties: [] })
+  const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30 })
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -132,7 +132,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
                 className="game-choice min-w-0 rounded-2xl bg-surface p-4"
                 onClick={() => {
                   setGame(item)
-                  setOptions({ rounds: Math.min(item.questions, 5), seconds: 30, difficulties: [] })
+                  setOptions({ rounds: Math.min(item.questions, 5), seconds: 30 })
                   window.scrollTo(0, 0)
                 }}
               >

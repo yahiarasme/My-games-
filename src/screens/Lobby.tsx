@@ -53,6 +53,14 @@ export function Lobby({
   if (isHost && route.name === 'room' && route.settings) {
     return <RoomSettingsPage room={room} refresh={refresh} />
   }
+  const start = () => run(async () => {
+    // Older lobbies can retain a filter across replays, even without a settings edit.
+    const { rounds, answer_seconds, difficulties } = room.settings
+    if (difficulties?.length) {
+      await api.updateSettings(room.id, room.game_type, rounds, answer_seconds)
+    }
+    await api.startGame(room.id)
+  })
   const name = room.settings.library_name ?? game.name
 
   return (
@@ -66,7 +74,7 @@ export function Lobby({
                 {error}
               </p>
             )}
-            <Button block onClick={() => run(() => api.startGame(room.id))} disabled={busy}>
+            <Button block onClick={start} disabled={busy}>
               {busy ? 'لحظة…' : players.length < 2 ? 'ابدأ (يمكنك التجربة وحدك)' : 'ابدأ اللعب'}
             </Button>
           </div>

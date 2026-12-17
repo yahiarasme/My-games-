@@ -18,7 +18,6 @@ export interface RoomSettings {
 export interface GameOptions {
   rounds: number
   seconds: number
-  difficulties: string[]
 }
 
 export interface PlayerView {

@@ -250,9 +250,15 @@ with sync_playwright() as p:
     host.get_by_role("button", name=re.compile("ابدأ")).wait_for()
     assert sql(levels) == "[]"
     host.screenshot(path=f"{SHOTS}/a7-lobby-mixed.png", full_page=True)
+    # Direct start from a legacy room must work without reopening settings.
+    before = sql(f"select settings - 'difficulties' from rooms where code='{code}'")
+    sql(f"""update rooms set settings=jsonb_set(settings,'{{difficulties}}','["hard"]') where code='{code}'""")
+    host.reload()
     host.get_by_role("button", name=re.compile("ابدأ")).click()
     expect(host.get_by_text("الجولة 1 من", exact=False)).to_be_visible(timeout=10_000)
-    ok("creation and settings use all available difficulties")
+    assert sql(levels) == "[]"
+    assert sql(f"select settings - 'difficulties' from rooms where code='{code}'") == before
+    ok("creation, settings and direct legacy starts use all available difficulties")
 
     # Twenty-round setup, settings and scoring input.
     host.goto(BASE)
