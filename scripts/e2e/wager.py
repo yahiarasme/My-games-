@@ -72,6 +72,7 @@ with sync_playwright() as p:
         pg.get_by_role("button", name="أرسل الإجابة").click()
     for pg in phones:
         expect(pg.get_by_text("نتيجة الجولة 1 من")).to_be_visible(timeout=10_000)
+    host.get_by_role("button", name="التالي", exact=True).click()
     expect(host.get_by_role("button", name="السؤال الأخير 🎲")).to_be_enabled()
     expect(g1.get_by_text("بانتظار المضيف…")).to_be_visible()
     ok("after the last round the host's button says 'final question', not 'final results'")
@@ -116,6 +117,11 @@ with sync_playwright() as p:
         expect(pg.locator(f'li[aria-current="true"] [aria-label="{score} نقطة"]')).to_be_visible()
     ok("reveal: +20 for the winning stake, -20 for the duplicated one, 0 for stake 0")
 
+    host.get_by_role("button", name="التالي", exact=True).click()
+    for pg in phones:
+        expect(pg.get_by_text("−20", exact=True)).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("+20", exact=True)).to_be_visible()
+        expect(pg.get_by_role("list", name="ترتيب اللاعبين").locator("li").first).to_contain_text("سارة")
     host.get_by_role("button", name="النتائج النهائية").click()
     for pg in phones:
         expect(pg.get_by_text("انتهت اللعبة!")).to_be_visible(timeout=10_000)

@@ -1,6 +1,7 @@
 import { Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Leaderboard } from '@/components/Leaderboard'
+import { RoundStandings } from '@/components/RoundStandings'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { ClosestReveal } from '@/games/closest/ClosestReveal'
@@ -20,11 +21,12 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const review = snap.me.is_host
     ? (playerId: string, correct: boolean) => run(() => api.reviewPlayer(round.id, playerId, correct))
     : undefined
+  const showing = round.showing_scores
   const Result = unique ? UniqueReveal : ClosestReveal
 
   return (
     <Screen
-      screenKey={`r-${round.id}`}
+      screenKey={`r-${round.id}-${showing}`}
       footer={
         snap.me.is_host ? (
           <div className="flex flex-col gap-2">
@@ -39,8 +41,14 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
                 {pending.length === 1 ? 'اعتبرها غلط' : 'اعتبر الباقي غلط'}
               </Button>
             )}
-            <Button block onClick={() => run(() => api.nextRound(snap.room.id))} disabled={busy || pending.length > 0}>
-              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
+            {showing && (
+              <Button block variant="ghost" size="sm" disabled={busy}
+                onClick={() => run(() => api.setScoreboard(round.id, false))}>رجوع للإجابات</Button>
+            )}
+            <Button key={showing ? 'advance' : 'show'} block
+              onClick={() => run(() => showing ? api.nextRound(snap.room.id) : api.setScoreboard(round.id, true))}
+              disabled={busy || pending.length > 0}>
+              {busy ? 'لحظة…' : pending.length > 0 ? 'احكم على الإجابات الأول' : !showing ? 'التالي' : isLast ? 'النتائج النهائية' : round.next_is_final ? 'السؤال الأخير 🎲' : 'الجولة التالية'}
             </Button>
           </div>
         ) : (
@@ -50,25 +58,31 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
         )
       }
     >
-      <header className="flex items-center justify-between">
-        <span className="text-lg font-bold">
-          {round.is_final ? (
-            'نتيجة السؤال الأخير 🎲'
-          ) : (
-            <>
-              نتيجة الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
-            </>
-          )}
-        </span>
-        <button type="button" aria-label="الترتيب" aria-expanded={standings} onClick={() => setStandings(!standings)}
-          className="grid size-11 place-items-center rounded-full bg-surface aria-expanded:bg-primary">
-          <Trophy aria-hidden className="size-5" />
-        </button>
-      </header>
-      {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
+      {showing ? (
+        <RoundStandings key={round.id} players={snap.players} meId={snap.me.player_id} round={round} />
+      ) : (
+        <>
+          <header className="flex items-center justify-between">
+            <span className="text-lg font-bold">
+              {round.is_final ? (
+                'نتيجة السؤال الأخير 🎲'
+              ) : (
+                <>
+                  نتيجة الجولة <span className="num">{round.round_number}</span> من <span className="num">{round.total_rounds}</span>
+                </>
+              )}
+            </span>
+            <button type="button" aria-label="الترتيب" aria-expanded={standings} onClick={() => setStandings(!standings)}
+              className="grid size-11 place-items-center rounded-full bg-surface aria-expanded:bg-primary">
+              <Trophy aria-hidden className="size-5" />
+            </button>
+          </header>
+          {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
 
-      <Result key={round.id} round={round} players={snap.players} meId={snap.me.player_id}
-        animateIn={firstSeen} busy={busy} onReview={review} />
+          <Result key={round.id} round={round} players={snap.players} meId={snap.me.player_id}
+            animateIn={firstSeen} busy={busy} onReview={review} />
+        </>
+      )}
     </Screen>
   )
 }

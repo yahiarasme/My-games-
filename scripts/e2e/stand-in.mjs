@@ -10,7 +10,7 @@ import pg from 'pg'
 const SECRET = 'local-test-secret'
 const ALLOWED = new Set([
   'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
-  'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'vote_final_difficulty', 'set_final_stake',
+  'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'set_scoreboard', 'vote_final_difficulty', 'set_final_stake',
 ])
 // Test-only email/password users (admin allowlisting happens in the database).
 const USERS = { 'admin@lamma.test': { id: 'aaaaaaaa-0000-4000-8000-000000000001', password: 'correct-horse' },

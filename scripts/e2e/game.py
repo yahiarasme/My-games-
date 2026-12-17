@@ -135,6 +135,13 @@ with sync_playwright() as p:
     ok("early lock + reveal; closest player wins")
 
     # Round 2: draft survives refresh; offline submission confirms after reconnect
+    host.get_by_role("button", name="التالي", exact=True).click()
+    for pg in (host, g1, g2):
+        expect(pg.get_by_role("heading", name="ترتيب اللاعبين")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("+3", exact=True)).to_be_visible()
+    expect(g1.get_by_role("button", name="الجولة التالية")).to_have_count(0)
+    g1.reload()
+    expect(g1.get_by_text("+3", exact=True)).to_be_visible(timeout=10_000)
     host.get_by_role("button", name="الجولة التالية").click()
     for pg in (host, g1, g2):
         expect(pg.get_by_text("الجولة 2 من 3")).to_be_visible(timeout=10_000)
@@ -176,10 +183,12 @@ with sync_playwright() as p:
     ok("no duplicate submissions from retries (5 total)")
 
     # Round 3 and final
+    host.get_by_role("button", name="التالي", exact=True).click()
     host.get_by_role("button", name="الجولة التالية").click()
     expect(host.get_by_role("button", name="قيمة 3", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(g1.get_by_text("الجولة 3 من 3")).to_be_visible(timeout=10_000)
     sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
+    host.get_by_role("button", name="التالي", exact=True).click()
     expect(host.get_by_role("button", name="النتائج النهائية")).to_be_visible(timeout=15_000)
     host.get_by_role("button", name="النتائج النهائية").click()
     for pg in (host, g1, g2):
