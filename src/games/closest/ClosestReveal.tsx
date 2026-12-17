@@ -18,7 +18,7 @@ export function ClosestReveal({ round, players, meId, animateIn, busy, onReview 
     <>
       <Card className="text-lg font-bold wrap-anywhere">
         <p>{round.question.prompt}</p>
-        <p className="mt-1 text-[#227749]">
+        <p className="mt-1 text-success">
           <span className="sr-only">الإجابة الصحيحة</span>
           <bdi dir="ltr" className="num">{formatNumber(reveal.numeric_target)}</bdi> {round.question.unit}
         </p>

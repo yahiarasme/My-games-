@@ -73,7 +73,7 @@ export default function AdminApp() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-16">{children}</div>
+  return <div className="admin-shell mx-auto min-h-dvh w-full max-w-6xl px-4 pb-16">{children}</div>
 }
 
 function Login() {
@@ -98,10 +98,10 @@ function Login() {
     <Shell>
       <form onSubmit={submit} className="mx-auto mt-16 flex max-w-sm flex-col gap-5">
         <div className="flex items-center gap-2">
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-10" />
+          <img src={`${import.meta.env.BASE_URL}brand/eshta.png`} alt="" className="w-24" />
           <div>
             <h1 className="text-2xl font-bold">لوحة الإدارة</h1>
-            <p className="text-sm text-ink-soft">لَمّة</p>
+            <p className="text-sm text-ink-soft">قِشطة</p>
           </div>
         </div>
         <Card className="flex flex-col gap-4">
@@ -158,10 +158,10 @@ function Dashboard({ email }: { email: string | null }) {
 
   return (
     <Shell>
-      <header className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 bg-bg/95 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3 backdrop-blur">
+      <header className="sticky top-0 z-20 -mx-4 flex flex-col gap-3 bg-bg px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-8" />
+            <img src={`${import.meta.env.BASE_URL}brand/eshta.png`} alt="" className="w-16" />
             <span className="text-lg font-bold">لوحة الإدارة</span>
           </div>
           <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ function Dashboard({ email }: { email: string | null }) {
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
               className={cn(
-                'min-h-10 shrink-0 rounded-xl px-4 text-sm font-semibold transition',
+                'min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold transition',
                 tab === t.id ? 'bg-ink text-white' : 'text-ink-soft hover:bg-surface',
               )}
             >

@@ -24,7 +24,7 @@ export const api = {
   saveProfile: (name: string, avatar: string) => rpc<PlayerProfile>('save_player_profile', { p_display_name: name, p_avatar: avatar }),
   createRoom: (id: string, options: GameOptions) =>
     rpc<JoinResult>('host_profile_game', {
-      p_game_id: id, p_rounds: options.rounds, p_answer_seconds: options.seconds, p_difficulties: options.difficulties,
+      p_game_id: id, p_rounds: options.rounds, p_answer_seconds: options.seconds, p_difficulties: [],
     }),
   joinRoom: (code: string) => rpc<JoinResult>('join_profile_room', { p_code: code }),
 
@@ -35,14 +35,13 @@ export const api = {
     gameType: GameTypeId,
     rounds: number,
     answerSeconds: number,
-    difficulties: string[],
   ) =>
     rpc<void>('update_room_settings', {
       p_room_id: roomId,
       p_game_type: gameType,
       p_rounds: rounds,
       p_answer_seconds: answerSeconds,
-      p_difficulties: difficulties,
+      p_difficulties: [],
     }),
 
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),

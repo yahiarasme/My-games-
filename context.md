@@ -1,6 +1,6 @@
 # Project Context — Arabic Party Games
 
-> Brand: قِشطة (owner decision 2026-12-17; production still uses previous release until approved).
+> Brand: قِشطة (owner decision 2026-12-17; initial identity and favicon live through PR #21).
 > Purpose: compact, persistent context for AI coding agents and collaborators.
 > Source of truth: `plan.md`. This file summarizes product intent and constraints; it does not replace the detailed plan.
 > See §12 for the verified production release and outstanding checks. See `GAME_RULES.md` for gameplay rules and `AGENTS.md` for implementation guidance.
@@ -54,18 +54,16 @@ Start with private gatherings and validate the experience before expanding to a 
 
 ## 4. Experience and scope
 
-MVP: create/join room, guest name/avatar, lobby, game picker, configurable rounds/difficulty/timer (no categories: owner decision 2026-12-16), question, answer submission, wait, reveal/review, scores, leaderboard, final podium, host controls, reconnect recovery, integrity alerts, admin question bank and CSV import/export, PWA, polished animations. Target 2–20 players per room and 300+ reviewed questions across games; these are planning targets.
+MVP: create/join room, guest name/avatar, lobby, game picker, configurable rounds and timer, mixed difficulty (no categories: owner decision 2026-12-16), question, answer submission, wait, reveal/review, scores, leaderboard, final podium, host controls, reconnect recovery, integrity alerts, admin question bank and CSV import/export, PWA, polished animations. Target 2–20 players per room and 300+ reviewed questions across games; these are planning targets.
 
 V2: room-wide short text chat, emoji reactions on revealed answers, sounds, advanced character animation, profiles, match history, awards, custom question packs and optional Capacitor mobile packaging. Chat is available in lobby/results/between rounds and after the game, never during answering or other closed phases. Enforce chat availability on the server. No private messages or media initially. Reactions do not affect scoring.
 
 ## 5. Design direction
-Review branch (2026-12-17). قِشطة / Eshta uses Alexandria and the supplied wordmark. [Brand review](design/README.md) supersedes the provisional palette below on four surfaces only. Await owner approval before expanding.
 
-The owner supplied two light-themed mobile quiz app references. Use the first for clean, spacious quiz layouts and the second for warm neutral backgrounds, playful 3D-style characters, colorful cards, and celebratory podiums. Create original visuals rather than copying references.
+قِشطة / Eshta uses Alexandria, the approved wordmark and twenty stable character IDs. See the [brand guidelines](design/README.md). PRs #20 and #21 shipped the initial four views and favicon. The remaining rollout is on a review branch.
 
-- Minimal light theme, warm off-white background, white surfaces, dark text, generous spacing, rounded cards, restrained shadows and borders.
-- Proposed tokens: background #F7F5EF, surface #FFFFFF, text #212121, primary #FF8243, purple #9570E8, blue #45B9E8, success #55BC83, error #F06565, reward #F6C653. Validate contrast; these are not final branding.
-- Proposed Arabic fonts: Alexandria or IBM Plex Sans Arabic. Test RTL, mixed digits, long text and mobile keyboards.
+- Use warm cream on every player screen, with white cards and a neutral admin canvas. Preserve each game’s artwork.
+- Check mixed Arabic and Latin text, tabular scores, reduced motion and mobile keyboards.
 - One primary action per screen. Keep question, countdown and submit action visible. Minimum 44px touch targets, safe-area support and accessible status labels.
 - Each game has an accent and illustration but shares core layouts and components. Use optimized WebP/SVG assets, not a real-time 3D engine.
 - shadcn/ui primitives, Tailwind tokens, Lucide icons and shared game components. Development-only `/components` showcase.

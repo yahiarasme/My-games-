@@ -26,7 +26,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
 
   return (
     <Screen
-      brand={showing ? 'scores' : undefined}
+      brand={showing ? 'scores' : 'review'}
       screenKey={`r-${round.id}-${showing}`}
       footer={
         snap.me.is_host ? (
@@ -73,7 +73,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
               )}
             </span>
             <button type="button" aria-label="الترتيب" aria-expanded={standings} onClick={() => setStandings(!standings)}
-              className="grid size-11 place-items-center rounded-full bg-surface aria-expanded:bg-primary">
+              className="grid size-11 place-items-center rounded-xl bg-surface ring-1 ring-control aria-expanded:bg-primary">
               <Trophy aria-hidden className="size-5" />
             </button>
           </header>

@@ -70,8 +70,8 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     {busy ? 'لحظة…' : profile ? 'حفظ التغييرات' : invite ? 'احفظ وادخل اللعبة' : 'يلا نلعب'}
   </Button>}>
     <header className="flex items-center justify-between pt-2">
-      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact wordmark />}
-      {profile && <Brand compact wordmark />}
+      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact />}
+      {profile && <Brand compact />}
     </header>
     <div className="flex flex-col items-center gap-1 text-center">
       <PlayerAvatar avatar={avatar} seed={avatar} size="xl" className="portrait size-20" />

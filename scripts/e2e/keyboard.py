@@ -74,7 +74,7 @@ with sync_playwright() as p:
     expect(page.get_by_role("button", name=re.compile("تعديل حكم"))).to_have_attribute("aria-pressed", "false")
     lost = page.locator('[aria-label="القيمة 19، المكسب صفر"]')
     expect(lost).to_have_text("19")
-    expect(lost).to_have_css("background-color", "rgb(186, 54, 54)")
+    expect(lost).to_have_css("background-color", "rgb(158, 39, 53)")
     page.screenshot(path=f"{os.getenv('E2E_SHOTS','/tmp')}/lost-pick.png")
     button("الترتيب").click()
     expect(page.get_by_role("list", name="ترتيب اللاعبين").get_by_text("20", exact=True)).to_be_visible()

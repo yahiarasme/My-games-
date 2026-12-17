@@ -30,8 +30,8 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
       dir="ltr"
       aria-label={scoreLabel}
       className={cn('num grid size-9 place-items-center rounded-full text-sm font-bold',
-        pending && pick == null ? 'bg-reward/40 text-ink' : points > 0 ? 'bg-[#227749] text-white'
-          : points < 0 || pick != null ? 'bg-[#ba3636] text-white' : 'bg-line text-ink-soft')}
+        pending && pick == null ? 'bg-reward/40 text-ink' : points > 0 ? 'bg-success text-white'
+          : points < 0 || pick != null ? 'bg-error text-white' : 'bg-line text-ink-soft')}
     >
       {pick ?? (pending ? '…' : result.stake != null && points > 0 ? `+${points}` : points)}
     </span>
@@ -43,12 +43,12 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.04, 0.35), duration: 0.18 }}
       aria-current={mine ? 'true' : undefined}
-      className={cn('flex min-h-16 items-center gap-2 px-3 py-2', mine && 'bg-[#f2f2f2]')}
+      className={cn('flex min-h-16 items-center gap-2 px-3 py-2', mine && 'bg-mine')}
     >
       <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" className="border border-black/15" />
       <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
       <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
-        <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-[#b22d2d] line-through')}>
+        <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
           {answer ?? 'لم يُجب'}
         </bdi>
         {verdict && <span className="sr-only">{verdict}</span>}

@@ -1,4 +1,4 @@
-import { Clock3, Layers, Settings } from 'lucide-react'
+import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
@@ -53,10 +53,18 @@ export function Lobby({
   if (isHost && route.name === 'room' && route.settings) {
     return <RoomSettingsPage room={room} refresh={refresh} />
   }
+  const start = () => run(async () => {
+    // Older lobbies can retain a filter across replays, even without a settings edit.
+    const { rounds, answer_seconds, difficulties } = room.settings
+    if (difficulties?.length) {
+      await api.updateSettings(room.id, room.game_type, rounds, answer_seconds)
+    }
+    await api.startGame(room.id)
+  })
   const name = room.settings.library_name ?? game.name
 
   return (
-    <Screen
+    <Screen brand="lobby"
       screenKey="lobby"
       footer={
         isHost ? (
@@ -66,7 +74,7 @@ export function Lobby({
                 {error}
               </p>
             )}
-            <Button block onClick={() => run(() => api.startGame(room.id))} disabled={busy}>
+            <Button block onClick={start} disabled={busy}>
               {busy ? 'لحظة…' : players.length < 2 ? 'ابدأ (يمكنك التجربة وحدك)' : 'ابدأ اللعب'}
             </Button>
           </div>
@@ -142,16 +150,21 @@ export function Lobby({
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }}
                 className="flex min-w-0 flex-col items-center gap-1.5"
               >
-                <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                <span className="relative flex">
+                  <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                  {p.id === room.host_player_id && (
+                    <span role="img" aria-label="المضيف" title="المضيف"
+                      className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
+                      <Crown size={14} strokeWidth={2.5} aria-hidden />
+                    </span>
+                  )}
+                </span>
                 <span
                   title={p.display_name}
                   className={cn('w-full truncate text-center text-sm', p.id === me.player_id && 'font-bold')}
                 >
                   {p.display_name}
                 </span>
-                {p.id === room.host_player_id && (
-                  <span className="rounded-full bg-primary/25 px-3 py-1 text-xs font-bold text-ink">المضيف</span>
-                )}
               </motion.li>
             ))}
           </AnimatePresence>

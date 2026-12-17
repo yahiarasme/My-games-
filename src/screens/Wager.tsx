@@ -20,7 +20,7 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
   const closed = remaining <= 0
 
   return (
-    <Screen screenKey={`wager-${wager.stage}`}>
+    <Screen brand="wager" screenKey={`wager-${wager.stage}`}>
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-lg font-bold">السؤال الأخير 🎲</h1>
@@ -77,8 +77,8 @@ function ChoiceButton({ title, pressed, onClick }: { title: string; pressed: boo
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'flex min-h-16 w-full items-center justify-center rounded-2xl bg-surface px-4 py-3 text-center ring-1 ring-line transition-colors',
-        'aria-pressed:bg-ink aria-pressed:text-bg disabled:opacity-60',
+        'flex min-h-16 w-full items-center justify-center rounded-2xl bg-surface px-4 py-3 text-center ring-1 ring-control transition-colors',
+        'aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:opacity-60',
       )}
     >
       <span className="text-xl font-bold">{title}</span>

@@ -34,7 +34,7 @@ function JoinConfirmation({code, profile, onJoined, joining, joinError}: {
     try { await api.joinRoom(code); onJoined() }
     catch (err) { setError(errorMessage(err)); setBusy(false) }
   }
-  return <Screen footer={<Button block onClick={join} disabled={busy || joining}>{busy || joining ? 'لحظة…' : 'ادخل الغرفة'}</Button>}>
+  return <Screen brand="setup" footer={<Button block onClick={join} disabled={busy || joining}>{busy || joining ? 'لحظة…' : 'ادخل الغرفة'}</Button>}>
     <header className="pt-2"><Brand compact /></header>
     <h1 className="text-2xl font-bold">انضم للعبة</h1>
     <p className="text-ink-soft">رمز الغرفة <span className="num font-bold text-ink">{code}</span></p>

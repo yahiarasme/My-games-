@@ -13,19 +13,18 @@ export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']
   const [draft, setDraft] = useState<GameOptions>(() => ({
     rounds: settings.rounds,
     seconds: settings.answer_seconds,
-    difficulties: settings.difficulties ?? [],
   }))
   const { busy, error, run } = useAction()
   const close = () => navigate(roomPath(room.code), { replace: true })
   const save = () =>
     run(async () => {
-      await api.updateSettings(room.id, room.game_type, draft.rounds, draft.seconds, draft.difficulties)
+      await api.updateSettings(room.id, room.game_type, draft.rounds, draft.seconds)
       await refresh()
       close()
     })
 
   return (
-    <Screen
+    <Screen brand="setup"
       screenKey="settings"
       footer={
         <div className="flex flex-col gap-2">

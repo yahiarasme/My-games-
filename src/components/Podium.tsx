@@ -1,11 +1,11 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useMemo } from 'react'
+import { Crown } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { rankPlayers } from '@/lib/ranking'
 import type { PlayerView } from '@/lib/types'
 
-const STEP_HEIGHT = ['h-28', 'h-20', 'h-14']
-const STEP_COLOR = ['bg-reward', 'bg-blue/60', 'bg-primary/60']
+const STEP_HEIGHT = ['h-28', 'h-20', 'h-16']
+const STEP_COLOR = ['bg-reward', 'bg-(--sky)', 'bg-primary']
 
 export function Podium({ players, celebrate }: { players: PlayerView[]; celebrate: boolean }) {
   const reduce = useReducedMotion()
@@ -25,13 +25,13 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
               initial={celebrate && !reduce ? { y: 60, opacity: 0 } : false}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: celebrate ? 0.15 * (2 - Math.min(place, 2)) : 0, type: 'spring', stiffness: 220, damping: 20 }}
-              className="flex w-24 flex-col items-center gap-2"
+              className="flex min-w-0 w-24 flex-col items-center gap-2"
             >
-              {place === 0 && <span className="text-3xl" aria-hidden>👑</span>}
+              {place === 0 && <Crown size={36} fill="var(--yellow)" aria-hidden />}
               <PlayerAvatar avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
               <span className="w-full truncate text-center text-sm font-semibold">{p.display_name}</span>
               <div
-                className={`flex w-full flex-col items-center justify-start rounded-t-2xl pt-2 ${STEP_HEIGHT[Math.min(place, 2)]} ${STEP_COLOR[Math.min(place, 2)]}`}
+                className={`flex w-full flex-col items-center justify-start rounded-t-2xl border-2 border-ink pt-2 ${STEP_HEIGHT[Math.min(place, 2)]} ${STEP_COLOR[Math.min(place, 2)]}`}
               >
                 <span className="num text-2xl font-bold">{p.rank}</span>
                 <span className="text-xs font-medium"><span className="num" dir="ltr">{p.score}</span> نقطة</span>
@@ -46,17 +46,13 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
 
 /** Bounded, non-blocking confetti: 28 pieces, plays once. */
 function Confetti() {
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 28 }, (_, i) => ({
-        id: i,
-        x: Math.random() * 100,
-        rotate: Math.random() * 360,
-        delay: Math.random() * 0.3,
-        color: ['#FF8243', '#9570E8', '#45B9E8', '#55BC83', '#F6C653'][i % 5],
-      })),
-    [],
-  )
+  const pieces = Array.from({ length: 28 }, (_, i) => ({
+    id: i,
+    x: (i * 37) % 100,
+    rotate: (i * 131) % 360,
+    delay: (i % 7) * 0.05,
+    color: ['var(--orange)', 'var(--yellow)', 'var(--sky)', 'var(--navy)'][i % 4],
+  }))
   return (
     <div className="pointer-events-none absolute inset-x-0 -top-4 h-72 overflow-hidden" aria-hidden>
       {pieces.map((p) => (
