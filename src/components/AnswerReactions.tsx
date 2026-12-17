@@ -1,4 +1,3 @@
-import { SmilePlus } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
@@ -22,6 +21,19 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
   const { run, busy, error } = useAction(room?.refresh)
   const previous = useRef(reactions)
   const [bursts, setBursts] = useState<Partial<Record<ReactionKind, number>>>({})
+  const hold = useRef<{ id: number; x: number; y: number; timer: number } | null>(null)
+  function cancelHold() {
+    if (hold.current) window.clearTimeout(hold.current.timer)
+    hold.current = null
+  }
+  useEffect(() => {
+    window.addEventListener('blur', cancelHold)
+    return () => {
+      cancelHold()
+      window.removeEventListener('blur', cancelHold)
+    }
+  }, [])
+
   const selected = reactions.find(r => r.mine)?.kind
 
   useEffect(() => {
@@ -48,12 +60,29 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
       {!mine && (
         <>
           <button type="button" aria-label={`تفاعل مع إجابة ${name}`} aria-haspopup="dialog"
-            onClick={open} disabled={busy}
-            className="absolute inset-0 rounded-lg focus-visible:outline-2">
-            <SmilePlus aria-hidden className="absolute start-0 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
-          </button>
+            disabled={busy} className="reaction-target absolute inset-0 focus-visible:outline-2"
+            onPointerDown={e => {
+              cancelHold()
+              if (!e.isPrimary || e.button !== 0) return
+              e.currentTarget.setPointerCapture(e.pointerId)
+              hold.current = {
+                id: e.pointerId, x: e.clientX, y: e.clientY,
+                timer: window.setTimeout(() => {
+                  hold.current = null
+                  open()
+                }, 450),
+              }
+            }}
+            onPointerMove={e => {
+              const start = hold.current
+              if (start?.id === e.pointerId && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancelHold()
+            }}
+            onPointerUp={cancelHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
+            onContextMenu={e => e.preventDefault()}
+            onClick={e => { if (e.detail === 0) open() }}
+          />
           <dialog ref={dialog} aria-label={`تفاعل مع إجابة ${name}`} className="reaction-picker"
-            onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+            onPointerDown={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
             <div className="grid grid-cols-3 gap-1 p-2">
               {kinds.map(kind => (
                 <button key={kind} type="button" aria-label={labels[kind]} data-kind={kind} aria-pressed={selected === kind}
@@ -72,7 +101,7 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
       {reactions.length > 0 && (
         <span className="pointer-events-none flex flex-wrap justify-end gap-1 pt-1" aria-live="polite">
           {reactions.map(r => (
-            <span key={r.kind} className="reaction-chip" data-mine={r.mine}>
+            <span key={r.kind} className="reaction-chip" data-kind={r.kind} data-mine={r.mine}>
               <Sticker kind={r.kind} /><span className="text-[11px]">{labels[r.kind]} </span>{r.total}
               {bursts[r.kind] && (
                 <span key={bursts[r.kind]} aria-hidden className="reaction-burst" data-kind={r.kind}

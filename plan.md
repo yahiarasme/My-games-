@@ -413,4 +413,9 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 
 - Added three animated, labelled stickers to the shared answer row during review. Only other players' submissions open the picker. The host can still judge answers separately.
 - Migration 020 stores one reaction per viewer and submission. The RPC accepts an explicit selection or null, checks the current review phase and updates the room snapshot on changes.
-- Local checks passed for the SQL suite, 31 unit tests, the build and the three-player unique E2E flow including replacement, cancellation, reload and host review. Production migration pending.
+- Local checks passed for the SQL suite, 31 unit tests, the build and the three-player unique E2E flow including replacement, cancellation, reload and host review. Migration 020 was applied before merging PR #25. The production domain served the updated client and all three stickers.
+
+### Hold to react (2026-12-18)
+
+- Removed the smile-plus icon. Hold a submitted answer card for 450 ms or activate it with the keyboard. Moving more than 10 CSS pixels cancels the hold. Host score controls remain separate.
+- Picker and counter stickers repeat after a one-second rest. The confirmation burst still plays once. No new migration.
