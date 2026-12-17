@@ -11,6 +11,8 @@ export function useKeyboardInset() {
     if (!vv) return
     const root = document.documentElement
     const update = () => {
+      root.style.setProperty('--visible-height', Math.round(vv.height) + 'px')
+      root.style.setProperty('--visible-top', Math.round(vv.offsetTop) + 'px')
       const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
       root.style.setProperty('--kb-inset', `${Math.round(inset)}px`)
     }
@@ -21,6 +23,8 @@ export function useKeyboardInset() {
       vv.removeEventListener('resize', update)
       vv.removeEventListener('scroll', update)
       root.style.removeProperty('--kb-inset')
+      root.style.removeProperty('--visible-height')
+      root.style.removeProperty('--visible-top')
     }
   }, [])
 }

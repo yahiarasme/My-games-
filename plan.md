@@ -341,3 +341,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 
 ### Compact final question screens (2026-12-17)
 - Show the timer and a short header above the available difficulty options. On the stake screen show the chosen difficulty in the header and only the two point values below it. The pressed button indicates the player's selection. Voting, question selection and scoring are unchanged.
+
+### Mobile question layout (2026-12-17)
+- The prompt, timer and answer form share a card. The form sends from the inline arrow or keyboard. Keep game-specific text and decimal input modes. Regular rounds show up to five circular picks per row in a separately scrolling card. Selecting a value preserves input focus. The final wager question has no regular picks.
+- The visible viewport sets the space available above the keyboard. Long prompts scroll inside their own region. Verified with simulated mobile viewports in scripts/e2e/keyboard.py. Physical device keyboards still need verification.
