@@ -127,12 +127,23 @@ body:has(.admin-shell) {
 .game-choice:active { box-shadow: none; transform: translateY(2px); }
 .invite { background: var(--navy); color: white; }
 .invite .text-ink-soft { color: var(--cream); }
-.invite .num { color: var(--yellow); }
+.invite .invite-code {
+  color: var(--yellow);
+  text-align: right;
+  font-size: clamp(1.5rem, 8vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: .055em;
+  white-space: nowrap;
+}
+.invite .invite-qr { width: clamp(6rem, 27vw, 7rem); aspect-ratio: 1; }
+.invite .invite-qr svg { display: block; width: 100%; height: 100%; }
+.invite .invite-copy { border: 1px solid rgb(255 255 255 / 45%); color: white; }
+.invite .invite-copy:hover { background: rgb(255 255 255 / 12%); }
 .invite .text-success { color: var(--sky); }
 .invite button:focus-visible { outline-color: var(--sky); }
-@media (max-width: 380px) {
-  .invite { flex-direction: column-reverse; text-align: center; }
-  .invite .num { text-align: center; font-size: 1.75rem; }
+@media (max-width: 350px) {
+  .invite { padding: .75rem; }
+  .invite .invite-actions button { font-size: .75rem; }
 }
 [data-eshta="final"] h1:not(.question-prompt) { font-size: 2rem; }
 [data-eshta="review"] [aria-expanded=true] { box-shadow: 0 0 0 2px var(--navy); }
