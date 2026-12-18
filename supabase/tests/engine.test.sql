@@ -698,6 +698,21 @@ select tests.login(:stats_q);
 select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_other_member'), 'player_not_found');
 select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', gen_random_uuid()), 'player_not_found');
 
+-- Access ends when the room expires, lazily (past expires_at) or after cleanup marks it.
+reset role;
+update public.rooms set expires_at = now() - interval '1 minute' where id = :'pp_room';
+set role authenticated;
+select tests.login(:stats_q);
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'room_not_found');
+reset role;
+update public.rooms set phase = 'EXPIRED', expires_at = now() + interval '1 hour' where id = :'pp_room';
+set role authenticated;
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'room_not_found');
+reset role;
+update public.rooms set phase = 'LOBBY', expires_at = now() + interval '24 hours' where id = :'pp_room';
+set role authenticated;
+select tests.ok((public.get_room_player_profile(:'pp_room', :'pp_host')->>'display_name')='إحصائيات', 'live room still allows lookups');
+
 -- A removed player can no longer look anyone up, and can no longer be looked up.
 select tests.login(:stats_p);
 select public.remove_player(:'pp_room', :'pp_guest');

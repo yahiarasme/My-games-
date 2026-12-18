@@ -1,6 +1,8 @@
 -- Public player profile (Phase 4, first slice): a player can open the profile of
 -- another player in the same room. Visibility is room-scoped: the caller must be an
 -- active member of the room, and the target must be an active member of that same room.
+-- Access ends with the room: once it expires (24 hours after its last activity) neither
+-- side can look the other up, even by calling the RPC directly with saved ids.
 -- The target is addressed by room membership id, so the client never learns auth ids.
 -- Only public fields leave the server: current name, avatar and aggregate stats.
 -- Badges stay derived in the client from those aggregates, exactly like the own profile.
@@ -61,6 +63,10 @@ declare
   target public.players;
   prof public.player_profiles;
 begin
+  if not exists (select 1 from public.rooms r
+                 where r.id = p_room_id and r.phase <> 'EXPIRED' and r.expires_at >= now()) then
+    perform app_private.fail('room_not_found');
+  end if;
   if not exists (select 1 from public.players p
                  where p.room_id = p_room_id and p.auth_user_id = uid and p.status = 'active') then
     perform app_private.fail('not_a_member');
