@@ -52,7 +52,7 @@ export function Lobby({
   }, [id])
 
   if (isHost && route.name === 'room' && route.settings) {
-    return <RoomSettingsPage room={room} refresh={refresh} />
+    return <RoomSettingsPage snap={snap} refresh={refresh} />
   }
   const start = () => run(async () => {
     // Older lobbies can retain a filter across replays, even without a settings edit.
@@ -174,6 +174,9 @@ export function Lobby({
             ))}
           </AnimatePresence>
         </ul>
+        <p className="border-t border-line pt-3 text-center text-xs text-ink-soft">
+          👀 وإنت بتجاوب، كبير القعدة هيعرف لو خرجت من الصفحة أو لصقت إجابة.
+        </p>
       </Card>
     </Screen>
   )

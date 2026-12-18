@@ -25,7 +25,7 @@ export function Screen({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)]"
+      className="mx-auto flex min-h-[calc(100dvh-var(--host-bar,0px))] w-full max-w-md flex-col px-4 pt-[max(env(safe-area-inset-top),1rem)]"
     >
       <div className={cn('flex flex-1 flex-col gap-4 pb-4', className)}>{children}</div>
       {footer && (

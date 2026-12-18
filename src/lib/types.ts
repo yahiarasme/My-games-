@@ -89,12 +89,17 @@ export interface RoundView {
     idempotency_key: string
     accepted_at: string
   } | null
+  /** host only: advisory screen-exit and paste signals for this round */
+  incidents?: Incident[]
   reveal?: {
     numeric_target: number | null
     accepted_answers?: string[]
     results: RevealResult[]
   }
 }
+
+export type IncidentKind = 'left' | 'paste'
+export interface Incident { player_id: string; kind: IncidentKind; count: number }
 
 export interface RoomSnapshot {
   server_now: string
@@ -105,11 +110,15 @@ export interface RoomSnapshot {
     game_type: GameTypeId
     settings: RoomSettings
     host_player_id: string | null
+    /** set when the server handed the host role to another player */
+    host_transferred_at?: string | null
     state_version: number
     session_number: number
   }
   me: { player_id: string; role: 'host' | 'player'; is_host: boolean }
   players: PlayerView[]
+  /** host only: removed players who can be let back in */
+  blocked?: { id: string; display_name: string; avatar: string }[] | null
   round: RoundView | null
   wager: WagerView | null
 }

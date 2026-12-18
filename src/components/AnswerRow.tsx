@@ -4,9 +4,10 @@ import { motion } from 'motion/react'
 import { AnswerReactions } from './AnswerReactions'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
-import type { PlayerView, RevealResult } from '@/lib/types'
+import { incidentText } from '@/lib/incidents'
+import type { Incident, PlayerView, RevealResult } from '@/lib/types'
 
-export function AnswerRow({ player, mine, answer, result, index, animateIn, onReview, busy }: {
+export function AnswerRow({ player, mine, answer, result, index, animateIn, onReview, busy, flags }: {
   player: PlayerView
   mine: boolean
   answer: string | null
@@ -15,6 +16,8 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   animateIn: boolean
   onReview?: (playerId: string, correct: boolean) => void
   busy?: boolean
+  /** host only: advisory screen-exit and paste signals */
+  flags?: Incident[]
 }) {
   const pending = result?.status === 'unknown'
   const accepted = result?.status === 'accepted'
@@ -82,6 +85,11 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
             {verdict && <span className={duplicate && mine ? 'block text-xs font-semibold text-error' : 'sr-only'}>{verdict}</span>}
           </div>
         </div>
+        {flags?.length ? (
+          <p className="ms-10 text-xs font-semibold text-ink-soft">
+            ⚠️ {flags.map(f => incidentText(f.kind, f.count)).join('، ')}
+          </p>
+        ) : null}
         {result && answer !== null && (
           <AnswerReactions target={player.id} name={player.display_name} mine={mine} reactions={result.reactions} />
         )}

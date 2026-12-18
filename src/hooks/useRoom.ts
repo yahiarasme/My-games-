@@ -8,7 +8,8 @@ import type { RoomSnapshot } from '@/lib/types'
 export type Connection = 'connecting' | 'connected' | 'reconnecting' | 'offline'
 
 const POLL_TICK_MS = 3_000
-const SAFETY_POLL_MS = 15_000
+// Also the heartbeat for host failover: the server hands the host role on after 60 s of silence.
+const SAFETY_POLL_MS = 10_000
 
 /**
  * Keeps an authoritative snapshot of one room (plan.md §6):

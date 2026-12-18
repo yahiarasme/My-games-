@@ -101,14 +101,15 @@ end;
 $$;
 
 -- Ties all win, and a player who did not answer loses a 20 stake.
+-- Vote hard: the easy regular round can draw an easy final question, which made this flaky.
 do $$
 declare rcode text; rid uuid; snap jsonb; rd public.rounds; pts jsonb;
 begin
   rcode := tests.closest_wager_room(3);
   select r.id into rid from public.rooms r where r.code = rcode;
-  perform tests.login(tests.u(1)); perform public.vote_final_difficulty(rid, 'easy');
-  perform tests.login(tests.u(2)); perform public.vote_final_difficulty(rid, 'easy');
-  perform tests.login(tests.u(3)); perform public.vote_final_difficulty(rid, 'easy');
+  perform tests.login(tests.u(1)); perform public.vote_final_difficulty(rid, 'hard');
+  perform tests.login(tests.u(2)); perform public.vote_final_difficulty(rid, 'hard');
+  perform tests.login(tests.u(3)); perform public.vote_final_difficulty(rid, 'hard');
   perform tests.login(tests.u(1)); perform public.set_final_stake(rid, 20);
   perform tests.login(tests.u(2)); perform public.set_final_stake(rid, 20);
   perform tests.login(tests.u(3)); perform public.set_final_stake(rid, 20);

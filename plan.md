@@ -121,9 +121,9 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
 | 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Built** (PR, not yet live) | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
 | 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
-| 4 | Host controls: pause/resume, skip, remove player, review queue, activity log | | Role + phase tests |
-| 5 | Host failover: disconnect grace, secure recovery, atomic transfer | | Simultaneous-transfer test |
-| 6 | Integrity modes: visibility/paste signals, host alerts, Friendly/Monitoring/Strict | | Advisory-only, no auto penalty |
+| 4 | Host controls: remove player only (owner decision 2026-12-18: no pause/skip) | **Built** (migration 022) | Role + phase tests |
+| 5 | Host failover: 60 s without contact → random recently seen player | **Built** (migration 022) | Simultaneous-transfer test |
+| 6 | Integrity: visibility/paste signals, host-only alerts (modes not built) | **Built**, alerts only (migration 022) | Advisory-only, no auto penalty |
 | 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
 | P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
@@ -441,3 +441,8 @@ Only the local player's change in competition rank selects rank-up or rank-down.
 ### Player motion (review branch)
 
 Home characters, avatar selection, lobby entry, winners, point selection, confirmed submissions, duplicate reveals, reviewed verdicts and final voting have visual feedback. No new sounds, database updates or timing gates. Respect reduced motion and keep draft/pending answers distinct from confirmed receipts.
+
+### Host tools (migration 022)
+
+Owner decisions (2026-12-18): the host may only remove players; host failover picks a random player; cheat alerts matter. `remove_player` drops the player from the current round's eligible list or the wager and re-checks early lock. `get_room_snapshot` doubles as a heartbeat (`players.last_seen_at`, throttled to 5 s; clients poll at least every 10 s). `reconcile_room` now runs `reconcile_phase` (the old body) and then `reconcile_host`, so the room row is locked after any round lock. `unblock_player` lets a removed player back in; only the host's snapshot carries `blocked`. The in-game `HostBar` sets `--host-bar` so `Screen` and `.question-layout` still fit the viewport. `report_incident` stores `left`/`paste` counts in `round_incidents`; only the host's snapshot carries `round.incidents`. Hidden tabs can't heartbeat, so a host who leaves the app for over a minute loses the role.
+
