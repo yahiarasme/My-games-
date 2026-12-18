@@ -1,8 +1,25 @@
 import { roundRanking } from './ranking'
-import type { RoomSnapshot } from './types'
+import type { RevealResult, RoomSnapshot } from './types'
 
-export const clips = ['question', 'countdown', 'heartbeat', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner'] as const
+export const clips = ['question', 'countdown', 'heartbeat', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner',
+  'reaction-pro', 'reaction-laugh', 'reaction-doubt'] as const
 export type Cue = typeof clips[number]
+
+/** Coalesce a snapshot into one sound, preferring the local player's new choice. */
+export function reactionCue(before: RevealResult[], after: RevealResult[]): Cue | undefined {
+  const previous = new Map(before.map(row => [row.player_id, row]))
+  let cue: Cue | undefined
+  for (const row of after) {
+    const old = previous.get(row.player_id)
+    if (!old) continue
+    for (const reaction of row.reactions ?? []) {
+      const prior = old.reactions?.find(r => r.kind === reaction.kind)
+      if (reaction.mine && !prior?.mine) return `reaction-${reaction.kind}`
+      if (reaction.total > (prior?.total ?? 0)) cue ??= `reaction-${reaction.kind}`
+    }
+  }
+  return cue
+}
 
 /** Only transitions can announce a screen. Snapshot refreshes never replay it. */
 export function screenCue(snap: RoomSnapshot): Cue | undefined {

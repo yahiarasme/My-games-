@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { clips, RoomAudio, screenCue, soundPreference } from './sounds'
-import type { Phase, RoomSnapshot } from './types'
+import { clips, RoomAudio, reactionCue, screenCue, soundPreference } from './sounds'
+import type { AnswerReaction, Phase, RoomSnapshot } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -81,4 +81,23 @@ it('loads once, stops the previous cue, skips hidden playback and preserves the 
   audio.dispose()
   expect(stop).toHaveBeenCalledTimes(2)
   expect(close).toHaveBeenCalledOnce()
+})
+
+it('only sounds new reactions and prefers a local change in a batch', () => {
+  const rows = (...reactions: AnswerReaction[]) => [{
+    player_id: 'a', answer: 'x', points: 1, point_pick: 1, value: null, distance: null, reactions,
+  }]
+  const pro = rows({ kind: 'pro', total: 1, mine: false })
+  const more = rows({ kind: 'pro', total: 2, mine: false })
+  const tea = rows({ kind: 'laugh', total: 1, mine: true })
+  expect(reactionCue([], pro)).toBeUndefined()
+  expect(reactionCue(rows(), tea)).toBe('reaction-laugh')
+  expect(reactionCue(pro, more)).toBe('reaction-pro')
+  expect(reactionCue(more, pro)).toBeUndefined()
+  expect(reactionCue(tea, rows())).toBeUndefined()
+  expect(reactionCue(tea, structuredClone(tea))).toBeUndefined()
+  expect(reactionCue(tea, rows(
+    { kind: 'pro', total: 1, mine: false },
+    { kind: 'doubt', total: 1, mine: true },
+  ))).toBe('reaction-doubt')
 })
