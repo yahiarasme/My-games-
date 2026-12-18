@@ -147,7 +147,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       )}
 
       {snap.me.is_host && <HostAlerts incidents={round.incidents} players={snap.players} />}
-      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} />}
+      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}

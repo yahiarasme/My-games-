@@ -167,8 +167,8 @@ begin
   rd := tests.current_round(rid);
   perform tests.login(tests.u(2)); perform public.submit_answer(rd.id, '777', gen_random_uuid());
   snap := public.get_room_snapshot(rcode);
-  perform tests.ok(snap #> '{round,live_answers}' = jsonb_build_array(jsonb_build_object('player_id', tests.pid(2), 'answer', '777')),
-                   'closest live: a submitter sees answers so far, text only');
+  perform tests.ok(snap #> '{round,live_answers}' = jsonb_build_array(jsonb_build_object('player_id', tests.pid(2), 'answer', '777', 'reactions', '[]'::jsonb)),
+                   'closest live: a submitter sees answers so far, text and reactions only');
   perform tests.login(tests.u(1));
   snap := public.get_room_snapshot(rcode);
   perform tests.ok(snap #> '{round,live_answers}' is null and position('"answer": "777"' in snap::text) = 0,
