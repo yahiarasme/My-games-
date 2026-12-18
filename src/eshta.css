@@ -79,9 +79,18 @@ body:has(.admin-shell) {
     width: min(70%, 34svh, 16rem);
     margin-inline: auto;
   }
-  & .friends img { width: 40%; flex: none; transform: rotate(10deg); }
-  & .friends img:nth-child(2) { width: 50%; margin-inline: -15%; z-index: 1; transform: none; }
-  & .friends img:last-child { transform: rotate(-10deg); }
+  & .friends img { width: 38%; flex: none; }
+  & .friends img:nth-child(2) {
+    width: 54%;
+    margin-inline: -19%;
+    z-index: 1;
+    filter: drop-shadow(0 4px 3px rgb(60 33 16 / 24%));
+  }
+  & .friends img:first-child, & .friends img:last-child {
+    transform: translateY(-19%) rotate(13deg);
+    filter: saturate(.82) contrast(.9);
+  }
+  & .friends img:last-child { transform: translateY(-19%) rotate(-13deg); }
 }
 [data-eshta="profile"] {
   & .portrait { background: var(--sky) !important; box-shadow: 0 0 0 2px var(--navy); margin-bottom: .5rem; }
