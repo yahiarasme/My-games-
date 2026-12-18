@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useReducedMotion } from 'motion/react'
 import { RANK_SWAP_MS } from '@/lib/ranking'
 import { serverNow } from '@/lib/clock'
-import { RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
+import { RoomAudio, reactionCue, screenCue, soundPreference } from '@/lib/sounds'
 import type { RoomSnapshot } from '@/lib/types'
 
 const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
@@ -95,6 +95,17 @@ export function RoomSound({ snap, online, children }: {
     }, remaining)
     return () => { clearTimeout(ticks); clearTimeout(end) }
   }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce, round?.is_final])
+
+  // Discard the baseline on mute, disconnect or exit so old reactions stay silent.
+  const results = review && enabled && online && visible ? round?.reveal?.results : undefined
+  const previousReview = useRef<{ event: string; results: typeof results } | null>(null)
+  useEffect(() => {
+    const previous = previousReview.current
+    previousReview.current = { event, results }
+    if (!results || previous?.event !== event || !previous.results) return
+    const sound = reactionCue(previous.results, results)
+    if (sound) audio.play(sound)
+  }, [audio, event, results])
 
   function toggle() {
     if (enabled) audio.stop()

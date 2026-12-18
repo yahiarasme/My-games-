@@ -446,3 +446,7 @@ Home characters, avatar selection, lobby entry, winners, point selection, confir
 
 Owner decisions (2026-12-18): the host may only remove players; host failover picks a random player; cheat alerts matter. `remove_player` drops the player from the current round's eligible list or the wager and re-checks early lock. `get_room_snapshot` doubles as a heartbeat (`players.last_seen_at`, throttled to 5 s; clients poll at least every 10 s). `reconcile_room` now runs `reconcile_phase` (the old body) and then `reconcile_host`, so the room row is locked after any round lock. `unblock_player` lets a removed player back in; only the host's snapshot carries `blocked`. The in-game `HostBar` sets `--host-bar` so `Screen` and `.question-layout` still fit the viewport. `report_incident` stores `left`/`paste` counts in `round_incidents`; only the host's snapshot carries `round.incidents`. Hidden tabs can't heartbeat, so a host who leaves the app for over a minute loses the role.
 
+
+### Answer reaction audio (2026-12-18, review branch)
+
+Three original MP3 effects use the existing room channel. Compare consecutive active review snapshots per player and reaction. Skip initial counts, removals and sticker loops. No database or scoring changes.
