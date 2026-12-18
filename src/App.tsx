@@ -20,14 +20,14 @@ export default function App() {
       {!isConfigured ? (
         <Screen>
           <Card className="mt-16 flex flex-col gap-2 text-center">
-            <p className="text-lg font-bold">التطبيق غير مربوط بقاعدة البيانات بعد</p>
+            <p className="text-lg font-bold">اللعبة لسه مش متوصّلة بقاعدة البيانات</p>
             <p className="text-sm text-ink-soft" dir="ltr">
               Copy .env.example to .env.local and add your Supabase URL and anon key.
             </p>
           </Card>
         </Screen>
       ) : route.name === 'admin' ? (
-        <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">جارٍ التحميل…</p>}>
+        <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">بنحمّل…</p>}>
           <AdminApp />
         </Suspense>
       ) : route.name === 'room' ? (

@@ -62,10 +62,10 @@ export function GameOptionsForm({
   return (
     <Card className="flex flex-col gap-5">
       <Chips
-        label="عدد الجولات"
+        label="عدد الأسئلة"
         options={rounds}
         value={options.rounds}
-        suffix={(n) => n > 10 ? 'جولة' : 'جولات'}
+        suffix={(n) => n < 3 || n > 10 ? 'سؤال' : 'أسئلة'}
         disabled={disabled}
         onPick={(rounds) => onChange({ ...options, rounds })}
       />
@@ -78,7 +78,7 @@ export function GameOptionsForm({
         onPick={(seconds) => onChange({ ...options, seconds })}
       />
       <p className="text-xs leading-relaxed text-ink-soft">
-        لكل لاعب قيم من 1 إلى {options.rounds}. كل قيمة تُستخدم مرة واحدة. إذا لم تختر أو لم تُجب، تُستخدم أقل قيمة متبقية.
+        معاك الأرقام من 1 لـ {options.rounds}. كل رقم مرة واحدة. لو ماختارتش أو مجاوبتش، هناخد أصغر رقم فاضلك.
       </p>
     </Card>
   )

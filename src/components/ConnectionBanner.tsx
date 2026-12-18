@@ -18,11 +18,11 @@ export function ConnectionBanner({ connection }: { connection: Connection }) {
           >
             {connection === 'offline' ? (
               <>
-                <WifiOff className="size-4" aria-hidden /> لا يوجد اتصال بالإنترنت، إجاباتك محفوظة على جهازك
+                <WifiOff className="size-4" aria-hidden /> النت فصل، إجابتك محفوظة على موبايلك
               </>
             ) : (
               <>
-                <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> جارٍ إعادة الاتصال…
+                <RefreshCw className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> بنحاول نرجّعك…
               </>
             )}
           </motion.div>

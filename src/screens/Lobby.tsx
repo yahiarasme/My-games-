@@ -76,12 +76,12 @@ export function Lobby({
               </p>
             )}
             <Button block onClick={start} disabled={busy}>
-              {busy ? 'لحظة…' : players.length < 2 ? 'ابدأ (يمكنك التجربة وحدك)' : 'ابدأ اللعب'}
+              {busy ? 'لحظة…' : players.length < 2 ? 'نجرّب لوحدنا؟' : 'يلا نبدأ'}
             </Button>
           </div>
         ) : (
           <p className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
-            بانتظار المضيف ليبدأ اللعبة
+            مستنيين الكبير يبدأ
             <span className="inline-flex gap-1" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <motion.span
@@ -122,10 +122,10 @@ export function Lobby({
           </div>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-          <span className="font-semibold">هذه الغرفة</span>
+          <span className="font-semibold">الأوضة دي</span>
           <span className="flex items-center gap-1 text-ink-soft">
             <Layers size={15} aria-hidden />
-            {room.settings.rounds} {room.settings.rounds > 10 ? 'جولة' : 'جولات'}
+            {room.settings.rounds} {room.settings.rounds < 3 || room.settings.rounds > 10 ? 'سؤال' : 'أسئلة'}
           </span>
           <span className="flex items-center gap-1 text-ink-soft">
             <Clock3 size={15} aria-hidden />
@@ -138,7 +138,7 @@ export function Lobby({
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-bold">
-          اللاعبون <span className="num text-ink-soft">({players.length}/20)</span>
+          الشلة <span className="num text-ink-soft">({players.length}/20)</span>
         </h2>
         <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
           <AnimatePresence initial={false}>
@@ -155,7 +155,7 @@ export function Lobby({
                 <span className="relative flex">
                   <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                   {p.id === room.host_player_id && (
-                    <span role="img" aria-label="المضيف" title="المضيف"
+                    <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
                       className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
                       <Crown size={14} strokeWidth={2.5} aria-hidden />
                     </span>
@@ -167,6 +167,9 @@ export function Lobby({
                 >
                   {p.display_name}
                 </span>
+                {p.id === room.host_player_id && (
+                  <span aria-hidden className="rounded-full bg-reward px-2 text-xs font-bold">كبير القعدة</span>
+                )}
               </motion.li>
             ))}
           </AnimatePresence>

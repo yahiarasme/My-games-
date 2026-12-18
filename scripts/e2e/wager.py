@@ -49,9 +49,9 @@ with sync_playwright() as p:
     host.get_by_placeholder("مثلًا: يحيى").fill("هند")
     host.get_by_role("button", name="الصورة قشطة").click()
     host.get_by_role("button", name="يلا نلعب").click()
-    host.get_by_role("button", name="استضف لعبة").click()
+    host.get_by_role("button", name="لمّ الشلة").click()
     host.get_by_role("button", name="المتكرر غلط").first.click()
-    host.get_by_role("button", name="أنشئ غرفة").click()
+    host.get_by_role("button", name="يلا بينا").click()
     host.wait_for_url(re.compile(r"/r/[A-Z0-9]{6}$"))
     code = host.url.rsplit("/", 1)[1]
     for page, name, avatar in ((g1, "سارة", "طعمية"), (g2, "عمر", "شاي صعيدي")):
@@ -61,7 +61,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name="احفظ وادخل اللعبة").click()
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
     sql(f"update rooms set settings = settings || '{{\"rounds\": 1, \"difficulties\": [\"easy\"]}}' where code = '{code}'")
-    host.get_by_role("button", name=re.compile("ابدأ")).click()
+    host.get_by_role("button", name=re.compile("يلا نبدأ|نجرّب لوحدنا")).click()
 
     # Round 1: three different accepted answers, one point each.
     for pg in phones:
@@ -70,17 +70,17 @@ with sync_playwright() as p:
     a1 = accepted(prompt1)
     for pg, ans in zip(phones, a1[:3]):
         pg.locator("#answer").fill(ans)
-        pg.get_by_role("button", name="أرسل الإجابة").click()
+        pg.get_by_role("button", name="ابعت").click()
     for pg in phones:
-        expect(pg.get_by_text("نتيجة الجولة 1 من")).to_be_visible(timeout=10_000)
-    host.get_by_role("button", name="التالي", exact=True).click()
-    expect(host.get_by_role("button", name="السؤال الأخير 🎲")).to_be_enabled()
-    expect(g1.get_by_text("بانتظار المضيف…")).to_be_visible()
+        expect(pg.get_by_text("نتيجة السؤال 1 من")).to_be_visible(timeout=10_000)
+    host.get_by_role("button", name="شوف الترتيب", exact=True).click()
+    expect(host.get_by_role("button", name="سؤال الحسم 🔥")).to_be_enabled()
+    expect(g1.get_by_text("مستنيين الكبير…")).to_be_visible()
     ok("after the last round the host's button says 'final question', not 'final results'")
 
-    host.get_by_role("button", name="السؤال الأخير 🎲").click()
+    host.get_by_role("button", name="سؤال الحسم 🔥").click()
     for pg in phones:
-        expect(pg.get_by_role("heading", name="مستوى الصعوبة")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_role("heading", name="هتصعّبها قد إيه؟")).to_be_visible(timeout=10_000)
     host.screenshot(path=f"{OUT}/wager-01-vote.png", full_page=True)
     ok("everybody sees the difficulty vote")
 
@@ -90,17 +90,17 @@ with sync_playwright() as p:
     g2.get_by_role("button", name="صعب").click()
     for pg in phones:
         expect(pg.get_by_role("heading", name="متوسط", exact=True)).to_be_visible(timeout=10_000)
-        expect(pg.locator("fieldset button")).to_have_text(["٢٠ نقطة", "٠ نقطة"])
+        expect(pg.locator("fieldset button")).to_have_text(["داخل بتقلي · ٢٠ نقطة", "في السليم · ٠ نقطة"])
         expect(pg.get_by_text("اختاروا الرهان", exact=False)).to_have_count(0)
     host.screenshot(path=f"{OUT}/wager-02-stake.png", full_page=True)
     ok("majority (2 of 3) chose medium; only the difficulty and stake options are shown")
 
-    host.get_by_role("button", name="٢٠ نقطة", exact=True).click()
-    g1.get_by_role("button", name="٢٠ نقطة", exact=True).click()
-    expect(g1.get_by_role("button", name="٢٠ نقطة", exact=True)).to_have_attribute("aria-pressed", "true")
-    g2.get_by_role("button", name="٠ نقطة", exact=True).click()
+    host.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
+    g1.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
+    expect(g1.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True)).to_have_attribute("aria-pressed", "true")
+    g2.get_by_role("button", name="في السليم · ٠ نقطة", exact=True).click()
     for pg in phones:
-        expect(pg.get_by_text("السؤال الأخير 🎲")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("سؤال الحسم 🔥")).to_be_visible(timeout=10_000)
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
         expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)
     prompt2 = host.locator("h1").inner_text()
@@ -111,21 +111,21 @@ with sync_playwright() as p:
     assert 7 <= len(a2) <= 15, prompt2
     for pg, ans in zip(phones, (a2[0], a2[1], a2[0])):   # g2 duplicates the host
         pg.locator("#answer").fill(ans)
-        pg.get_by_role("button", name="أرسل الإجابة").click()
+        pg.get_by_role("button", name="ابعت").click()
     for pg in phones:
-        expect(pg.get_by_text("نتيجة السؤال الأخير")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("نتيجة سؤال الحسم")).to_be_visible(timeout=10_000)
     for pg, score in ((g1, 20), (host, -20), (g2, 0)):
         expect(pg.locator(f'li[aria-current="true"] [aria-label="{score} نقطة"]')).to_be_visible()
     ok("reveal: +20 for the winning stake, -20 for the duplicated one, 0 for stake 0")
 
-    host.get_by_role("button", name="التالي", exact=True).click()
+    host.get_by_role("button", name="شوف الترتيب", exact=True).click()
     for pg in phones:
         expect(pg.get_by_text("−20", exact=True)).to_be_visible(timeout=10_000)
         expect(pg.get_by_text("+20", exact=True)).to_be_visible()
         expect(pg.get_by_role("list", name="ترتيب اللاعبين").locator("li").first).to_contain_text("سارة")
-    host.get_by_role("button", name="النتائج النهائية").click()
+    host.get_by_role("button", name="مين كسب؟").click()
     for pg in phones:
-        expect(pg.get_by_text("انتهت اللعبة!")).to_be_visible(timeout=10_000)
+        expect(pg.get_by_text("خلصت يا معلم!")).to_be_visible(timeout=10_000)
     scores = sql(f"select string_agg(p.display_name || '=' || coalesce(t.total, 0), ',' order by p.joined_at) from players p "
                  f"join rooms r on r.id = p.room_id left join lateral (select sum(sc.points) total from round_scores sc "
                  f"where sc.player_id = p.id) t on true where r.code = '{code}'")

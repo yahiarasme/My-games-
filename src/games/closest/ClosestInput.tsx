@@ -17,7 +17,7 @@ export function ClosestInput({ value, onChange, editable, unit }: {
         type="button"
         onClick={toggleSign}
         disabled={!editable}
-        aria-label={negative ? 'إلغاء السالب' : 'اجعلها بالسالب'}
+        aria-label={negative ? 'إلغاء السالب' : 'خلّيها بالسالب'}
         aria-pressed={negative}
         className="num grid size-11 shrink-0 place-items-center rounded-lg text-xl font-bold text-ink-soft ring-1 ring-line aria-pressed:bg-ink aria-pressed:text-bg disabled:opacity-50"
       >

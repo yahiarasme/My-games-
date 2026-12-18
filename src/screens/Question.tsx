@@ -1,4 +1,5 @@
 import { SoundButton } from '@/components/RoomSound'
+import { waitingLine } from '@/lib/banter'
 import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
@@ -31,26 +32,28 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const { answer, setAnswer, needsPick, pick, setPick, submit, status, message } = useAnswerSubmission(
     round, lowest, snap.me.player_id, snap.room.settings.submit_grace_ms, () => void refresh(),
   )
+  const waiting = round.my_submission && round.submitted_count < round.eligible_count
+    ? waitingLine(round, snap.players, snap.room.id) : ''
   const editable = status === 'editing' && !locked
   const canSend = editable && (!needsPick || pick !== null) && !!answer.trim()
   const showPicks = round.i_am_eligible && !showLive && needsPick && status === 'editing'
-  const label = status === 'confirmed' ? 'وصلت إجابتك ✓'
-    : status === 'pending' ? 'جارٍ الإرسال…'
-    : status === 'rejected' ? 'لم تُقبل الإجابة'
-    : locked ? 'انتهى الوقت' : 'أرسل الإجابة'
+  const label = status === 'confirmed' ? 'قشطة، وصلت! ✓'
+    : status === 'pending' ? 'بنبعت…'
+    : status === 'rejected' ? 'إجابتك متقبلتش'
+    : locked ? 'الوقت خلص!' : 'ابعت'
 
   return (
     <Screen brand="question" screenKey={`q-${round.id}`} className={showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
-        {numeric && (
+        {numeric && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
-            <span className="font-bold">الجولة {round.round_number} من {round.total_rounds} · {DIFFICULTY[round.question.difficulty]}</span>
-            <span aria-live="polite">أرسلوا إجاباتهم <bdi dir="ltr" className="num">{round.submitted_count}/{round.eligible_count}</bdi></span>
+            <span className="font-bold">السؤال {round.round_number} من {round.total_rounds} · {DIFFICULTY[round.question.difficulty]}</span>
+            <span aria-live="polite">جاوبوا <bdi dir="ltr" className="num">{round.submitted_count}/{round.eligible_count}</bdi></span>
           </header>
         )}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 self-center">
-            {round.is_final && <span className="text-sm font-semibold text-ink-soft">السؤال الأخير 🎲</span>}
+            {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥</span>}
             <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
           </div>
           <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
@@ -79,8 +82,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
               </button>
             </div>
             <p role="status" className="mt-2 text-center text-sm text-ink-soft empty:hidden">
-              {message ?? (status === 'confirmed' ? `بانتظار باقي اللاعبين…${pick ? ' · قيمة إجابتك ' + pick : ''}`
-                : locked && status === 'editing' ? 'انتهى الوقت قبل الإرسال' : status !== 'editing' ? label : '')}
+              {message ?? (status === 'confirmed' ? ['قشطة، وصلت!', waiting, pick ? 'لعبت على ' + pick : ''].filter(Boolean).join(' · ')
+                : locked && status === 'editing' ? 'الوقت خلص قبل ما تبعت' : status !== 'editing' ? label : '')}
             </p>
           </form>
         )}
@@ -89,7 +92,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       {showPicks && (
         <Card className="min-h-20 overflow-y-auto overscroll-contain scroll-py-1 px-2 py-1.5">
           <fieldset disabled={locked} className="min-w-0 px-1 py-0.5">
-            <legend className="sr-only">اختر نقاطك، بدون إجابة تُستخدم {lowest}</legend>
+            <legend className="sr-only">هتلعب على كام؟ لو مجاوبتش هنستخدم {lowest}</legend>
             <div dir="ltr" className="grid justify-items-center gap-x-2 gap-y-1" style={{ gridTemplateColumns: `repeat(${Math.min(values.length, 5)}, minmax(0, 1fr))` }}>
               {values.map(value => {
                 const used = round.my_used_picks.includes(value)
@@ -126,9 +129,9 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         </Card>
       )}
 
-      {showLive && <LiveAnswers round={round} players={snap.players} meId={snap.me.player_id} />}
+      {showLive && <LiveAnswers waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} />}
       {!round.i_am_eligible && (
-        <Card className="text-center text-ink-soft">انضممت أثناء هذه الجولة. شاهد الآن، وستلعب من الجولة القادمة.</Card>
+        <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}
     </Screen>
   )

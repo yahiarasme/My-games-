@@ -28,7 +28,7 @@ export function RoomPage({ code }: { code: string }) {
           </span>
           <p className="text-lg font-semibold">{errorMessage(fatal)}</p>
           <Button variant="secondary" onClick={() => navigate('/')}>
-            الصفحة الرئيسية
+            نرجع للرئيسية
           </Button>
         </Card>
       </Screen>
@@ -40,7 +40,7 @@ export function RoomPage({ code }: { code: string }) {
       <>
         <ConnectionBanner connection={connection} />
         <div className="grid min-h-dvh place-items-center" role="status">
-          <Loader2 className="size-8 animate-spin text-ink-soft motion-reduce:animate-none" aria-label="جارٍ التحميل" />
+          <Loader2 className="size-8 animate-spin text-ink-soft motion-reduce:animate-none" aria-label="بنحمّل" />
         </div>
       </>
     )
@@ -53,7 +53,7 @@ export function RoomPage({ code }: { code: string }) {
   else if (room.phase === 'REVEAL' && round) body = <Reveal snap={snapshot} round={round} refresh={refresh} />
   else if (room.phase === 'WAGER' && snapshot.wager) body = <Wager snap={snapshot} wager={snapshot.wager} refresh={refresh} />
   else if (room.phase === 'FINISHED') body = <Final snap={snapshot} refresh={refresh} />
-  else body = <Screen><Card className="mt-16 text-center">انتهت صلاحية هذه الغرفة.</Card></Screen>
+  else body = <Screen><Card className="mt-16 text-center">الأوضة دي اتقفلت.</Card></Screen>
 
   return (
     <>

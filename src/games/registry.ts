@@ -15,7 +15,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'closest',
     name: 'الأقرب صح',
-    tagline: 'خمّن الرقم. الأقرب للإجابة يكسب.',
+    tagline: 'خمّن الرقم، وأقرب واحد يكسب.',
     accent: 'var(--color-blue)',
     emoji: '🎯',
     available: true,
@@ -23,7 +23,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'unique_answer',
     name: 'المتكرر غلط',
-    tagline: 'جاوب صح، بس بإجابة ما حدّ غيرك قالها.',
+    tagline: 'جاوب صح بحاجة محدش غيرك قالها.',
     accent: 'var(--color-purple)',
     emoji: '🦄',
     available: true,
@@ -31,7 +31,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'majority',
     name: 'الأغلبية تكسب',
-    tagline: 'لا إجابة صحيحة. توقّع رأي الأغلبية.',
+    tagline: 'خمّن أغلب الشلة هتقول إيه.',
     accent: 'var(--color-reward)',
     emoji: '🗳️',
     available: false,

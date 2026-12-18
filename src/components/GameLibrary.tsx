@@ -98,7 +98,7 @@ export function GameLibrary({ load, render, admin }: Props) {
           type="search"
           className="bg-surface ps-11 text-base"
           aria-label="بحث في الألعاب"
-          placeholder="ابحث عن لعبة أو مؤلف"
+          placeholder="دوّر باسم اللعبة أو اللي عملها"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -116,13 +116,13 @@ export function GameLibrary({ load, render, admin }: Props) {
               setRetry((v) => v + 1)
             }}
           >
-            حاول مجددًا
+            جرّب تاني
           </Button>
         </div>
       ) : !page ? (
-        <p role="status">جارٍ تحميل الألعاب…</p>
+        <p role="status">بنجهّز الألعاب…</p>
       ) : !page.total ? (
-        <p role="status">{query ? 'لم نجد ألعابًا مطابقة.' : 'لا توجد ألعاب متاحة حاليًا.'}</p>
+        <p role="status">{query ? 'ملقيناش حاجة بالاسم ده. جرّب اسم تاني.' : 'مفيش ألعاب دلوقتي. جرّب كمان شوية.'}</p>
       ) : (
         <>
           <p className="text-sm text-ink-soft">عدد الألعاب · {page.total}</p>

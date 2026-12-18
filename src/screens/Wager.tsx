@@ -24,9 +24,9 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
     <Screen brand="wager" screenKey={`wager-${wager.stage}`}>
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-lg font-bold">السؤال الأخير 🎲</h1>
+          <h1 className="text-lg font-bold">سؤال الحسم 🔥</h1>
           <h2 className="text-sm font-semibold text-ink-soft">
-            {voting ? 'مستوى الصعوبة' : wager.difficulty && DIFFICULTY_LABEL[wager.difficulty]}
+            {voting ? 'هتصعّبها قد إيه؟' : wager.difficulty && DIFFICULTY_LABEL[wager.difficulty]}
           </h2>
         </div>
         <SoundButton />
@@ -40,10 +40,10 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
       )}
 
       {!wager.i_am_eligible ? (
-        <Card className="text-center text-ink-soft">انضممت أثناء اللعبة. شاهد السؤال الأخير، وتقدر تلعب في اللعبة الجاية.</Card>
+        <Card className="text-center text-ink-soft">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</Card>
       ) : voting ? (
         <fieldset disabled={busy || closed} className="flex flex-col gap-3">
-          <legend className="sr-only">صعوبة السؤال الأخير</legend>
+          <legend className="sr-only">صعوبة سؤال الحسم</legend>
           {wager.available.map((d) => (
             <ChoiceButton
               key={d}
@@ -55,16 +55,16 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
         </fieldset>
       ) : (
         <fieldset disabled={busy || closed} className="flex flex-col gap-3">
-          <legend className="sr-only">رهانك</legend>
+          <legend className="mb-2 text-lg font-bold">هتغامر؟</legend>
           <ChoiceButton
             pressed={wager.my_stake === 20}
             onClick={() => run(() => api.setFinalStake(roomId, 20))}
-            title="٢٠ نقطة"
+            title="داخل بتقلي · ٢٠ نقطة"
           />
           <ChoiceButton
             pressed={wager.my_stake === 0}
             onClick={() => run(() => api.setFinalStake(roomId, 0))}
-            title="٠ نقطة"
+            title="في السليم · ٠ نقطة"
           />
         </fieldset>
       )}
