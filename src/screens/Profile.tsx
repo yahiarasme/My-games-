@@ -73,13 +73,13 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     {busy ? 'لحظة…' : profile ? 'احفظ التغييرات' : invite ? 'احفظ وادخل اللعبة' : 'يلا نلعب'}
   </Button>}>
     <header className="flex items-center justify-between pt-2">
-      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact />}
+      {profile ? <Button variant="ghost" size="sm" disabled={busy} onClick={() => navigate('/profile')}><ArrowRight size={18}/> رجوع</Button> : <Brand compact />}
       {profile && <Brand compact />}
     </header>
     <div className="flex flex-col items-center gap-1 text-center">
       <PlayerAvatar key={beat} celebrate={beat > 0} avatar={avatar} seed={avatar} size="xl" className="portrait size-20" />
-      <h1 className="text-2xl font-bold">{profile ? 'بروفايلي' : 'نورت قِشطة!'}</h1>
-      <p className="text-sm text-ink-soft">{profile ? 'غيّر اسمك وشخصيتك للمرة الجاية.' : 'اختار اسمك وشخصيتك مرة واحدة، وهنفتكرهم كل مرة تلعب.'}</p>
+      <h1 className="text-2xl font-bold">{profile ? 'تعديل البروفايل' : 'نورت قِشطة!'}</h1>
+      <p className="text-sm text-ink-soft">{profile ? 'اسمك وشخصيتك وحسابك.' : 'اختار اسمك وشخصيتك مرة واحدة، وهنفتكرهم كل مرة تلعب.'}</p>
     </div>
     <Card className="p-4">
       <fieldset disabled={busy}><IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={selectAvatar} /></fieldset>

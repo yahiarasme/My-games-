@@ -6,6 +6,7 @@ import { ProfileGate } from '@/components/ProfileGate'
 import { navigate, useRoute } from '@/lib/router'
 import { isConfigured } from '@/lib/supabase'
 import { Home } from '@/screens/Home'
+import { ProfileHub } from '@/screens/ProfileHub'
 import { RoomPage } from '@/screens/RoomPage'
 
 // Admin code is loaded only when someone opens /admin, so players never download it.
@@ -33,8 +34,10 @@ export default function App() {
       ) : route.name === 'room' ? (
         <RoomPage key={route.code} code={route.code} />
       ) : (
-        <ProfileGate key={route.name} edit={route.name === 'profile'} onEditSaved={() => navigate('/')}>
-          {profile => <Home mode={route.name === 'profile' ? 'home' : route.name} profile={profile}/>}
+        <ProfileGate key={route.name} edit={route.name === 'profile-edit'} onEditSaved={() => navigate('/profile')}>
+          {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-edit'
+            ? <ProfileHub profile={profile} isGuest={isGuest}/>
+            : <Home mode={route.name} profile={profile}/>}
         </ProfileGate>
       )}
     </MotionConfig>
