@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { motion, useReducedMotion } from 'motion/react'
 import { scoreLine } from '@/lib/banter'
 import { Trophy } from 'lucide-react'
@@ -25,6 +26,7 @@ export function RoundStandings({ players, meId, round, roomId }: {
           <p className="text-sm text-ink-soft">{round.is_final ? 'سؤال الحسم' : `السؤال ${round.round_number} من ${round.total_rounds}`}</p>
           <h1 className="text-2xl font-bold">ترتيب اللاعبين</h1>
         </div>
+        <div className="ms-auto"><SoundButton /></div>
       </header>
       {comment && (
         <motion.p className="text-center text-sm font-bold" initial={first && !reduce ? { opacity: 0 } : false}
