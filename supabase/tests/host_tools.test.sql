@@ -61,6 +61,18 @@ begin
   perform tests.expect_error(format('select public.get_room_snapshot(%L)', rcode), 'removed_from_room');
   perform tests.expect_error(format('select public.join_room(%L, %L, %L)', rcode, 'تاني', '🐼'), 'removed_from_room');
   perform tests.ok(true, 'remove: removed player is told and cannot rejoin');
+
+  perform tests.login(tests.u(2));
+  perform tests.expect_error(format('select public.unblock_player(%L, %L)', rid, tests.pid(3)), 'host_only');
+  perform tests.login(tests.u(1));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok(snap #> '{blocked}' @> jsonb_build_array(jsonb_build_object('id', tests.pid(3))),
+                   'unblock: host sees the removed player');
+  perform public.unblock_player(rid, tests.pid(3));
+  perform tests.login(tests.u(3));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok(jsonb_array_length(snap -> 'players') = 3 and snap -> 'blocked' = 'null'::jsonb,
+                   'unblock: the player is back in the room (and never sees the blocked list)');
 end;
 $$;
 

@@ -167,6 +167,30 @@ $$;
 revoke all on function public.remove_player(uuid, uuid) from public, anon;
 grant execute on function public.remove_player(uuid, uuid) to authenticated;
 
+-- Let a removed player back in. They rejoin as a spectator until the next question.
+create or replace function public.unblock_player(p_room_id uuid, p_player_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  me public.players := app_private.current_player(p_room_id);
+  r public.rooms;
+begin
+  perform app_private.require_uid();
+  if me.id is null then perform app_private.fail('not_a_member'); end if;
+  select * into r from public.rooms where id = p_room_id for update;
+  if r.host_player_id is distinct from me.id then perform app_private.fail('host_only'); end if;
+  if not exists (select 1 from public.players where id = p_player_id and room_id = r.id and status = 'removed') then
+    perform app_private.fail('player_not_found');
+  end if;
+  if (select count(*) from public.players x where x.room_id = r.id and x.status = 'active') >= 20 then
+    perform app_private.fail('room_full');
+  end if;
+  update public.players set status = 'active', last_seen_at = now() - interval '1 hour' where id = p_player_id;
+  perform app_private.bump(r.id);
+end;
+$$;
+revoke all on function public.unblock_player(uuid, uuid) from public, anon;
+grant execute on function public.unblock_player(uuid, uuid) to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Integrity signals (advisory)
 -- ---------------------------------------------------------------------------
@@ -374,6 +398,11 @@ begin
     'me', jsonb_build_object('player_id', me.id, 'role', me.role,
                              'is_host', r.host_player_id = me.id),
     'players', v_players,
+    -- Removed players, so the host can let them back in.
+    'blocked', case when r.host_player_id = me.id then (
+        select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'avatar', p.avatar)
+                                  order by p.joined_at), '[]')
+          from public.players p where p.room_id = r.id and p.status = 'removed') end,
     'round', v_round,
     'wager', case when r.phase = 'WAGER' then jsonb_build_object(
         'stage', r.wager ->> 'stage',

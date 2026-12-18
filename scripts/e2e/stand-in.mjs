@@ -28,7 +28,7 @@ function tokenForMockGoogle(id) {
 }
 const ALLOWED = new Set([
   'get_player_profile', 'save_player_profile', 'host_profile_game', 'join_profile_room', 'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
-  'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'set_answer_reaction', 'set_scoreboard', 'vote_final_difficulty', 'set_final_stake', 'remove_player', 'report_incident',
+  'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'set_answer_reaction', 'set_scoreboard', 'vote_final_difficulty', 'set_final_stake', 'remove_player', 'unblock_player', 'report_incident',
 ])
 // Test-only email/password users (admin allowlisting happens in the database).
 const USERS = { 'admin@lamma.test': { id: 'aaaaaaaa-0000-4000-8000-000000000001', password: 'correct-horse' },

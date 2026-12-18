@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
+import { PlayersManager } from '@/components/HostSettings'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { useAction } from '@/hooks/useAction'
@@ -8,7 +9,8 @@ import { api } from '@/lib/api'
 import { navigate, roomPath } from '@/lib/router'
 import type { GameOptions, RoomSnapshot } from '@/lib/types'
 
-export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']; refresh: () => Promise<void> }) {
+export function RoomSettingsPage({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
+  const { room } = snap
   const { settings } = room
   const [draft, setDraft] = useState<GameOptions>(() => ({
     rounds: settings.rounds,
@@ -47,6 +49,7 @@ export function RoomSettingsPage({ room, refresh }: { room: RoomSnapshot['room']
       </header>
       <p className="break-words text-ink-soft">{settings.library_name}</p>
       <GameOptionsForm count={settings.library_count ?? 10} options={draft} onChange={setDraft} disabled={busy} />
+      <PlayersManager snap={snap} refresh={refresh} />
     </Screen>
   )
 }

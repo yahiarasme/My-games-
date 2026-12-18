@@ -3,7 +3,6 @@ import { Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { ReactionRoom } from '@/components/AnswerReactions'
 import { Leaderboard } from '@/components/Leaderboard'
-import { PlayersSheet } from '@/components/PlayersSheet'
 import { incidentsByPlayer } from '@/lib/incidents'
 import { RoundStandings } from '@/components/RoundStandings'
 import { Screen } from '@/components/Screen'
@@ -78,7 +77,6 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
               )}
             </span>
             <SoundButton />
-            <PlayersSheet compact snap={snap} refresh={refresh} />
             <button type="button" aria-label="الترتيب" aria-expanded={standings} onClick={() => setStandings(!standings)}
               className="grid size-11 place-items-center rounded-xl bg-surface ring-1 ring-control aria-expanded:bg-primary">
               <Trophy aria-hidden className="size-5" />

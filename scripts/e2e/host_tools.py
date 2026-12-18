@@ -44,7 +44,7 @@ with sync_playwright() as p:
 
     hctx, host = phone("host")
     _, g1 = phone("g1")
-    _, g2 = phone("g2")
+    g2ctx, g2 = phone("g2")
 
     host.goto(BASE)
     host.get_by_placeholder("مثلًا: يحيى").fill("هند")
@@ -64,19 +64,14 @@ with sync_playwright() as p:
         expect(page.get_by_text("مستنيين الكبير يبدأ")).to_be_visible()
     expect(host.get_by_text("(3/20)")).to_be_visible(timeout=10_000)
 
-    # Only the host gets the players sheet.
-    expect(g1.get_by_role("button", name="إدارة")).to_have_count(0)
-    host.get_by_role("button", name="إدارة").click()
-    sheet = host.get_by_role("dialog", name=re.compile("الشلة"))
-    expect(sheet).to_be_visible()
-    sheet.get_by_role("button", name="شيل عمر من الأوضة").click()
-    expect(sheet.get_by_role("button", name="أيوه، شيل")).to_be_visible()
-    host.wait_for_timeout(400)
-    host.screenshot(path=f"{OUT}/host-01-players-sheet.png")
-    sheet.get_by_role("button", name="لأ", exact=True).click()
-    host.keyboard.press("Escape")
-    expect(sheet).not_to_be_visible()
-    ok("host opens the players sheet; removing asks for a second tap; guests have no sheet")
+    # Lobby: the host's settings page also manages players. Guests have no settings.
+    expect(g1.get_by_role("button", name="الإعدادات")).to_have_count(0)
+    host.get_by_role("button", name="الإعدادات").click()
+    host.get_by_role("button", name="شيل عمر من الأوضة").click()
+    expect(host.get_by_role("button", name="أيوه، شيل")).to_be_visible()
+    host.get_by_role("button", name="لأ", exact=True).click()
+    host.get_by_role("button", name="ارجع من غير ما تحفظ").click()
+    ok("lobby settings page lists players; removing asks for a second tap; guests have no settings")
 
     host.get_by_role("button", name=re.compile("يلا نبدأ")).click()
     for pg in (host, g1, g2):
@@ -93,6 +88,7 @@ with sync_playwright() as p:
     expect(alerts).to_contain_text("لصق إجابة", timeout=12_000)
     expect(g1.get_by_role("region", name="تنبيهات")).to_have_count(0)
     expect(g2.get_by_role("region", name="تنبيهات")).to_have_count(0)
+    expect(g1.get_by_role("button", name="الإعدادات")).to_have_count(0)
     host.wait_for_timeout(400)
     host.screenshot(path=f"{OUT}/host-02-alerts.png")
     ok("host sees leave and paste alerts live; players don't")
@@ -104,11 +100,16 @@ with sync_playwright() as p:
     expect(g1.get_by_text("قشطة، وصلت!").first).to_be_visible(timeout=10_000)
 
     # Omar never answers: the host removes him mid-question and the round closes.
-    host.get_by_role("button", name="الشلة", exact=True).click()
-    sheet = host.get_by_role("dialog", name=re.compile("الشلة"))
+    host.get_by_role("button", name="الإعدادات").click()
+    sheet = host.get_by_role("dialog", name="الإعدادات")
+    expect(sheet.get_by_role("button", name=re.compile(r"^3 ")).first).to_be_disabled()
     sheet.get_by_role("button", name="شيل عمر من الأوضة").click()
+    host.wait_for_timeout(400)
+    host.screenshot(path=f"{OUT}/host-01-settings.png")
     sheet.get_by_role("button", name="أيوه، شيل").click()
-    expect(sheet.get_by_text("عمر")).to_have_count(0, timeout=10_000)
+    expect(sheet.get_by_role("button", name="فك الحظر عن عمر")).to_be_visible(timeout=10_000)
+    host.wait_for_timeout(400)
+    host.screenshot(path=f"{OUT}/host-03b-blocked.png")
     host.keyboard.press("Escape")
     for pg in (host, g1):
         expect(pg.get_by_text("نتيجة السؤال 1 من")).to_be_visible(timeout=12_000)
@@ -123,10 +124,20 @@ with sync_playwright() as p:
     host.screenshot(path=f"{OUT}/host-04-reveal-flags.png", full_page=True)
     ok("host sees the alert on Sara's answer at the reveal")
 
+    # The host lets Omar back in; he returns as a spectator for this reveal.
+    host.get_by_role("button", name="الإعدادات").click()
+    host.get_by_role("dialog", name="الإعدادات").get_by_role("button", name="فك الحظر عن عمر").click()
+    expect(host.get_by_role("dialog", name="الإعدادات").get_by_role("button", name="شيل عمر من الأوضة")).to_be_visible(timeout=10_000)
+    host.keyboard.press("Escape")
+    g2.reload()
+    expect(g2.get_by_text("نتيجة السؤال 1 من")).to_be_visible(timeout=15_000)
+    ok("host settings show locked room options; unblocking lets the player back in")
+
     # Host disappears. After 60 s without contact, Sara (seen recently) takes over.
+    g2ctx.close()
     hctx.close()
     sql(f"update players set last_seen_at = now() - interval '2 minutes' from rooms m "
-        f"where m.id = players.room_id and m.code = '{code}' and players.role = 'host'")
+        f"where m.id = players.room_id and m.code = '{code}' and players.display_name <> 'سارة'")
     expect(g1.get_by_text("إنت بقيت كبير القعدة")).to_be_visible(timeout=20_000)
     g1.wait_for_timeout(300)
     g1.screenshot(path=f"{OUT}/host-05-new-host.png")

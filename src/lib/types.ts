@@ -117,6 +117,8 @@ export interface RoomSnapshot {
   }
   me: { player_id: string; role: 'host' | 'player'; is_host: boolean }
   players: PlayerView[]
+  /** host only: removed players who can be let back in */
+  blocked?: { id: string; display_name: string; avatar: string }[] | null
   round: RoundView | null
   wager: WagerView | null
 }

@@ -68,6 +68,7 @@ export const api = {
   setScoreboard: (roundId: string, visible: boolean) => rpc<void>('set_scoreboard', { p_round_id: roundId, p_visible: visible }),
   /** Host only. */
   removePlayer: (roomId: string, playerId: string) => rpc<void>('remove_player', { p_room_id: roomId, p_player_id: playerId }),
+  unblockPlayer: (roomId: string, playerId: string) => rpc<void>('unblock_player', { p_room_id: roomId, p_player_id: playerId }),
   /** Advisory only: tells the host a player left the screen or pasted while answering. */
   reportIncident: (roundId: string, kind: IncidentKind) => rpc<void>('report_incident', { p_round_id: roundId, p_kind: kind }),
   nextRound: (roomId: string) => rpc<void>('next_round', { p_room_id: roomId }),

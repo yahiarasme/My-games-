@@ -8,7 +8,6 @@ import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
 import { HostAlerts } from '@/components/HostAlerts'
-import { PlayersSheet } from '@/components/PlayersSheet'
 import { useIntegrity } from '@/hooks/useIntegrity'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
@@ -67,10 +66,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥</span>}
             <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
           </div>
-          <div className="flex shrink-0 flex-col items-center gap-1">
-            <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
-            {snap.players.length > 1 && <PlayersSheet compact small snap={snap} refresh={refresh} />}
-          </div>
+          <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
         </div>
         {round.i_am_eligible && !showLive && (
           <form onPaste={reportPaste} onSubmit={event => {
