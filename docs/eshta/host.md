@@ -1,4 +1,4 @@
-# Eshta · host
+# Qeshta · host
 
 ### Host tools (2026-12-18)
 

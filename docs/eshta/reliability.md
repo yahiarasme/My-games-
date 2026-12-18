@@ -1,4 +1,4 @@
-# Eshta · reliability
+# Qeshta · reliability
 
 ## 7. Reliability and fair play — non-negotiable
 

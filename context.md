@@ -1,4 +1,4 @@
-# قِشطة · Eshta
+# قِشطة · Qeshta
 
 Mobile-first Egyptian Arabic party games. Keep RTL, short Egyptian copy and clear gameplay. React, Vite and Supabase. The server owns deadlines, permissions and scores. [Production](https://games.yahiarasme.com/) runs on Cloudflare. GitHub Actions checks tests and builds.
 

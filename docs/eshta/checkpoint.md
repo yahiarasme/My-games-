@@ -1,4 +1,4 @@
-# Eshta · checkpoint
+# Qeshta · checkpoint
 
 ## 12. Production checkpoint (2026-12-17)
 

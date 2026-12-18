@@ -1,4 +1,4 @@
-# Eshta
+# Qeshta
 
 Start with the affected code. Use [context.md](context.md) as a topic index when needed. Skip unrelated history. Read only the relevant sections of long files. Follow any stricter checks below.
 

@@ -1,4 +1,4 @@
-# قِشطة / Eshta
+# قِشطة / Qeshta
 
 Screen sets `data-eshta` for each player view. Use cream throughout player screens, including questions, wagers and review. Reserve the neutral canvas for admin. Highlight the room code with yellow on navy and keep QR modules on white. Retain the existing covers and game-specific accents.
 

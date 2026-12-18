@@ -1,4 +1,4 @@
-# Eshta · audio
+# Qeshta · audio
 
 ### Optional game audio
 

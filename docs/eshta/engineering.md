@@ -1,4 +1,4 @@
-# Eshta · engineering
+# Qeshta · engineering
 
 ## 9. Working with AI coding agents
 
