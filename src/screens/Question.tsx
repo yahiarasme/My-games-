@@ -7,6 +7,9 @@ import { waitingLine } from '@/lib/banter'
 import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
+import { HostAlerts } from '@/components/HostAlerts'
+import { PlayersSheet } from '@/components/PlayersSheet'
+import { useIntegrity } from '@/hooks/useIntegrity'
 import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
 import { LiveAnswers } from '@/games/unique/LiveAnswers'
@@ -42,6 +45,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const waiting = round.my_submission && round.submitted_count < round.eligible_count
     ? waitingLine(round, snap.players, snap.room.id) : ''
   const editable = status === 'editing' && !locked
+  const reportPaste = useIntegrity(round.id, round.i_am_eligible && editable && !round.my_submission)
   const canSend = editable && (!needsPick || pick !== null) && !!answer.trim()
   const showPicks = round.i_am_eligible && !showLive && needsPick && status === 'editing'
   const label = status === 'confirmed' ? 'قشطة، وصلت! ✓'
@@ -63,10 +67,13 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥</span>}
             <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
           </div>
-          <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
+          <div className="flex shrink-0 flex-col items-center gap-1">
+            <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
+            {snap.players.length > 1 && <PlayersSheet compact small snap={snap} refresh={refresh} />}
+          </div>
         </div>
         {round.i_am_eligible && !showLive && (
-          <form onSubmit={event => {
+          <form onPaste={reportPaste} onSubmit={event => {
             event.preventDefault()
             if (canSend) void submit()
           }}>
@@ -143,6 +150,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         </Card>
       )}
 
+      {snap.me.is_host && <HostAlerts incidents={round.incidents} players={snap.players} />}
       {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>

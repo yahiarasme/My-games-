@@ -1,6 +1,7 @@
 import { RoomSound } from '@/components/RoomSound'
 import { Loader2 } from 'lucide-react'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
+import { HostChangeNotice } from '@/components/HostChangeNotice'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -58,6 +59,7 @@ export function RoomPage({ code }: { code: string }) {
   return (
     <>
       <ConnectionBanner connection={connection} />
+      <HostChangeNotice key={room.host_transferred_at ?? 'none'} snap={snapshot} />
       <RoomSound key={snapshot.me.role} snap={snapshot} online={connection === 'connected'}>
         {body}
       </RoomSound>

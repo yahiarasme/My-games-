@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { GameInfo } from '@/components/GameLibrary'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { PlayersSheet } from '@/components/PlayersSheet'
 import { RoomCode } from '@/components/RoomCode'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -137,9 +138,12 @@ export function Lobby({
       <RoomCode code={room.code} />
 
       <Card className="flex flex-col gap-3">
-        <h2 className="font-bold">
-          الشلة <span className="num text-ink-soft">({players.length}/20)</span>
-        </h2>
+        <div className="flex min-h-11 items-center justify-between">
+          <h2 className="font-bold">
+            الشلة <span className="num text-ink-soft">({players.length}/20)</span>
+          </h2>
+          {players.length > 1 && <PlayersSheet snap={snap} refresh={refresh} />}
+        </div>
         <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
           <AnimatePresence initial={false}>
             {players.map((p) => (
@@ -174,6 +178,9 @@ export function Lobby({
             ))}
           </AnimatePresence>
         </ul>
+        <p className="border-t border-line pt-3 text-center text-xs text-ink-soft">
+          👀 وإنت بتجاوب، كبير القعدة هيعرف لو خرجت من الصفحة أو لصقت إجابة.
+        </p>
       </Card>
     </Screen>
   )

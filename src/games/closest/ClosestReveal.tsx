@@ -1,15 +1,17 @@
 import { AnswerRow } from '@/components/AnswerRow'
 import { Card } from '@/components/ui/card'
 import { formatNumber } from '@/lib/numbers'
-import type { PlayerView, RoundView } from '@/lib/types'
+import type { Incident, PlayerView, RoundView } from '@/lib/types'
 
-export function ClosestReveal({ round, players, meId, animateIn, busy, onReview }: {
+export function ClosestReveal({ round, players, meId, animateIn, busy, onReview, flags }: {
   round: RoundView
   players: PlayerView[]
   meId: string
   animateIn: boolean
   busy: boolean
   onReview?: (playerId: string, correct: boolean) => void
+  /** host only */
+  flags?: Map<string, Incident[]>
 }) {
   const reveal = round.reveal
   if (!reveal) return null
@@ -37,6 +39,7 @@ export function ClosestReveal({ round, players, meId, animateIn, busy, onReview 
               animateIn={animateIn}
               busy={busy}
               onReview={onReview}
+              flags={flags?.get(player.id)}
             />
           )
         })}

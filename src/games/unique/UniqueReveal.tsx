@@ -2,15 +2,17 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { AnswerRow } from '@/components/AnswerRow'
 import { Card } from '@/components/ui/card'
-import type { PlayerView, RoundView } from '@/lib/types'
+import type { Incident, PlayerView, RoundView } from '@/lib/types'
 
-export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }: {
+export function UniqueReveal({ round, players, meId, animateIn, busy, onReview, flags }: {
   round: RoundView
   players: PlayerView[]
   meId: string
   animateIn: boolean
   busy: boolean
   onReview?: (playerId: string, correct: boolean) => void
+  /** host only */
+  flags?: Map<string, Incident[]>
 }) {
   const byId = new Map(players.map(p => [p.id, p]))
   const answers = round.reveal?.accepted_answers ?? []
@@ -52,6 +54,7 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview }
               animateIn={animateIn}
               busy={busy}
               onReview={onReview}
+              flags={flags?.get(player.id)}
             />
           )
         })}

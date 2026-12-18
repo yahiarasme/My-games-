@@ -14,6 +14,9 @@ The server applies every rule; clients only display results.
 - After reviewing answers, the host taps شوف الترتيب to show standings to everyone, with signed round earnings and movement in ranks. Players remain on that screen until the host continues or returns to the answers. The next timer starts only when the next question opens.
 - In later questions, used picks show the points outcome for the current player. Light green with a check means points earned. Light red with a cross means zero, including duplicates and timeouts. Host review determines the final outcome.
 - Each game determines who won. Every regular-round winner earns their own pick and everyone else earns zero. A separate final wager uses only its stake.
+- Host tools (owner decisions, 2026-12-18): the host can remove a player, nothing else (no pause or skip). A removed player can't rejoin that room, drops out of the standings, and no round or wager stage waits for them.
+- Host failover: if the host hasn't reached the server for 60 s, a random player seen in the last 20 s becomes host. The old host returns as a normal player. Everyone sees a short notice.
+- Cheat alerts (advisory): while a player can still answer, leaving the page and pasting are reported to the host only, with a count, live and next to that player's answer at the reveal. They never change scores. The lobby tells players about it.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
   - Exception (المتكرر غلط only, owner decision 2026-12-16): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
