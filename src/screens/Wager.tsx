@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
 import { Card } from '@/components/ui/card'
@@ -28,6 +29,7 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
             {voting ? 'هتصعّبها قد إيه؟' : wager.difficulty && DIFFICULTY_LABEL[wager.difficulty]}
           </h2>
         </div>
+        <SoundButton />
         <Timer remainingMs={remaining} totalMs={total} />
       </header>
 

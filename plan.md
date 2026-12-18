@@ -429,3 +429,9 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 ### حرام عليك reaction (2026-12-18, review branch)
 
 - Replaced the celebratory sticker with an animated onion wearing a fez. Its expression, head, tassel and tear move independently. Existing pro votes use the same sticker, with no schema change. Reduced motion keeps the expression still.
+
+### Optional room sounds (2026-12-18, review branch)
+
+- Six original synthesized MP3 cues in public/sounds. The single playback channel gives priority to the current screen. A fast reveal cancels countdown timers. Answer review, reactions, button taps and stake selection do not trigger sounds.
+- The opening question pluck lasts 0.52 s. A five-second ticking clip ends with a separate 0.56 s closing hit at the deadline. The 1.83 s standings roll accents the rank change at 1.30 s. The final vote uses a 1.56 s phrase and the podium a 2.92 s celebration.
+- Local checks included a build with test settings, typecheck, lint, 39 unit tests, the mobile keyboard test and a three-browser closest match. Chromium recorded the six decoded cues for the host, one countdown and no playback for muted guests. Physical phone speaker balance still needs a listening pass.

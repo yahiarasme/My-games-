@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { useEffect } from 'react'
 import { finalLine } from '@/lib/banter'
 import { Leaderboard } from '@/components/Leaderboard'
@@ -49,7 +50,8 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
         </div>
       }
     >
-      <header className="pt-4 text-center">
+      <header className="relative px-11 pt-4 text-center">
+        <div className="absolute end-0 top-4"><SoundButton /></div>
         <h1 className="text-3xl font-bold">خلصت يا معلم!</h1>
         <p className="text-ink-soft">{text}</p>
       </header>

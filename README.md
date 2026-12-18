@@ -34,6 +34,10 @@ Arabic-first, mobile-first party games for friends and family. One person create
 4. At reveal, only the host can tap the pencil to change a submitted answer’s verdict. This updates that player’s points and rank for the match, even on a duplicate. It leaves other players’ awards and the question bank unchanged. Opening the scoreboard marks untouched pending answers wrong.
 5. The trophy opens standings for the viewer. The host’s **شوف الترتيب** shows the scoreboard to everyone. Scores count up or down, then rows move to the new ranks. The host can return to the answers or continue to the next question, wager or final podium. The next question timer waits for the host.
 
+## Room sounds
+
+Use the speaker in the room header or on the question timer. Hosts start with sound enabled and guests start muted. The browser remembers each role separately. Audio needs a user gesture in the room. If a clip is unavailable, play continues. No server settings or migrations are required.
+
 ## Scoring
 
 - For N regular rounds, each player gets values 1 through N. If the pack has fewer eligible questions than requested, the game uses the actual round count. Each eligible player spends one value per round. Winners earn that value and everyone else earns zero.
