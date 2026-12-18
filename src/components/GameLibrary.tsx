@@ -24,9 +24,6 @@ export function GameInfo({ game, detail = false }: { game: GameCard; detail?: bo
         )}
         <div className="min-w-0 flex-1">
           <h2 className="text-lg leading-snug font-bold break-words">{game.name}</h2>
-          <p className="mt-1 truncate text-xs text-ink-soft">
-            إعداد <bdi>{game.author}</bdi>
-          </p>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
             <span className="flex items-center gap-1">
               <Play size={14} aria-hidden />
