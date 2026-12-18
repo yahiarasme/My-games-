@@ -89,16 +89,18 @@ with sync_playwright() as p:
     expect(host.get_by_role("button", name="متوسط", exact=True)).to_have_attribute("aria-pressed", "true")
     g2.get_by_role("button", name="صعب").click()
     for pg in phones:
-        expect(pg.get_by_role("heading", name="متوسط", exact=True)).to_be_visible(timeout=10_000)
-        expect(pg.locator("fieldset button")).to_have_text(["داخل بتقلي · ٢٠ نقطة", "في السليم · ٠ نقطة"])
+        expect(pg.get_by_label("متوسط", exact=True)).to_be_visible(timeout=10_000)  # the difficulty reel
+        expect(pg.locator("fieldset button")).to_have_text(["ريسك ٢٠ نقطة", "في السليم ٠ نقطة"])
         expect(pg.get_by_text("اختاروا الرهان", exact=False)).to_have_count(0)
     host.screenshot(path=f"{OUT}/wager-02-stake.png", full_page=True)
     ok("majority (2 of 3) chose medium; only the difficulty and stake options are shown")
 
-    host.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
-    g1.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
-    expect(g1.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True)).to_have_attribute("aria-pressed", "true")
-    g2.get_by_role("button", name="في السليم · ٠ نقطة", exact=True).click()
+    host.get_by_role("button", name="ريسك ٢٠ نقطة", exact=True).click()
+    g1.get_by_role("button", name="ريسك ٢٠ نقطة", exact=True).click()
+    expect(g1.get_by_role("button", name="ريسك ٢٠ نقطة", exact=True)).to_have_attribute("aria-pressed", "true")
+    g1.wait_for_timeout(600)
+    g1.screenshot(path=f"{OUT}/wager-03-risk.png")
+    g2.get_by_role("button", name="في السليم ٠ نقطة", exact=True).click()
     for pg in phones:
         expect(pg.get_by_text("سؤال الحسم 🔥")).to_be_visible(timeout=10_000)
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)

@@ -221,10 +221,10 @@ with sync_playwright() as p:
     for pg in (host, g1, g2):
         pg.get_by_role("button", name=level, exact=True).click()
     for pg in (host, g1, g2):
-        expect(pg.locator("fieldset button")).to_have_text(["داخل بتقلي · ٢٠ نقطة", "في السليم · ٠ نقطة"], timeout=10_000)
-    host.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
-    g1.get_by_role("button", name="داخل بتقلي · ٢٠ نقطة", exact=True).click()
-    g2.get_by_role("button", name="في السليم · ٠ نقطة", exact=True).click()
+        expect(pg.locator("fieldset button")).to_have_text(["ريسك ٢٠ نقطة", "في السليم ٠ نقطة"], timeout=10_000)
+    host.get_by_role("button", name="ريسك ٢٠ نقطة", exact=True).click()
+    g1.get_by_role("button", name="ريسك ٢٠ نقطة", exact=True).click()
+    g2.get_by_role("button", name="في السليم ٠ نقطة", exact=True).click()
     for pg in (host, g1, g2):
         expect(pg.locator("#answer")).to_be_visible(timeout=10_000)
         expect(pg.get_by_role("button", name=re.compile("^قيمة"))).to_have_count(0)

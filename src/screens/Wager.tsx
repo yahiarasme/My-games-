@@ -1,4 +1,4 @@
-import { Check, LockKeyhole } from 'lucide-react'
+import { Check, Flame, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { Character } from '@/components/Character'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { SoundButton } from '@/components/RoomSound'
@@ -44,7 +44,7 @@ function Stage({ snap, wager, refresh }: Props) {
           <path stroke="#101b35" strokeWidth="4" d="M17 33h67"/>
           <path stroke="white" strokeWidth="2" d="m29 40 4-4m27 4 4-4"/>
         </svg>}
-        {!voting && wager.my_stake === 20 && <span className="pot"><i/><i/><i/></span>}
+        {!voting && wager.my_stake === 20 && <span className="heat"><Flame aria-hidden/></span>}
       </div>
       <div className="text-center">
         {voting ? <p className="duel-caption">الجد جد بقى!</p> :
@@ -55,7 +55,7 @@ function Stage({ snap, wager, refresh }: Props) {
       </div>
       {!wager.i_am_eligible ? <p className="text-center">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</p> :
         <fieldset disabled={busy || remaining <= 0} className="duel-options">
-          <legend className="sr-only">{voting ? 'صعوبة سؤال الحسم' : 'هتغامر؟'}</legend>
+          <legend className="sr-only">{voting ? 'صعوبة سؤال الحسم' : 'هتعملها ريسك؟'}</legend>
           {voting ? wager.available.map(d => (
             <button key={d} aria-pressed={wager.my_vote === d} onClick={() => run(() => api.voteFinalDifficulty(room.id,d))}>
               <Character id={levels[d][1]} play={wager.my_vote === d} />
@@ -64,15 +64,15 @@ function Stage({ snap, wager, refresh }: Props) {
             </button>
           )) : ([20,0] as const).map(n => (
             <button key={n} aria-pressed={wager.my_stake === n} onClick={() => run(() => api.setFinalStake(room.id,n))}>
-              <i aria-hidden className="chip" data-value={n}/>
-              {n ? 'داخل بتقلي · ٢٠ نقطة' : 'في السليم · ٠ نقطة'}
+              <span aria-hidden className="risk-token" data-value={n}>{n ? <Flame/> : <ShieldCheck/>}</span>
+              <span>{n ? 'ريسك' : 'في السليم'}{' '}<small className="block text-[0.8em] opacity-75">{n ? '٢٠ نقطة' : '٠ نقطة'}</small></span>
               {wager.my_stake === n && <Check aria-hidden/>}
             </button>
           ))}
         </fieldset>}
       {error && <p role="alert" className="text-center text-error">{error}</p>}
       <div className="text-center text-sm">
-        {voting ? 'صوّتوا' : 'اختاروا رهانهم'} <bdi className="num">{wager.done_count}/{wager.eligible_count}</bdi>
+        {voting ? 'صوّتوا' : 'خدوا قرار الريسك'} <bdi className="num">{wager.done_count}/{wager.eligible_count}</bdi>
         {!voting && wager.eligible_ids && <div className="mt-3 flex flex-wrap justify-center gap-3">
           {players.filter(p => wager.eligible_ids?.includes(p.id)).map(p =>
             <span className="relative" key={p.id} title={p.display_name}>
