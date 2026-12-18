@@ -34,6 +34,13 @@ with sync_playwright() as p:
 
     def phone(name):
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="ar", is_mobile=True, has_touch=True)
+        # Observe real decoded clips without replacing Web Audio or changing game time.
+        ctx.add_init_script("""window.cues = [];
+          const start = AudioBufferSourceNode.prototype.start;
+          AudioBufferSourceNode.prototype.start = function(...args) {
+            window.cues.push(this.buffer.duration);
+            return start.apply(this,args);
+          };""")
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(f"{name}: {e}"))
         # Expected, not failures: the "not a member yet" 400 before joining, the deliberate offline period,
@@ -96,6 +103,14 @@ with sync_playwright() as p:
         expect(page.get_by_text("عدد الجولات", exact=True)).to_have_count(0)
         expect(page.get_by_role("heading", name="الأقرب صح")).to_be_visible()
     expect(g1.get_by_role("button", name="الإعدادات")).to_have_count(0)
+    def sound(page):
+        return page.get_by_role("button", name="صوت اللعبة")
+    expect(sound(host)).to_have_attribute("aria-pressed", "true")
+    expect(sound(g1)).to_have_attribute("aria-pressed", "false")
+    sound(g1).click()
+    g1.reload()
+    expect(sound(g1)).to_have_attribute("aria-pressed", "true", timeout=10000)
+    sound(g1).click()
     host.screenshot(path=f"{OUT}/02-lobby-host.png", full_page=True)
     host.get_by_role("button", name="الإعدادات").click()
     expect(host.get_by_role("button", name="20 ث")).to_have_attribute("aria-pressed","true")
@@ -177,7 +192,7 @@ with sync_playwright() as p:
 
     host.get_by_role("button", name="قيمة 3", exact=True).click()
     # Host never answers; deadline passes; a guest's poll reveals the round
-    sql(f"update rounds set deadline_at = now() - interval '3 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=2")
+    sql(f"update rounds set deadline_at = now() + interval '7 seconds' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=2")
     for pg in (host, g1, g2):
         expect(pg.get_by_text("نتيجة الجولة 2 من 3")).to_be_visible(timeout=15_000)
     expect(host.locator('li[aria-current="true"]').get_by_text("لم يُجب")).to_be_visible()
@@ -229,6 +244,13 @@ with sync_playwright() as p:
     time.sleep(1.5)
     g1.screenshot(path=f"{OUT}/08-final.png", full_page=True)
     ok("final podium on all phones")
+    cues = host.evaluate("window.cues")
+    print("Host clip lengths", cues)
+    assert g1.evaluate("window.cues") == [] and g2.evaluate("window.cues") == []
+    for duration in (0.52, 5, 0.56, 1.83, 1.56, 2.92):
+        assert any(abs(n-duration)<0.019 for n in cues), (duration, cues)
+    assert sum(n > 2.8 for n in cues) == 2, cues
+    ok("all six audio cues play on the host only, including one countdown and one win")
 
     browser.close()
 

@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { Trophy } from 'lucide-react'
 import { useEffect } from 'react'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
@@ -20,6 +21,7 @@ export function RoundStandings({ players, meId, round }: {
           <p className="text-sm text-ink-soft">{round.is_final ? 'السؤال الأخير' : `الجولة ${round.round_number} من ${round.total_rounds}`}</p>
           <h1 className="text-2xl font-bold">ترتيب اللاعبين</h1>
         </div>
+        <div className="ms-auto"><SoundButton /></div>
       </header>
       <section className="space-y-2">
         <div aria-hidden className="flex items-center gap-2 px-3 text-center text-xs font-semibold text-ink-soft">

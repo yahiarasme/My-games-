@@ -151,3 +151,7 @@ Players can join quickly, complete all three games, recover from temporary conne
 ### Public legal pages
 
 Arabic/English privacy and terms are static public pages with homepage footer links, separate from the player identity frontend. The privacy policy covers anonymous authentication, room records, device storage, existing profile/result storage and conditional Google linking. No account deletion or auth configuration changes are part of this release.
+
+### Optional game audio
+
+Sound starts enabled for the host and muted for guests. Save overrides per device and role. The speaker on the timer toggles sound during questions. Keep state local to the browser. Audio is presentation only and must never delay a game action. Wait for user activation, skip unavailable clips and stop on mute, hidden page or room exit. Use the server-adjusted question deadline, with no ticking during difficulty voting or stake selection. Keep reactions and answer review quiet.

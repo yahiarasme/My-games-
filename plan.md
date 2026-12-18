@@ -419,3 +419,7 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 
 - Removed the smile-plus icon. Hold a submitted answer card for 450 ms or activate it with the keyboard. Moving more than 10 CSS pixels cancels the hold. Host score controls remain separate.
 - Picker and counter stickers repeat after a one-second rest. The confirmation burst still plays once. No new migration.
+
+### القعدة room sounds (2026-12-18)
+
+Six optional cues in public/sounds cover question start, last five seconds, time up, standings, final vote and winner. The winning phrase uses accordion, brass and claps. Keep the standings accent at 1.30 s. No changes to game state or scoring.
