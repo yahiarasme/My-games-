@@ -1,8 +1,13 @@
-export function LegalFooter() {
+export function LegalFooter({ compact = false }: { compact?: boolean }) {
+  const link = 'underline underline-offset-4' + (compact ? ' inline-flex min-h-8 items-center px-1' : '')
   return (
-    <footer className="flex flex-wrap justify-center gap-x-5 gap-y-2 pb-3 text-xs text-ink-soft">
-      <a className="underline underline-offset-4" href={`${import.meta.env.BASE_URL}privacy/`}>سياسة الخصوصية / Privacy</a>
-      <a className="underline underline-offset-4" href={`${import.meta.env.BASE_URL}terms/`}>شروط الاستخدام / Terms</a>
+    <footer className={`flex flex-wrap justify-center gap-x-5 gap-y-2 text-ink-soft ${compact ? 'text-[11px]' : 'pb-3 text-xs'}`}>
+      <a className={link} href={`${import.meta.env.BASE_URL}privacy/`}>
+        {compact ? 'الخصوصية' : 'سياسة الخصوصية / Privacy'}
+      </a>
+      <a className={link} href={`${import.meta.env.BASE_URL}terms/`}>
+        {compact ? 'الشروط' : 'شروط الاستخدام / Terms'}
+      </a>
     </footer>
   )
 }
