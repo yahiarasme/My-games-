@@ -257,11 +257,11 @@ Shared links now show a preview card on WhatsApp, Messenger and X: `public/brand
 
 The final-question stake is now worded as a risk decision: «ريسك · ٢٠ نقطة» vs «في السليم · ٠ نقطة» (points on their own line so the separator dot cannot read as a zero), «خدوا قرار الريسك» for the count. The casino-chip tokens and the stack of chips over the character became a flame (risk) and a shield (safe). Rules and scoring are unchanged.
 
-### Question shuffle (migration 028, 2026-12-18, review branch)
+### Question shuffle (migration 028, 2026-12-18, merged PR #56, applied to production 2026-12-19)
 
 Owner report: similar questions came back to back, and playing several matches in one evening replayed recent questions. Cause: recency was compared by day, so everything seen today tied and was drawn at random; the order inside a match ignored similarity.
 
 - Views are stamped with the match start; `app_private.recency_key` compares exact match times within 24 hours and days before that. The final-question picker uses the same key.
 - `app_private.question_kind`: the unit for الأقرب صح, otherwise the first two words of the normalized prompt. `start_game` samples kinds in proportion inside each freshness tier (stratified sampling), then `app_private.spread_by_kind` orders the match greedily so neighbours differ in kind whenever possible (a kind holding at least half the remainder goes first; otherwise weighted random).
-- Tests (`fresh_questions.test.sql` 7–11): same-evening replay (fails on the old code), one recency per match, no adjacent kinds over 20 random matches of 10 and 26 rounds, proportional kinds, normalization. Verified: full `scripts/test-db.sh` on local PostgreSQL 16. Not yet deployed.
+- Tests (`fresh_questions.test.sql` 7–11): same-evening replay (fails on the old code), one recency per match, no adjacent kinds over 20 random matches of 10 and 26 rounds, proportional kinds, normalization. Verified: full `scripts/test-db.sh` on local PostgreSQL 16; on production, functions present, `anon` cannot execute the helpers, and a sample spread ran on real questions.
 - Limit: questions that are similar in meaning but differ in unit and opening words (e.g. كم ثانية في الساعة / كم دقيقة في اليوم) are not detected; an admin-set group would cover them.
