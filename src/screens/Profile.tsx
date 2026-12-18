@@ -24,7 +24,10 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     ? { name: profile.display_name, avatar: isEgyptianAvatar(profile.avatar) ? profile.avatar : 'cream' }
     : readOAuthDraft() ?? (isGuest ? loadIdentity() : { name: '', avatar: 'cream' }))
   const [name, setName] = useState(initial.name)
-  const [avatar, setAvatar] = useState(initial.avatar)
+  const [{ avatar, beat }, setSelection] = useState({ avatar: initial.avatar, beat: 0 })
+  function selectAvatar(next: string) {
+    setSelection(previous => ({ avatar: next, beat: previous.beat + 1 }))
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(oauthCallbackError
     ? 'الدخول مكمّلش بحساب Google. لو كنت بتربط حساب ضيف، بياناتك لسه موجودة.' : null)
@@ -74,12 +77,12 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
       {profile && <Brand compact />}
     </header>
     <div className="flex flex-col items-center gap-1 text-center">
-      <PlayerAvatar avatar={avatar} seed={avatar} size="xl" className="portrait size-20" />
+      <PlayerAvatar key={beat} celebrate={beat > 0} avatar={avatar} seed={avatar} size="xl" className="portrait size-20" />
       <h1 className="text-2xl font-bold">{profile ? 'بروفايلي' : 'نورت قِشطة!'}</h1>
       <p className="text-sm text-ink-soft">{profile ? 'غيّر اسمك وشخصيتك للمرة الجاية.' : 'اختار اسمك وشخصيتك مرة واحدة، وهنفتكرهم كل مرة تلعب.'}</p>
     </div>
     <Card className="p-4">
-      <fieldset disabled={busy}><IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={setAvatar} /></fieldset>
+      <fieldset disabled={busy}><IdentityFields name={name} avatar={avatar} onName={setName} onAvatar={selectAvatar} /></fieldset>
     </Card>
     {error && <p role="alert" className="rounded-xl bg-error/10 p-3 text-sm">{error}</p>}
     {isGuest ? <Card className="flex flex-col gap-3">
