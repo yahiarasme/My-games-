@@ -1,3 +1,5 @@
+import { api } from '@/lib/api'
+import { useAction } from '@/hooks/useAction'
 import { RoomSound } from '@/components/RoomSound'
 import { Loader2 } from 'lucide-react'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
@@ -16,6 +18,18 @@ import { Question } from './Question'
 import { Reveal } from './Reveal'
 import { Wager } from './Wager'
 
+function Rejoin({ code, refresh }: { code: string; refresh: () => Promise<void> }) {
+  const { busy, error, run } = useAction(refresh)
+  return (
+    <>
+      <Button disabled={busy} onClick={() => run(() => api.joinRoom(code))}>
+        {busy ? 'لحظة…' : 'ارجع للأوضة'}
+      </Button>
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    </>
+  )
+}
+
 export function RoomPage({ code }: { code: string }) {
   const { snapshot, fatal, connection, onlinePlayers, refresh } = useRoom(code)
 
@@ -29,6 +43,7 @@ export function RoomPage({ code }: { code: string }) {
             🧭
           </span>
           <p className="text-lg font-semibold">{errorMessage(fatal)}</p>
+          {fatal.code === 'removed_from_room' && <Rejoin code={code} refresh={refresh} />}
           <Button variant="secondary" onClick={() => navigate('/')}>
             نرجع للرئيسية
           </Button>

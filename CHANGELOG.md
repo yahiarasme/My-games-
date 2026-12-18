@@ -222,3 +222,7 @@ Owner decisions (2026-12-18): the host may only remove players; host failover pi
 ### Answer reaction audio (2026-12-18, review branch)
 
 Three original MP3 effects use the existing room channel. Compare consecutive active review snapshots per player and reaction. Skip initial counts, removals and sticker loops. No database or scoring changes.
+
+### Temporary removal (024)
+
+Removed players can explicitly rejoin using their existing membership. The host no longer manages a block list. Existing removals follow the same rule.

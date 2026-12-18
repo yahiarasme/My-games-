@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Crown, Settings, UserCheck, UserMinus, X } from 'lucide-react'
+import { Crown, Settings, UserMinus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -8,12 +8,11 @@ import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import type { RoomSnapshot } from '@/lib/types'
 
-/** Host only: remove players (asks for a second tap) and let removed players back in. */
+/** Host only: remove players (asks for a second tap). */
 export function PlayersManager({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
   const [confirm, setConfirm] = useState<string | null>(null)
   const { busy, error, run } = useAction(refresh)
   const { room, players } = snap
-  const blocked = snap.blocked ?? []
   return (
     <section className="flex flex-col gap-2" aria-labelledby="manage-players">
       <h2 id="manage-players" className="font-bold">
@@ -36,39 +35,20 @@ export function PlayersManager({ snap, refresh }: { snap: RoomSnapshot; refresh:
                   <Button size="sm" variant="ghost" className="px-3" disabled={busy} onClick={() => setConfirm(null)}>لأ</Button>
                   <Button size="sm" variant="dark" className="px-3" disabled={busy}
                     onClick={() => run(async () => { await api.removePlayer(room.id, p.id); setConfirm(null) })}>
-                    أيوه، شيل
+                    أيوه، خرّج
                   </Button>
                 </span>
               ) : (
-                <Button size="sm" variant="secondary" className="px-3" aria-label={`شيل ${p.display_name} من الأوضة`}
+                <Button size="sm" variant="secondary" className="px-3" aria-label={`خرّج ${p.display_name} من الأوضة`}
                   onClick={() => setConfirm(p.id)}>
-                  <UserMinus className="size-4" aria-hidden /> شيل
+                  <UserMinus className="size-4" aria-hidden /> خرّج
                 </Button>
               )}
             </li>
           )
         })}
       </ul>
-      <p className="text-xs text-ink-soft">اللي يتشال بيتحظر ومش بيقدر يرجع غير لو فكّيت الحظر.</p>
-
-      {blocked.length > 0 && (
-        <>
-          <h2 className="mt-2 font-bold">المحظورين</h2>
-          <ul className="flex flex-col">
-            {blocked.map(p => (
-              <li key={p.id} className="flex min-h-14 items-center gap-3 opacity-80">
-                <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="grayscale" />
-                <bdi className="min-w-0 flex-1 truncate font-semibold">{p.display_name}</bdi>
-                <Button size="sm" variant="secondary" className="px-3" disabled={busy}
-                  aria-label={`فك الحظر عن ${p.display_name}`}
-                  onClick={() => run(() => api.unblockPlayer(room.id, p.id))}>
-                  <UserCheck className="size-4" aria-hidden /> فك الحظر
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="text-xs text-ink-soft">اللي تخرّجه يقدر يرجع بنفس الكود من غير موافقتك.</p>
     </section>
   )
 }
