@@ -19,5 +19,5 @@ Screen sets `data-eshta` for each player view. Use cream throughout player scree
 
 - `public/brand/eshta.png` is the approved wordmark with the cream background separated and excess margin trimmed. Preserve its aspect ratio. The adaptive browser favicon is `public/brand/qaf.svg`. The cream character appears on solid cream at 32, 180, 192 and 512px. The last two sizes are prepared for future installable app support.
 - `design/avatars/*.png` contains the twenty transparent 384px exports from the five supplied sheets. Maximum artwork dimension is 330px. Keep them outside the web bundle.
-- `public/avatars/*.webp` already contains the same twenty characters optimized at 256px. Keep filenames aligned with `src/lib/identity.ts`. Existing profile IDs, room snapshots and legacy rendering remain unchanged.
+- `public/avatars/*.webp` already contains the same twenty characters optimized at 256px. Keep filenames aligned with `src/lib/identity.ts`; the legacy `eggplant` ID now resolves to `groom.webp` (عريس الجنة). Existing profile IDs, room snapshots and legacy rendering remain unchanged.
 - Preserve the server clock, points, rank animation, reduced motion and Arabic RTL. Validate small keyboards and long player names when expanding this system.

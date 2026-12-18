@@ -22,3 +22,5 @@ Motion communicates game state and adds delight: page transitions, button spring
 
 Use Motion for React and CSS; optional lightweight Lottie assets if justified. Prefer transform/opacity and short durations. Follow `plan.md` for proposed timings. Respect reduced-motion preferences and stop decorative motion in hidden pages. Never delay submission, deadlines or scoring for animations. Reconnecting must render current state immediately without replaying missed celebrations. No realtime countdown ticks or animation frame traffic.
 
+
+- The عريس الجنة character replaces the eggplant under its stable ID: a short rev, wheelie and exhaust animation on the normal character beat. The reduced-motion state uses static art.

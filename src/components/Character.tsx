@@ -113,7 +113,14 @@ export function Character({ id, play = false, className = '' }: {
                 <path d="M68 51Q81 50 80 56C78 63 70 56 68 51Z"/>
               </g>
             </>}
-            {id === 'eggplant' && <g className="wink"><ellipse cx="69" cy="55" rx="9" ry="7" fill="#942c67" stroke="none"/><path d="M61 56q7-6 14-3"/></g>}
+            {id === 'eggplant' && <>
+              <g className="groom-rev" stroke="#ff512d" strokeWidth="2">
+                <path d="M91 63l6-3M92 69h7M91 75l6 3"/>
+              </g>
+              <g className="groom-exhaust" fill="#fff1d6" strokeWidth="1.5">
+                <path d="M84 82q-1-4 3-5 3-5 7-2 5-1 5 4 5 2 1 5H88q-4 0-4-2Z"/>
+              </g>
+            </>}
             {id === 'gas' && <>
               <g className="muscle-left"><image href={src} width="100" height="100" style={{clipPath:'inset(39% 73% 31% 0)'}}/></g>
               <g className="muscle-right"><image href={src} width="100" height="100" style={{clipPath:'inset(39% 0 31% 73%)'}}/></g>
