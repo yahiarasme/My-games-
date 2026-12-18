@@ -1,6 +1,7 @@
+import { roundRanking } from './ranking'
 import type { RoomSnapshot } from './types'
 
-export const clips = ['question', 'countdown', 'time-up', 'scores', 'decider', 'winner'] as const
+export const clips = ['question', 'countdown', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner'] as const
 export type Cue = typeof clips[number]
 
 /** Only transitions can announce a screen. Snapshot refreshes never replay it. */
@@ -8,7 +9,12 @@ export function screenCue(snap: RoomSnapshot): Cue | undefined {
   const { room, round, wager } = snap
   switch (room.phase) {
     case 'ANSWERING': return round ? 'question' : undefined
-    case 'REVEAL': return round?.showing_scores ? 'scores' : undefined
+    case 'REVEAL': {
+      if (!round?.showing_scores || !round.reveal) return
+      const gains = Object.fromEntries(round.reveal.results.map(r => [r.player_id, r.points]))
+      const move = roundRanking(snap.players, gains).moves.get(snap.me.player_id) ?? 0
+      return move > 0 ? 'rank-up' : move < 0 ? 'rank-down' : undefined
+    }
     case 'WAGER': return wager?.stage === 'vote' ? 'decider' : undefined
     case 'FINISHED': return 'winner'
   }

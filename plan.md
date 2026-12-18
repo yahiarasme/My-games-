@@ -433,3 +433,7 @@ Direct starts from previously filtered rooms also clear the legacy filter before
 ### القعدة room sounds (2026-12-18)
 
 Six optional cues in public/sounds cover question start, last five seconds, time up, standings, final vote and winner. The winning phrase uses accordion, brass and claps. Keep the standings accent at 1.30 s. No changes to game state or scoring.
+
+### Personal standings audio
+
+Only the local player's change in competition rank selects rank-up or rank-down. A stable rank is silent even with a points change. Play once at the shared standings swap (immediately with reduced motion), respecting mute and visibility. This replaces the shared scores clip.

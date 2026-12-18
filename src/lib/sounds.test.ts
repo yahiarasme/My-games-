@@ -24,10 +24,30 @@ it('keeps the lobby, answer review and stake selection quiet', () => {
   expect(cue('LOBBY')).toBeUndefined()
   expect(cue('ANSWERING')).toBe('question')
   expect(cue('REVEAL')).toBeUndefined()
-  expect(cue('REVEAL', '', true)).toBe('scores')
+  expect(cue('REVEAL', '', true)).toBeUndefined()
   expect(cue('WAGER', 'vote')).toBe('decider')
   expect(cue('WAGER')).toBeUndefined()
   expect(cue('FINISHED')).toBe('winner')
+})
+
+it('uses the local competition rank, including tied totals and negative wagers', () => {
+  const cue = (player_id: string, scores: number[], points: number[]) => screenCue({
+    room: { phase: 'REVEAL' }, me: { player_id },
+    players: scores.map((score, i) => ({ id: String(i), score })),
+    round: { showing_scores: true, reveal: { results: points.map((gain, i) => ({
+      player_id: String(i), points: gain,
+    })) } },
+  } as RoomSnapshot)
+  // Before: 10, 8, 3. After: 11, 12, 5. Even a positive gain can mean a drop.
+  expect(cue('0', [11, 12, 5], [1, 4, 2])).toBe('rank-down')
+  expect(cue('1', [11, 12, 5], [1, 4, 2])).toBe('rank-up')
+  expect(cue('2', [11, 12, 5], [1, 4, 2])).toBeUndefined()
+  expect(cue('0', [5, 5], [-20, 0])).toBeUndefined()
+  expect(cue('1', [5, 5], [-20, 0])).toBe('rank-up')
+  expect(cue('0', [4, 5], [-20, 0])).toBe('rank-down')
+  expect(cue('0', [5], [5])).toBeUndefined()
+  expect(cue('missing', [1, 2], [1, 2])).toBeUndefined()
+  expect(clips).not.toContain('scores')
 })
 
 it('loads once, stops the previous cue, skips hidden playback and preserves the deadline ending', async () => {

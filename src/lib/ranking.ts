@@ -1,5 +1,7 @@
 import type { PlayerView } from './types'
 
+export const RANK_SWAP_MS = 1300
+
 /** Competition ranking: tied scores share a rank (1, 1, 3). */
 export function rankPlayers(players: PlayerView[]) {
   const sorted = [...players].sort((a, b) => b.score - a.score)
