@@ -6,7 +6,7 @@ main:has(> .duel) {
   --focus: var(--sky);
   & :is(.bg-surface,.bg-reward,.action-primary) { color:var(--navy) }
   & .sticky { background:linear-gradient(transparent,#101e39 16%) }
-  & .sticky .action-primary { background:#ff885d; border-color:#0a152d; box-shadow:0 4px #0a152d }
+  & .sticky .action-primary { border-color:#0a152d; box-shadow:0 4px #0a152d }
   & .sticky .text-ink-soft:not(.bg-surface), & .duel > header .text-ink-soft,
   & .duel > section > .text-ink-soft { color:#cadaf4 }
   & .duel > .text-error, & .sticky .text-error { color:#ffb2a5 }
