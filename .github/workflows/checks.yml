@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Test and build
 
 on:
   push:
@@ -7,12 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -27,23 +21,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_BASE: /${{ github.event.repository.name }}/
           # Public by design (Supabase publishable key). Repo variables override these if set.
           # Never put the service-role key or database password here.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://nzmryulximnxdwycojig.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2UKtpMnCnL7T2hRIBtCa5w_gopw9tcP' }}
-      # GitHub Pages serves 404.html for unknown paths, so room links (/r/CODE) load the app.
-      - run: cp dist/index.html dist/404.html
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

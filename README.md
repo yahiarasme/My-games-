@@ -22,7 +22,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 ### Google setup — staging first, after review approval
 
 1. In a separate development/staging Supabase project enable anonymous sign-ins and manual identity linking under Authentication → Sign In / Providers. Enable Google and configure the Google OAuth client ID and secret there (never in Vite).
-2. In Google Cloud configure the OAuth consent screen and authorized redirect URI supplied by Supabase (normally `https://<project-ref>.supabase.co/auth/v1/callback`). In Supabase Authentication → URL Configuration set the staging site URL and allow only the intended app redirects for home, profile, host/join, and invite routes (including the base path for Pages if used). Do not make unrelated redirects permissive.
+2. In Google Cloud configure the OAuth consent screen and authorized redirect URI supplied by Supabase (normally `https://<project-ref>.supabase.co/auth/v1/callback`). In Supabase Authentication → URL Configuration set the staging site URL and allow only the intended app redirects for home, profile, host/join, and invite routes. Do not make unrelated redirects permissive.
 3. Apply migration 018 to staging first; run the app against staging. Test new guest → Google link, same UUID and results, Google sign-in on another browser, explicit sign-out, cancelled consent, conflicting already-linked account, direct invite callback, and refresh. Set rate limits and consider CAPTCHA before public launch.
 4. Migration 018 was applied before the approved Phase 1 client release. Verify Google login and linking on the production domain.
 
@@ -107,7 +107,7 @@ Postgres functions enforce game rules, deadlines and scoring. Clients use authen
 3. **Deploy**
    - Apply any required database migrations before releasing the matching client.
    - Cloudflare serves the production domain from `dist/`. Build with `npm run build` at the site root. Keep SPA routing enabled for direct links such as `/r/CODE` and `/admin`. Check [wrangler.jsonc](wrangler.jsonc) for the asset configuration.
-   - [GitHub Pages](https://yahiarasme.github.io/My-games-/) is a separate deployment. Pushes to `main` run [.github/workflows/pages.yml](.github/workflows/pages.yml) with the repository base path. Verify the production domain separately.
+   - GitHub Actions runs tests and a production build on `main`. Cloudflare handles deployment.
    - Only use a public Supabase URL and publishable key in the client. Never include service-role credentials.
 
 ## Tests
