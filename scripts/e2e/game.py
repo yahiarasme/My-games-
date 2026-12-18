@@ -250,7 +250,7 @@ with sync_playwright() as p:
     cues = host.evaluate("window.cues")
     print("Host clip lengths", cues)
     assert g1.evaluate("window.cues") == [] and g2.evaluate("window.cues") == []
-    for duration in (0.52, 5, 0.56, 0.76, 1.56, 2.92):
+    for duration in (0.52, 5, 0.56, 0.76, 0.93, 2.92):  # 0.93 = decider (shortened in #33)
         assert any(abs(n-duration)<0.019 for n in cues), (duration, cues)
     assert sum(n > 2.8 for n in cues) == 2, cues
     assert not any(abs(n - 1.83) < 0.019 for n in cues)
