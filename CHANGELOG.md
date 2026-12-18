@@ -248,3 +248,7 @@ Replaced the eggplant artwork and label with an original Egyptian commuter-motor
 ### Room-mate profiles (027, 2026-12-18, review branch)
 
 Tap a player in the lobby or the final standings to open a read-only profile sheet: name, avatar, title, matches, wins, win rate and the five badge tracks. Only active members of the same live room can look each other up, by membership ID; access ends when the room expires. The server returns aggregates only (no match list, play times, auth or room IDs); `get_my_profile_stats` now shares the same builder. Privacy policy updated.
+
+### Link previews (2026-12-18, review branch)
+
+Shared links now show a preview card on WhatsApp, Messenger and X: `public/brand/share.jpg` (1200×630, wordmark and characters) with Open Graph and Twitter tags in `index.html`. Room links (`/r/CODE`) run a small Worker (`worker/index.js`, `run_worker_first: ["/r/*"]`) that rewrites the title and description with the room code, because preview crawlers do not run JavaScript. No database lookup.
