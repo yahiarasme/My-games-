@@ -5,13 +5,15 @@ import { AnswerReactions } from './AnswerReactions'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
 import { incidentText } from '@/lib/incidents'
-import type { Incident, PlayerView, RevealResult } from '@/lib/types'
+import type { AnswerReaction, Incident, PlayerView, RevealResult } from '@/lib/types'
 
-export function AnswerRow({ player, mine, answer, result, index, animateIn, onReview, busy, flags }: {
+export function AnswerRow({ player, mine, answer, result, reactions, index, animateIn, onReview, busy, flags }: {
   player: PlayerView
   mine: boolean
   answer: string | null
   result?: RevealResult
+  /** live answers on the waiting screen: reactable before the reveal */
+  reactions?: AnswerReaction[]
   index: number
   animateIn: boolean
   onReview?: (playerId: string, correct: boolean) => void
@@ -90,8 +92,8 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
             ⚠️ {flags.map(f => incidentText(f.kind, f.count)).join('، ')}
           </p>
         ) : null}
-        {result && answer !== null && (
-          <AnswerReactions target={player.id} name={player.display_name} mine={mine} reactions={result.reactions} />
+        {(result || reactions) && answer !== null && (
+          <AnswerReactions target={player.id} name={player.display_name} mine={mine} reactions={result?.reactions ?? reactions} />
         )}
       </div>
       {onReview && answer !== null ? (

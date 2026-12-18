@@ -81,7 +81,7 @@ export interface RoundView {
   /** Prior regular picks for this player. Missing entries have no settled result. */
   my_pick_wins?: Partial<Record<number, boolean>>
   /** what others have submitted so far (both games); only sent once I have submitted myself */
-  live_answers?: { player_id: string; answer: string }[]
+  live_answers?: { player_id: string; answer: string; reactions?: AnswerReaction[] }[]
   my_submission: {
     receipt_id: string
     answer: string

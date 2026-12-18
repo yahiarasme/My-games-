@@ -413,6 +413,25 @@ begin
   snap := public.get_room_snapshot(code);
   perform tests.ok(snap #> '{round,live_answers}' is null and position('المغرب' in snap::text) = 0,
                    'a player who has not answered yet sees no one else''s answer');
+  -- Reactions on the waiting screen: only after answering, never on yourself.
+  perform tests.expect_error(format('select public.set_answer_reaction(%L, %L, ''laugh'')', rd.id,
+                             (select id from public.players where auth_user_id = b)), 'invalid_phase');
+  perform tests.login(b);
+  perform tests.expect_error(format('select public.set_answer_reaction(%L, %L, ''laugh'')', rd.id,
+                             (select id from public.players where auth_user_id = b)), 'invalid_request');
+  perform public.set_answer_reaction(rd.id, (select id from public.players where auth_user_id = a), 'laugh');
+  perform public.set_answer_reaction(rd.id, (select id from public.players where auth_user_id = a), 'laugh');
+  snap := public.get_room_snapshot(code);
+  perform tests.ok((select e2 -> 'reactions' from jsonb_array_elements(snap #> '{round,live_answers}') e2
+                     where e2 ->> 'player_id' = (select id from public.players where auth_user_id = a)::text)
+                   = '[{"kind":"laugh","total":1,"mine":true}]'::jsonb,
+                   'a player who answered can react on the waiting screen (retry-safe)');
+  perform tests.login(h);
+  snap := public.get_room_snapshot(code);
+  perform tests.ok((select e2 -> 'reactions' from jsonb_array_elements(snap #> '{round,live_answers}') e2
+                     where e2 ->> 'player_id' = (select id from public.players where auth_user_id = a)::text)
+                   = '[{"kind":"laugh","total":1,"mine":false}]'::jsonb,
+                   'other answerers see waiting-screen reactions live');
   perform tests.login(h);
 
   update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = rd.id;
@@ -423,6 +442,9 @@ begin
                    'an alias of the same answer is a duplicate (0 points each)');
   perform tests.ok((pts -> (select id from public.players where auth_user_id = b)::text ->> 'points')::int = 1,
                    'a unique accepted answer scores 1');
+  perform tests.ok((pts -> (select id from public.players where auth_user_id = a)::text -> 'reactions')
+                   = '[{"kind":"laugh","total":1,"mine":false}]'::jsonb,
+                   'waiting-screen reactions carry over to the reveal');
   perform tests.ok((pts -> (select id from public.players where auth_user_id = c)::text ->> 'points')::int = 1,
                    'tatweel does not stop a match');
   perform tests.ok(pts -> (select id from public.players where auth_user_id = d)::text ->> 'status' = 'unknown',
