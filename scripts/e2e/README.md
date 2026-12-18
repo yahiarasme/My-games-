@@ -10,7 +10,7 @@ npm i --no-save pg && pip install playwright            # once
 printf 'VITE_SUPABASE_URL=http://localhost:54321\nVITE_SUPABASE_ANON_KEY=local\n' > .env.local
 node scripts/e2e/stand-in.mjs &                          # :54321
 npx vite --port 5173 &                                   # :5173
-for t in identity game resilience admin unique wager keyboard; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
+for t in identity game resilience admin unique wager keyboard profile; do scripts/e2e/reset-db.sh && python3 scripts/e2e/$t.py; done
 ```
 
 - `identity.py`: first-use profile, 20 Egyptian avatars, edit, refresh, invite auto-join, code reconnect, synthetic Google link with the same UUID, returning-device sign-in, sign-out, and account conflict. This does not test the real Google provider.
@@ -18,6 +18,7 @@ for t in identity game resilience admin unique wager keyboard; do scripts/e2e/re
 - `keyboard.py` checks question visibility, scrolling to pick 20, preserving the draft and focus, and Enter submission at three reduced viewport sizes. Run after resetting the local test database.
 - `resilience.py`: browser fully closed and reopened, back via home + code, weak 3G, offline through a deadline, late answer.
 - `unique.py`: المتكرر غلط with 3 phones (alias duplicate, unknown answer, host accepts, overrides and reverts a verdict).
+- `profile.py`: 2 phones open each other's profile from the lobby and the final standings (seeded history, empty state, own-profile link, close, no overflow, no auth id in the page).
 - `admin.py`: admin login, editor for all 3 games, categories, packs, CSV import errors/commit, export, lobby filters.
 
 Test logins: `admin@lamma.test` / `player@lamma.test`, password `correct-horse` (stand-in only).

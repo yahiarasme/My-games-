@@ -244,3 +244,7 @@ Ops: Google linking from the edit page returns to `/profile/edit`, so add it to 
 ### عريس الجنة avatar (2026-12-18, review branch)
 
 Replaced the eggplant artwork and label with an original Egyptian commuter-motorcycle character. Existing `eggplant` profile IDs resolve to the new asset, without a database migration or changing player selections. The character revs, lifts the front wheel, and settles on selection/celebration; reduced motion remains static.
+
+### Room-mate profiles (027, 2026-12-18, review branch)
+
+Tap a player in the lobby or the final standings to open a read-only profile sheet: name, avatar, title, matches, wins, win rate and the five badge tracks. Only active members of the same live room can look each other up, by membership ID; access ends when the room expires. The server returns aggregates only (no match list, play times, auth or room IDs); `get_my_profile_stats` now shares the same builder. Privacy policy updated.

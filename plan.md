@@ -128,7 +128,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
 | P2 | Performance & statistics UI | **First slice built** (profile hub: count, stats, tiered badges; edit at /profile/edit; migration 026; no match list) | Derived from completed results; per-game and history views not built |
 | P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
-| P4 | Friends, public profiles & social experience | Later | Privacy and social permissions |
+| P4 | Friends, public profiles & social experience | **First slice built** (room-mate profile sheet from lobby and final standings: name, avatar, aggregates, badges; migration 027) | Friends, profiles outside a shared room and social permissions not built |
 | — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
 
 ## 12. Critical test matrix

@@ -661,3 +661,68 @@ select tests.login(:stats_empty);
 select tests.ok((public.get_my_profile_stats()->>'matches')::int=0 and public.get_my_profile_stats()->'by_game'='[]'::jsonb and (public.get_my_profile_stats()->>'best_win_streak')::int=0,'new player gets zeros');
 reset role;
 \echo 'ALL PROFILE STATS TESTS PASSED'
+
+-- Room player profile (migration 027) ------------------------------------------
+-- stats_p has 5 finished matches (above). Put stats_p, stats_q in one room; stats_empty outside it.
+reset role;
+\set outsider '''90909090-0000-4000-8000-0000000000a4'''
+set role authenticated;
+select tests.login(:stats_p);
+select r->>'code' as pp_code, r->>'room_id' as pp_room, r->>'player_id' as pp_host
+  from (select public.host_profile_game(:'identity_game',1,30,'{}') r) x \gset
+select tests.login(:stats_q);
+select public.join_profile_room(:'pp_code')->>'player_id' as pp_guest \gset
+select tests.login(:outsider);
+select public.save_player_profile('غريب','cat');
+select r->>'code' as pp_other_code, r->>'player_id' as pp_other_member
+  from (select public.host_profile_game(:'identity_game',1,30,'{}') r) x \gset
+
+set role anon;
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'permission denied');
+set role authenticated;
+
+select tests.login(:stats_q);
+select public.get_room_player_profile(:'pp_room', :'pp_host') as pp \gset
+select tests.ok((:'pp'::jsonb->>'display_name')='إحصائيات' and (:'pp'::jsonb->>'is_me')::boolean = false,
+  'room-mate sees name and is_me=false');
+select tests.ok((:'pp'::jsonb#>>'{stats,matches}')::int=5 and (:'pp'::jsonb#>>'{stats,wins}')::int=2
+  and (:'pp'::jsonb#>>'{stats,best_win_streak}')::int=2, 'room-mate sees the same aggregates as the owner');
+select tests.ok(not (:'pp'::jsonb ? 'id') and not (:'pp'::jsonb::text ~* :'stats_p') and not (:'pp'::jsonb::text ~* 'room_id'),
+  'public profile never exposes the auth id or room ids');
+select tests.ok(not (:'pp'::jsonb->'stats' ? 'last_played_at'), 'public profile hides last played time');
+select tests.ok((public.get_room_player_profile(:'pp_room', :'pp_guest')->>'is_me')::boolean, 'own membership is_me=true');
+
+select tests.login(:outsider);
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'not_a_member');
+select tests.login(:stats_q);
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_other_member'), 'player_not_found');
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', gen_random_uuid()), 'player_not_found');
+
+-- Access ends when the room expires, lazily (past expires_at) or after cleanup marks it.
+reset role;
+update public.rooms set expires_at = now() - interval '1 minute' where id = :'pp_room';
+set role authenticated;
+select tests.login(:stats_q);
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'room_not_found');
+reset role;
+update public.rooms set phase = 'EXPIRED', expires_at = now() + interval '1 hour' where id = :'pp_room';
+set role authenticated;
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'room_not_found');
+reset role;
+update public.rooms set phase = 'LOBBY', expires_at = now() + interval '24 hours' where id = :'pp_room';
+set role authenticated;
+select tests.ok((public.get_room_player_profile(:'pp_room', :'pp_host')->>'display_name')='إحصائيات', 'live room still allows lookups');
+
+-- A removed player can no longer look anyone up, and can no longer be looked up.
+select tests.login(:stats_p);
+select public.remove_player(:'pp_room', :'pp_guest');
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_guest'), 'player_not_found');
+select tests.login(:stats_q);
+select tests.expect_error(format('select public.get_room_player_profile(%L,%L)', :'pp_room', :'pp_host'), 'not_a_member');
+
+-- Own stats are unchanged by the refactor.
+select tests.login(:stats_p);
+select tests.ok((public.get_my_profile_stats()->>'matches')::int=5 and public.get_my_profile_stats() ? 'last_played_at',
+  'own stats still include everything');
+reset role;
+\echo 'ALL ROOM PLAYER PROFILE TESTS PASSED'

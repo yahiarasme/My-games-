@@ -1,7 +1,9 @@
 import { SoundButton } from '@/components/RoomSound'
-import { useEffect } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { useEffect, useState } from 'react'
 import { finalLine } from '@/lib/banter'
 import { Leaderboard } from '@/components/Leaderboard'
+import { PlayerProfileSheet } from '@/components/PlayerProfileSheet'
 import { Podium } from '@/components/Podium'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -9,7 +11,7 @@ import { useAction } from '@/hooks/useAction'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
 import { navigate } from '@/lib/router'
-import type { RoomSnapshot } from '@/lib/types'
+import type { PlayerView, RoomSnapshot } from '@/lib/types'
 
 export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
   const { id, session_number: session } = snap.room
@@ -28,6 +30,7 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   }, [key, session, winner])
   const celebrate = useFirstSeen(`final:${snap.room.id}:${snap.room.session_number}`)
   const { busy, error, run } = useAction(refresh)
+  const [viewing, setViewing] = useState<PlayerView | null>(null)
 
   return (
     <Screen brand="final"
@@ -56,7 +59,10 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
         <p className="text-ink-soft">{text}</p>
       </header>
       <Podium players={snap.players} celebrate={celebrate} />
-      <Leaderboard players={snap.players} meId={snap.me.player_id} />
+      <Leaderboard players={snap.players} meId={snap.me.player_id} onSelect={setViewing} />
+      <AnimatePresence>
+        {viewing && <PlayerProfileSheet key={viewing.id} roomId={snap.room.id} player={viewing} onClose={() => setViewing(null)} />}
+      </AnimatePresence>
     </Screen>
   )
 }

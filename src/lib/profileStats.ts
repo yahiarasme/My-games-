@@ -13,6 +13,18 @@ export interface ProfileStats {
   by_game: { game_type: string; matches: number; wins: number }[]
 }
 
+/** Public stats of another room member: the same aggregates minus activity timing. */
+export type PublicStats = Omit<ProfileStats, 'last_played_at'>
+
+/** get_room_player_profile: what a room-mate may see. No auth id, room id or match list. */
+export interface RoomPlayerProfile {
+  player_id: string
+  display_name: string
+  avatar: string
+  is_me: boolean
+  stats: PublicStats
+}
+
 export type TrackId = 'matches' | 'wins' | 'podiums' | 'streak' | 'crowd'
 export type Tier = 0 | 1 | 2 | 3 | 4
 export const TIER_NAMES = ['', 'برونز', 'فضة', 'دهب', 'ألماظ'] as const
@@ -30,7 +42,7 @@ interface TrackDef {
   /** Cumulative tracks only grow, so "how many left" makes sense; records (streak, crowd) do not. */
   cumulative: boolean
   thresholds: readonly [number, number, number, number]
-  value: (s: ProfileStats) => number
+  value: (s: PublicStats) => number
   goal: (target: number) => string
   left?: (remaining: number) => string
 }
@@ -63,7 +75,7 @@ export interface TrackState {
   goals: string[]
 }
 
-export function evaluateTracks(stats: ProfileStats): TrackState[] {
+export function evaluateTracks(stats: PublicStats): TrackState[] {
   return TRACKS.map(t => {
     const value = Math.max(0, t.value(stats))
     const tier = t.thresholds.filter(x => value >= x).length as Tier
@@ -117,6 +129,6 @@ export function takeNewBadges(profileId: string, earned: string[]): string[] {
 }
 
 /** Share of matches won, as a whole percent. Zero matches is 0, never NaN. */
-export function winRate(stats: ProfileStats): number {
+export function winRate(stats: PublicStats): number {
   return stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0
 }
