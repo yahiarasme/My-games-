@@ -53,12 +53,14 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
             <span className="max-w-28 truncate text-[13px] font-semibold">{profile.display_name}</span>
           </button>
         </header>
-        <div className="my-auto flex flex-col gap-4 py-2">
+        <div className="flex flex-1 flex-col justify-center gap-4 py-2">
           <div className="friends" aria-hidden="true">
             {(['tea', 'cream', 'jug'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
           </div>
           <h1 className="text-center font-extrabold">نلعب إيه النهارده؟</h1>
           <p className="mb-2 text-center text-[13px] text-ink-soft">كل واحد يمسك موبايله ويلا بينا!</p>
+        </div>
+        <div className="flex flex-col gap-4">
           {(
             [
               ['/host', 'لمّ الشلة', 'اختار لعبة وابعت الكود لصحابك', Crown, 'bg-primary'],
@@ -84,7 +86,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
             </button>
           ))}
         </div>
-        <LegalFooter />
+        <LegalFooter compact />
       </Screen>
     )
 
