@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
-import { roundRanking } from '@/lib/ranking'
+import { RANK_SWAP_MS, roundRanking } from '@/lib/ranking'
 import type { PlayerView } from '@/lib/types'
 
 function Score({ value }: { value: number }) {
@@ -38,7 +38,7 @@ export function Leaderboard({
   useEffect(() => {
     if (!animateScores || reduce) return
     const count = window.setTimeout(() => setStage(1), 650)
-    const reorder = window.setTimeout(() => setStage(2), 1300)
+    const reorder = window.setTimeout(() => setStage(2), RANK_SWAP_MS)
     return () => { clearTimeout(count); clearTimeout(reorder) }
   }, [animateScores, reduce])
   const { before, after, moves } = roundRanking(players, gained ?? {})

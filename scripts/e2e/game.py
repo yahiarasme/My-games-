@@ -161,6 +161,8 @@ with sync_playwright() as p:
         expect(pg.get_by_role("heading", name="ترتيب اللاعبين")).to_be_visible(timeout=10_000)
         expect(pg.get_by_text("+3", exact=True)).to_be_visible()
     expect(g1.get_by_role("button", name="عاللي بعده")).to_have_count(0)
+    host.wait_for_function("window.cues.some(n => Math.abs(n - 0.76) < 0.019)", timeout=5000)
+    assert not any(abs(n - 0.68) < 0.019 for n in host.evaluate("window.cues"))
     g1.reload()
     expect(g1.get_by_text("+3", exact=True)).to_be_visible(timeout=10_000)
     host.get_by_role("button", name="عاللي بعده").click()
@@ -248,10 +250,11 @@ with sync_playwright() as p:
     cues = host.evaluate("window.cues")
     print("Host clip lengths", cues)
     assert g1.evaluate("window.cues") == [] and g2.evaluate("window.cues") == []
-    for duration in (0.52, 5, 0.56, 1.83, 1.56, 2.92):
+    for duration in (0.52, 5, 0.56, 0.76, 1.56, 2.92):
         assert any(abs(n-duration)<0.019 for n in cues), (duration, cues)
     assert sum(n > 2.8 for n in cues) == 2, cues
-    ok("all six audio cues play on the host only, including one countdown and one win")
+    assert not any(abs(n - 1.83) < 0.019 for n in cues)
+    ok("the host drops from a shared lead, and audio cues play on the host only, including one countdown and one win")
 
     browser.close()
 

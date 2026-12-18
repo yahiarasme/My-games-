@@ -1,5 +1,7 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useReducedMotion } from 'motion/react'
+import { RANK_SWAP_MS } from '@/lib/ranking'
 import { serverNow } from '@/lib/clock'
 import { RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
 import type { RoomSnapshot } from '@/lib/types'
@@ -30,11 +32,13 @@ export function RoomSound({ snap, online, children }: {
   const [audio] = useState(() => new RoomAudio())
   const { room, round } = snap
   const cue = screenCue(snap)
-  const event = `${room.id}:${room.session_number}:${round?.id}:${cue}`
+  const reduce = useReducedMotion()
+  const standings = room.phase === 'REVEAL' && !!round?.showing_scores
+  const event = `${room.id}:${room.session_number}:${round?.id}:${standings ? 'scores' : cue}`
   const seen = useRef(new Set<string>())
   const lastOnline = useRef(false)
   const deadline = cue === 'question' && round ? Date.parse(round.deadline_at) : 0
-  const review = room.phase === 'REVEAL' && !cue
+  const review = room.phase === 'REVEAL' && !standings
   const [visible, setVisible] = useState(!document.hidden)
 
   useEffect(() => {
@@ -62,7 +66,7 @@ export function RoomSound({ snap, online, children }: {
     const active = enabled && online && visible
     audio.stop(active && review)
     let first = !seen.current.has(event)
-    if (cue === 'scores') {
+    if (standings) {
       try {
         const key = 'eshta:last-score-sound'
         if (sessionStorage.getItem(key) === event) first = false
@@ -73,6 +77,11 @@ export function RoomSound({ snap, online, children }: {
     const announce = first && lastOnline.current && active
     lastOnline.current = active
     if (!active || !cue) return
+    if (standings) {
+      if (!announce) return
+      const swap = window.setTimeout(() => audio.play(cue), reduce ? 0 : RANK_SWAP_MS)
+      return () => clearTimeout(swap)
+    }
     const remaining = deadline - serverNow()
     if (announce && (cue !== 'question' || remaining > 5500)) audio.play(cue)
     if (!deadline || remaining <= 0) return
@@ -85,7 +94,7 @@ export function RoomSound({ snap, online, children }: {
       if (serverNow() - deadline < 400) audio.play('time-up')
     }, remaining)
     return () => { clearTimeout(ticks); clearTimeout(end) }
-  }, [audio, enabled, online, visible, event, deadline, cue, review])
+  }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce])
 
   function toggle() {
     if (enabled) audio.stop()
