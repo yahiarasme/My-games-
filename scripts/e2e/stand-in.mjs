@@ -27,7 +27,7 @@ function tokenForMockGoogle(id) {
     token_type:'bearer', expires_in:86400, expires_at:exp, refresh_token:crypto.randomUUID(), user }
 }
 const ALLOWED = new Set([
-  'get_player_profile', 'get_my_profile_stats', 'save_player_profile', 'host_profile_game', 'join_profile_room', 'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
+  'get_player_profile', 'get_my_profile_stats', 'get_room_player_profile', 'save_player_profile', 'host_profile_game', 'join_profile_room', 'create_room', 'join_room', 'get_room_snapshot', 'update_room_settings',
   'library_cover', 'host_configured_game', 'list_library', 'host_library_game', 'start_game', 'submit_answer', 'next_round', 'play_again', 'list_categories', 'review_answers', 'review_player_answer', 'set_answer_reaction', 'set_scoreboard', 'vote_final_difficulty', 'set_final_stake', 'remove_player', 'unblock_player', 'report_incident',
 ])
 // Test-only email/password users (admin allowlisting happens in the database).

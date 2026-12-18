@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { GameInfo } from '@/components/GameLibrary'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { PlayerProfileSheet } from '@/components/PlayerProfileSheet'
 import { RoomCode } from '@/components/RoomCode'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,7 @@ import { gameMeta } from '@/games/registry'
 import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
-import type { RoomSnapshot } from '@/lib/types'
+import type { PlayerView, RoomSnapshot } from '@/lib/types'
 
 export function Lobby({
   snap,
@@ -33,6 +34,7 @@ export function Lobby({
   const showPresence = online.size > 0
 
   const route = useRoute()
+  const [viewing, setViewing] = useState<PlayerView | null>(null)
   const [card, setCard] = useState<Awaited<ReturnType<typeof api.gameCard>> | null>(null)
   const id = room.settings.library_id
   useEffect(() => {
@@ -150,8 +152,10 @@ export function Lobby({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.6 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-                className="flex min-w-0 flex-col items-center gap-1.5"
+                className="flex min-w-0 flex-col items-center"
               >
+                <button type="button" onClick={() => setViewing(p)} aria-label={`بروفايل ${p.display_name}`}
+                  className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1">
                 <span className="relative flex">
                   <PlayerAvatar celebrate avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                   {p.id === room.host_player_id && (
@@ -170,6 +174,7 @@ export function Lobby({
                 {p.id === room.host_player_id && (
                   <span aria-hidden className="rounded-full bg-reward px-2 text-xs font-bold">كبير القعدة</span>
                 )}
+                </button>
               </motion.li>
             ))}
           </AnimatePresence>
@@ -178,6 +183,9 @@ export function Lobby({
           👀 وإنت بتجاوب، كبير القعدة هيعرف لو خرجت من الصفحة أو لصقت إجابة.
         </p>
       </Card>
+      <AnimatePresence>
+        {viewing && <PlayerProfileSheet key={viewing.id} roomId={room.id} player={viewing} onClose={() => setViewing(null)} />}
+      </AnimatePresence>
     </Screen>
   )
 }

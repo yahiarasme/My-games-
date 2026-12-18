@@ -26,12 +26,15 @@ export function Leaderboard({
   meId,
   gained,
   animateScores = false,
+  onSelect,
 }: {
   players: PlayerView[]
   meId: string
   /** Points gained this round, shown as +n and counted up from the previous total. */
   gained?: Record<string, number>
   animateScores?: boolean
+  /** Opens a player's profile. Rows stay plain when omitted (e.g. mid-game standings). */
+  onSelect?: (player: PlayerView) => void
 }) {
   const reduce = useReducedMotion()
   const [stage, setStage] = useState(animateScores && !reduce ? 0 : 2)
@@ -63,11 +66,19 @@ export function Leaderboard({
             )}
           >
             <span className="num w-6 text-center text-sm font-bold text-ink-soft">{p.rank}</span>
-            <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="border border-black/15" />
-            <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">
-              {p.display_name}
-              {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
-            </span>
+            {(() => {
+              const who = <>
+                <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="border border-black/15" />
+                <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">
+                  {p.display_name}
+                  {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
+                </span>
+              </>
+              return onSelect
+                ? <button type="button" onClick={() => onSelect(p)} aria-label={`بروفايل ${p.display_name}`}
+                    className="-my-1 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl text-start">{who}</button>
+                : who
+            })()}
             {move !== 0 && (
               <span dir="ltr" aria-label={move > 0 ? `صعد ${move}` : `تراجع ${-move}`}
                 className={cn('num flex items-center text-xs font-bold', move > 0 ? 'text-success' : 'text-error')}>

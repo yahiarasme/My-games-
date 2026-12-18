@@ -17,7 +17,7 @@ Escalate by impact even for small diffs. See docs/eshta/engineering.md for comma
 - Writes that touch a round take `app_private.lock_round(round_id)` first. Scoring goes through `app_private.finalize_round`, which is exactly-once.
 - Raise errors as stable snake_case codes via `app_private.fail('code')` and add the Arabic message in `src/lib/errors.ts`.
 - New RPCs: revoke from `public, anon`, grant to `authenticated`, and add a test in `supabase/tests/engine.test.sql`.
-- Player identity: `player_profiles.id = auth.uid()`; room membership IDs remain distinct. Host/join profile RPCs derive identity on the server. Never replace a guest session to link Google: call `linkIdentity`. Final results are immutable per room/session/profile, captured on FINISHED, and private to the owner. Do not add a client result-write RPC.
+- Player identity: `player_profiles.id = auth.uid()`; room membership IDs remain distinct. Host/join profile RPCs derive identity on the server. Never replace a guest session to link Google: call `linkIdentity`. Final results are immutable per room/session/profile, captured on FINISHED, and private to the owner: rows never leave the server for anyone else. Room-mates see only aggregates through `get_room_player_profile` (by membership ID, never auth ID). Do not add a client result-write RPC.
 - Animations never delay submission, deadlines or state changes. Use `useFirstSeen` so celebrations don't replay after reconnect.
 - Admin RPCs start with `app_private.require_admin()`; never expose answer keys outside admin RPCs or post-reveal snapshots.
 - Validation for questions lives in one place, `app_private.validate_question`, used by both the editor and CSV import.

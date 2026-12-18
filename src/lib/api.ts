@@ -1,7 +1,7 @@
 import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
 import type { PlayerProfile } from './identity'
-import type { ProfileStats } from './profileStats'
+import type { ProfileStats, RoomPlayerProfile } from './profileStats'
 import type { Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
 const TIMEOUT_MS = 10_000
@@ -23,6 +23,9 @@ export const api = {
   gameCard: (gameId: string) => rpc<GameCard | { id?: undefined; cover: string | null }>('library_cover', { p_game_id: gameId }),
   profile: () => rpc<PlayerProfile | null>('get_player_profile', {}),
   profileStats: () => rpc<ProfileStats>('get_my_profile_stats', {}),
+  /** Public profile of a player in the same room. Addressed by room membership id; never by auth id. */
+  roomPlayerProfile: (roomId: string, playerId: string) =>
+    rpc<RoomPlayerProfile>('get_room_player_profile', { p_room_id: roomId, p_player_id: playerId }),
   saveProfile: (name: string, avatar: string) => rpc<PlayerProfile>('save_player_profile', { p_display_name: name, p_avatar: avatar }),
   createRoom: (id: string, options: GameOptions) =>
     rpc<JoinResult>('host_profile_game', {
