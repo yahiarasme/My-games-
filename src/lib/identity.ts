@@ -1,5 +1,5 @@
 export const AVATAR_LABELS = {
-  cream: 'قشطة', falafel: 'طعمية', tea: 'شاي صعيدي', eggplant: 'بتنجانة', bean: 'فولة',
+  cream: 'قشطة', falafel: 'طعمية', tea: 'شاي صعيدي', eggplant: 'عريس الجنة', bean: 'فولة',
   jug: 'قلة', tuktuk: 'توكتوك', koshari: 'كشري', bread: 'عيش بلدي', fish: 'سمكة',
   mango: 'مانجا', microbus: 'ميكروباص', donkey: 'حمار', camel: 'جمل', cat: 'قطة',
   bird: 'طائر', slipper: 'شبشب', gas: 'أنبوبة', fan: 'مروحة', pyramid: 'هرم',
@@ -11,7 +11,10 @@ export const isEgyptianAvatar = (value: string): value is AvatarId =>
   Object.prototype.hasOwnProperty.call(AVATAR_LABELS, value)
 
 export function avatarUrl(avatar: string): string | null {
-  return isEgyptianAvatar(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
+  // Keep the persisted eggplant ID for existing players, but avoid stale cached art.
+  if (!isEgyptianAvatar(avatar)) return null
+  const asset = avatar === 'eggplant' ? 'groom' : avatar
+  return `${import.meta.env.BASE_URL}avatars/${asset}.webp`
 }
 
 export interface PlayerProfile {

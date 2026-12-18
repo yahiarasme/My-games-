@@ -240,3 +240,7 @@ The public name is now `قِشطة – Qeshta` in the page titles, home label an
 Badges: five tracks (ابن القعدة matches, الكسّيب wins, صاحب منصة podiums, نار مولّعة win streak, سيد اللمّة biggest room), each with bronze, silver, gold and diamond tiers (20 badges). The medal shape grows with the tier. Tapping a track opens a sheet with every tier's goal. Newly earned badges open a one-time celebration; the "already celebrated" list is device-local display state only, so another device celebrates once too. Thresholds live in `src/lib/profileStats.ts` and nothing about badges is stored on the server. No XP, levels or leaderboards (still P3).
 
 Ops: Google linking from the edit page returns to `/profile/edit`, so add it to Supabase Authentication → Redirect URLs before release.
+
+### عريس الجنة avatar (2026-12-18, review branch)
+
+Replaced the eggplant artwork and label with an original Egyptian commuter-motorcycle character. Existing `eggplant` profile IDs resolve to the new asset, without a database migration or changing player selections. The character revs, lifts the front wheel, and settles on selection/celebration; reduced motion remains static.

@@ -16,7 +16,7 @@
   [data-actor=gas] { --act: flex-tank }
   [data-actor=slipper] { --act: fling }
   [data-actor=slipper] .actor-body { transform-origin:center!important }
-  [data-actor=eggplant] { --act: strut }
+  [data-actor=eggplant] { --act: groom-wheelie }
   [data-actor=donkey] { --act: heehaw }
   [data-actor=mango] { --act: giggle }
   [data-actor=bread] { --act: puff }
@@ -48,7 +48,7 @@
 @keyframes flap { 33% {transform:translate(-6%,-15%)} 67% {transform:translate(5%,-8%)} }
 @keyframes lean { 33% {transform:rotate(-12deg)} 67% {transform:rotate(-7deg)} }
 @keyframes swim { 33% {transform:translate(9%,-6%) rotate(-8deg)} 67% {transform:translate(-4%,2%)} }
-@keyframes strut { 33% {transform:rotate(13deg)} 67% {transform:rotate(-6deg)} }
+
 @keyframes puff { 33% {transform:scale(1.15)} 67% {transform:scale(.94)} }
 @keyframes roll { 33% {transform:translateX(-8%) rotate(-20deg)} 67% {transform:translateX(6%) rotate(16deg)} }
 @keyframes brake { 33% {transform:translateX(9%) rotate(6deg)} 67% {transform:translateX(-4%) rotate(-2deg)} }
@@ -173,3 +173,30 @@
 @keyframes dawn {0%,22%,79%,100% {opacity:0;scale:.6} 39%,63% {opacity:1;scale:1}}
 @keyframes reflection {0%,32%,56%,100% {opacity:0} 43% {opacity:.78;translate:2px}}
 @keyframes starlight {0%,43%,80%,100% {opacity:0;scale:0} 57% {opacity:1;scale:1.2;rotate:90deg}}
+
+/* A short rev, playful wheelie and landing, triggered by the normal avatar beat. */
+@media (prefers-reduced-motion:no-preference) {
+  .character[data-play][data-actor=eggplant] .actor-body {
+    transform-origin:66% 89%;
+    animation-duration:1.36s;
+  }
+  .groom-rev { animation:groom-rev 1.36s both }
+  .groom-exhaust { animation:groom-exhaust 1.36s both }
+}
+@keyframes groom-wheelie {
+  10%,26% { transform:translateY(1%) rotate(-2deg) }
+  18%,33% { transform:translateY(-1%) rotate(4deg) }
+  49% { transform:translateX(-5%) rotate(15deg) }
+  62% { transform:translateX(-5%) rotate(12deg) }
+  79% { transform:translateX(-2%) rotate(-3deg) }
+  90% { transform:rotate(2deg) }
+}
+@keyframes groom-rev {
+  0%,8%,18%,26%,38%,100% { opacity:0 }
+  12%,23%,32% { opacity:1 }
+}
+@keyframes groom-exhaust {
+  0%,30%,100% { opacity:0;transform:scale(.3) }
+  44% { opacity:.95;transform:translate(2px,-1px) scale(.8) }
+  73% { opacity:0;transform:translate(10px,-9px) scale(1.35) }
+}
