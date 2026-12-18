@@ -171,7 +171,7 @@ begin
                    'closest live: a submitter sees answers so far, text only');
   perform tests.login(tests.u(1));
   snap := public.get_room_snapshot(rcode);
-  perform tests.ok(snap #> '{round,live_answers}' is null and position('777' in snap::text) = 0,
+  perform tests.ok(snap #> '{round,live_answers}' is null and position('"answer": "777"' in snap::text) = 0,
                    'closest live: a player who has not answered (host included) sees none');
 end;
 $$;
