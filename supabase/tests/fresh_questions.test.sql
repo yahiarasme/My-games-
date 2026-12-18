@@ -12,6 +12,7 @@ begin
   rid := (room ->> 'room_id')::uuid;
   update public.players set joined_at = now() - interval '1 hour' where room_id = rid; -- dodge the 5-rooms rate limit
   foreach u in array p_guests loop
+    delete from public.join_attempts where auth_user_id = u; -- dodge the 20-joins-a-minute limit
     perform tests.login(u);
     perform public.join_room(room ->> 'code', 'ضيف', '🐼');
   end loop;
@@ -99,6 +100,53 @@ begin
     ids := tests.fresh_room(gen_random_uuid(), array[g], 5);
   end loop;
   perform tests.ok(ids = '{}', 'picks stay random among equally fresh questions');
+
+  -- 7. same evening: the match before last comes back before the last match ------
+  delete from app_private.question_views;
+  insert into app_private.question_views (auth_user_id, question_id, last_seen_at)
+  select u, q, now() - interval '2 hours' from unnest(array[h, g]) u, unnest(pool[1:(n / 2)]) q;
+  insert into app_private.question_views (auth_user_id, question_id, last_seen_at)
+  select u, q, now() - interval '20 minutes' from unnest(array[h, g]) u, unnest(pool[(n / 2 + 1):]) q;
+  for i in 1..5 loop
+    ids := tests.fresh_room(h, array[g], n / 2);
+    perform tests.ok(pool[1:(n / 2)] @> ids, format('same evening: last match never replays first (run %s)', i));
+    delete from app_private.question_views where last_seen_at > now() - interval '5 minutes';
+  end loop;
+
+  -- 8. a whole match shares one recency: views are stamped with the match start ---
+  delete from app_private.question_views;
+  ids := tests.fresh_room(h, array[g], 3);
+  perform tests.ok((select count(distinct v.last_seen_at) from app_private.question_views v
+                     where v.auth_user_id = h) = 1, 'a view is stamped with its match start');
+
+  -- 9. similar questions are never adjacent when that can be avoided -------------
+  for i in 1..20 loop
+    delete from app_private.question_views;
+    ids := tests.fresh_room(gen_random_uuid(), array[g], 10 + (i % 2) * (n - 10));
+    perform tests.ok(not exists (
+      select 1 from generate_subscripts(ids, 1) s
+        join public.questions a on a.id = ids[s]
+        join public.questions b on b.id = ids[s + 1]
+       where app_private.question_kind(a.numeric_unit, a.prompt)
+           = app_private.question_kind(b.numeric_unit, b.prompt)),
+      format('no two questions of one kind in a row (run %s, %s rounds)', i, cardinality(ids)));
+  end loop;
+
+  -- 10. kinds are drawn in proportion: years (6 of 24) never flood a 10-round match --
+  for i in 1..20 loop
+    delete from app_private.question_views;
+    ids := tests.fresh_room(gen_random_uuid(), array[g], 10);
+    perform tests.ok((select count(*) from unnest(ids) x join public.questions q on q.id = x
+                       where app_private.question_kind(q.numeric_unit, q.prompt) = 'u:سنه') <= 4,
+                     format('one kind stays proportional (run %s)', i));
+  end loop;
+
+  -- 11. kind normalization -------------------------------------------------------
+  perform tests.ok(app_private.question_kind(null, 'اِذكر دولةً عربية؟') = app_private.question_kind('', 'أذكر دوله أفريقية'),
+                   'kinds ignore tashkeel, alef forms and taa marbuta');
+  perform tests.ok(app_private.question_kind('سنة', 'في أي سنة؟') <> app_private.question_kind('متر', 'في أي سنة؟'),
+                   'a unit decides the kind for الأقرب صح');
+  perform tests.ok(app_private.spread_by_kind('{}') = '{}', 'spreading nothing returns nothing');
 
   delete from app_private.question_views;
   raise notice 'ALL FRESH-QUESTION TESTS PASSED';
