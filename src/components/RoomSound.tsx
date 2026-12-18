@@ -1,0 +1,98 @@
+import { Volume2, VolumeX } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { serverNow } from '@/lib/clock'
+import { RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
+import type { RoomSnapshot } from '@/lib/types'
+
+const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
+
+export function SoundButton({ children }: { children?: ReactNode }) {
+  const sound = useContext(Sound)
+  if (!sound) return children ?? null
+  const Icon = sound.enabled ? Volume2 : VolumeX
+  const button = (
+    <button type="button" aria-label="صوت اللعبة" aria-pressed={sound.enabled}
+      title={sound.enabled ? 'اكتم الصوت' : 'شغّل الصوت'} onClick={sound.toggle}
+      className={children ? 'absolute inset-0 rounded-full' : 'grid size-11 shrink-0 place-items-center rounded-xl bg-surface text-ink ring-1 ring-control'}>
+      <Icon size={children ? 22 : 19} aria-hidden
+        className={children ? 'absolute -end-1 -bottom-1 rounded-full bg-surface p-1 text-ink ring-1 ring-control' : undefined} />
+    </button>
+  )
+  // Keep the live timer accessible separately from the mute control.
+  return children ? <div className="relative shrink-0 self-start">{children}{button}</div> : button
+}
+
+export function RoomSound({ snap, online, children }: {
+  snap: RoomSnapshot; online: boolean; children: ReactNode
+}) {
+  const [preference] = useState(() => soundPreference(snap.me.is_host))
+  const [enabled, setEnabled] = useState(preference.enabled)
+  const [audio] = useState(() => new RoomAudio())
+  const { room, round } = snap
+  const cue = screenCue(snap)
+  const event = `${room.id}:${room.session_number}:${round?.id}:${cue}`
+  const seen = useRef(new Set<string>())
+  const lastOnline = useRef(false)
+  const deadline = cue === 'question' && round ? Date.parse(round.deadline_at) : 0
+  const review = room.phase === 'REVEAL' && !cue
+  const [visible, setVisible] = useState(!document.hidden)
+
+  useEffect(() => {
+    const hide = () => { audio.stop(); setVisible(false) }
+    const visibility = () => document.hidden ? hide() : setVisible(true)
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', visibility)
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', visibility)
+      document.removeEventListener('visibilitychange', visibility)
+      audio.dispose()
+    }
+  }, [audio])
+
+  useEffect(() => {
+    if (!enabled) return
+    const inputs = ['pointerdown', 'touchend', 'keydown', 'click'] as const
+    inputs.forEach(type => window.addEventListener(type, audio.unlock, true))
+    return () => inputs.forEach(type => window.removeEventListener(type, audio.unlock, true))
+  }, [enabled, audio])
+
+  useEffect(() => {
+    const active = enabled && online && visible
+    audio.stop(active && review)
+    let first = !seen.current.has(event)
+    if (cue === 'scores') {
+      try {
+        const key = 'eshta:last-score-sound'
+        if (sessionStorage.getItem(key) === event) first = false
+        sessionStorage.setItem(key, event)
+      } catch { /* In-memory deduplication still works. */ }
+    }
+    seen.current.add(event)
+    const announce = first && lastOnline.current && active
+    lastOnline.current = active
+    if (!active || !cue) return
+    const remaining = deadline - serverNow()
+    if (announce && (cue !== 'question' || remaining > 5500)) audio.play(cue)
+    if (!deadline || remaining <= 0) return
+    // Join a live countdown at the current beat, even after a lock-screen resume.
+    const ticks = window.setTimeout(() => {
+      const left = deadline - serverNow()
+      if (left > 0) audio.play('countdown', Math.max(0, 5 - left / 1000))
+    }, Math.max(0, remaining - 5000))
+    const end = window.setTimeout(() => {
+      if (serverNow() - deadline < 400) audio.play('time-up')
+    }, remaining)
+    return () => { clearTimeout(ticks); clearTimeout(end) }
+  }, [audio, enabled, online, visible, event, deadline, cue, review])
+
+  function toggle() {
+    if (enabled) audio.stop()
+    else audio.unlock()
+    setEnabled(!enabled)
+    try { localStorage.setItem(preference.key, enabled ? 'off' : 'on') } catch { /* Room-only preference. */ }
+  }
+
+  return <Sound.Provider value={{ enabled, toggle }}>{children}</Sound.Provider>
+}
