@@ -164,5 +164,23 @@ begin
 end;
 $$;
 
+-- الأقرب صح waiting room: submitters see answers so far, others see none
+do $$
+declare room jsonb; rid uuid; rcode text; rd public.rounds; snap jsonb;
+begin
+  room := tests.host_room(3); rid := (room ->> 'room_id')::uuid; rcode := room ->> 'code';
+  perform public.start_game(rid);
+  rd := tests.current_round(rid);
+  perform tests.login(tests.u(2)); perform public.submit_answer(rd.id, '777', gen_random_uuid());
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok(snap #> '{round,live_answers}' = jsonb_build_array(jsonb_build_object('player_id', tests.pid(2), 'answer', '777')),
+                   'closest live: a submitter sees answers so far, text only');
+  perform tests.login(tests.u(1));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok(snap #> '{round,live_answers}' is null and position('777' in snap::text) = 0,
+                   'closest live: a player who has not answered (host included) sees none');
+end;
+$$;
+
 reset role;
 select 'HOST TOOLS PASSED';

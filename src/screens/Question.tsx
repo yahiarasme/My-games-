@@ -33,7 +33,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const flip = useFirstSeen(round.is_final ? 'flip:' + round.id : null)
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
-  const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
+  const showLive = round.my_submission !== null
   const values = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
   const lowest = values.find(value => !round.my_used_picks.includes(value))
   const { answer, setAnswer, needsPick, pick, setPick, submit, status, message } = useAnswerSubmission(
