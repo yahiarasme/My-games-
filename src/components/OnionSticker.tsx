@@ -1,7 +1,7 @@
 /** The reaction keeps its original wire key so existing votes use the new artwork too. */
 export function OnionSticker() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 120" className="onion" fill="#142343"
+    <svg width="23" height="23" aria-hidden="true" viewBox="0 0 120 120" className="onion" fill="#142343"
       stroke="#142343" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
       <g className="onion-head">
         <path d="M53 108l-6 6m13-6v8m7-8 6 6" fill="none" />

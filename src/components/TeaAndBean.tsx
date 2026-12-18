@@ -1,5 +1,5 @@
 const ink = {
-  viewBox: '0 0 120 120', fill: '#142343', stroke: '#142343', strokeWidth: 4,
+  width: 23, height: 23, viewBox: '0 0 120 120', fill: '#142343', stroke: '#142343', strokeWidth: 4,
   strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
 } as const
 

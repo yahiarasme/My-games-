@@ -4,7 +4,7 @@ import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import { OnionSticker } from './OnionSticker'
 import { TeaSticker, BeanSticker } from "./TeaAndBean"
-import './reactions.css'
+import reactionStyles from './reactions.css?inline'
 
 const labels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
 const kinds = Object.keys(labels) as ReactionKind[]
@@ -48,6 +48,19 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
     }
   }, [reactions])
 
+  // Some browsers disable animations and never dispatch animationend.
+  useEffect(() => {
+    const active = Object.entries(bursts).filter(([, time]) => time != null)
+    if (!active.length) return
+    const timeout = window.setTimeout(() => {
+      const cutoff = Date.now() - 1600
+      setBursts(current => Object.fromEntries(
+        Object.entries(current).filter(([, time]) => time != null && time > cutoff)
+      ))
+    }, Math.max(0, Math.min(...active.map(([, time]) => Number(time))) + 1600 - Date.now()))
+    return () => window.clearTimeout(timeout)
+  }, [bursts])
+
   if (!room) return null
   function open() {
     const el = dialog.current
@@ -60,6 +73,8 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
 
   return (
     <>
+      {/* Ship the styles with the matching sticker code, even in cached room pages. */}
+      <style href="answer-reactions" precedence="reactions">{reactionStyles}</style>
       {!mine && (
         <>
           <button type="button" aria-label={`تفاعل مع إجابة ${name}`} aria-haspopup="dialog"
@@ -107,7 +122,7 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
             <span key={r.kind} className="reaction-chip" data-kind={r.kind} data-mine={r.mine}>
               <Sticker kind={r.kind} /><span className="text-[11px]">{labels[r.kind]} </span>{r.total}
               {bursts[r.kind] && (
-                <span key={bursts[r.kind]} aria-hidden className="reaction-burst" data-kind={r.kind}
+                <span key={bursts[r.kind]} aria-hidden className="reaction-burst hidden" data-kind={r.kind}
                   onAnimationEnd={e => {
                     if (e.target === e.currentTarget) setBursts(old => ({ ...old, [r.kind]: undefined }))
                   }}>
