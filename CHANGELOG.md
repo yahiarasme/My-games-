@@ -252,3 +252,7 @@ Tap a player in the lobby or the final standings to open a read-only profile she
 ### Link previews (2026-12-18, review branch)
 
 Shared links now show a preview card on WhatsApp, Messenger and X: `public/brand/share.jpg` (1200×630, wordmark and characters) with Open Graph and Twitter tags in `index.html`. Room links (`/r/CODE`) run a small Worker (`worker/index.js`, `run_worker_first: ["/r/*"]`) that rewrites the title and description with the room code, because preview crawlers do not run JavaScript. No database lookup.
+
+### Final question wording and tokens (2026-12-18, review branch)
+
+The final-question stake is now worded as a risk decision: «ريسك · ٢٠ نقطة» vs «في السليم · ٠ نقطة» (points on their own line so the separator dot cannot read as a zero), «خدوا قرار الريسك» for the count. The casino-chip tokens and the stack of chips over the character became a flame (risk) and a shield (safe). Rules and scoring are unchanged.
