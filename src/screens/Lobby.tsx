@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
@@ -97,6 +98,7 @@ export function Lobby({
     >
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
+        <SoundButton />
         {isHost && (
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => navigate(roomPath(room.code) + '/settings')}>
             <Settings size={17} aria-hidden /> الإعدادات

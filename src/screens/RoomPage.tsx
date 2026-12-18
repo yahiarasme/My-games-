@@ -1,3 +1,4 @@
+import { RoomSound } from '@/components/RoomSound'
 import { Loader2 } from 'lucide-react'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
 import { Screen } from '@/components/Screen'
@@ -57,7 +58,9 @@ export function RoomPage({ code }: { code: string }) {
   return (
     <>
       <ConnectionBanner connection={connection} />
-      {body}
+      <RoomSound key={snapshot.me.role} snap={snapshot} online={connection === 'connected'}>
+        {body}
+      </RoomSound>
     </>
   )
 }

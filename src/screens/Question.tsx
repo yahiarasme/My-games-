@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
@@ -52,7 +53,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             {round.is_final && <span className="text-sm font-semibold text-ink-soft">السؤال الأخير 🎲</span>}
             <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
           </div>
-          <Timer remainingMs={remaining} totalMs={totalMs} />
+          <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
         </div>
         {round.i_am_eligible && !showLive && (
           <form onSubmit={event => {

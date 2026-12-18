@@ -1,3 +1,4 @@
+import { SoundButton } from '@/components/RoomSound'
 import { Leaderboard } from '@/components/Leaderboard'
 import { Podium } from '@/components/Podium'
 import { Screen } from '@/components/Screen'
@@ -33,7 +34,8 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
         </div>
       }
     >
-      <header className="pt-4 text-center">
+      <header className="relative px-11 pt-4 text-center">
+        <div className="absolute end-0 top-4"><SoundButton /></div>
         <h1 className="text-3xl font-bold">انتهت اللعبة!</h1>
         <p className="text-ink-soft">مبروك للفائزين 🎉</p>
       </header>

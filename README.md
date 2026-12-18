@@ -126,3 +126,7 @@ The [browser suites](scripts/e2e/README.md) use local PostgreSQL and a test stan
 ### Public legal pages
 
 The bilingual Privacy Policy (`/privacy/`) and Terms of Service (`/terms/`) are independent static Vite HTML entries with shared brand typography and colors. They need no account or Supabase session. The homepage footer links to both. Keep their disclosures aligned with actual backend and player identity behavior; review them before enabling additional data collection. No self-service deletion is implemented.
+
+## Room sounds
+
+Use the speaker in the room header or on the question timer. Hosts start with sound enabled and guests start muted. The browser remembers each role separately. Audio needs a user gesture in the room. If a clip is unavailable, play continues. No server settings or migrations are required.
