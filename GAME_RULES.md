@@ -20,7 +20,7 @@ The server applies every rule; clients only display results.
 - Cheat alerts (advisory): while a player can still answer, leaving the page and pasting are reported to the host only, with a count, live and next to that player's answer at the reveal. They never change scores. The lobby tells players about it.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
-  - Exception (المتكرر غلط only, owner decision 2026-12-16): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
+  - Exception (owner decisions: المتكرر غلط 2026-12-16, الأقرب صح 2026-12-18): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
 
 ## Question bank (admin)
 

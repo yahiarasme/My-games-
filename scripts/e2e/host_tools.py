@@ -97,7 +97,7 @@ with sync_playwright() as p:
     host.get_by_role("button", name="ابعت").click()
     g1.locator("#answer").fill("120")
     g1.get_by_role("button", name="ابعت").click()
-    expect(g1.get_by_text("قشطة، وصلت!").first).to_be_visible(timeout=10_000)
+    expect(g1.get_by_role("region", name="الإجابات لحد دلوقتي")).to_be_visible(timeout=10_000)
 
     # Omar never answers: the host removes him mid-question and the round closes.
     host.get_by_role("button", name="الإعدادات").click()

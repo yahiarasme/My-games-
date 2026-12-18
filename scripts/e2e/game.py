@@ -139,7 +139,7 @@ with sync_playwright() as p:
     g1.get_by_role("button", name="قيمة 3", exact=True).click()
     g1.screenshot(path=f"{OUT}/04-question.png")
     g1.get_by_role("button", name="ابعت").click()
-    expect(g1.get_by_role("button", name="قشطة، وصلت! ✓")).to_be_visible()
+    expect(g1.get_by_role("region", name="الإجابات لحد دلوقتي")).to_be_visible()
     ok("Arabic-digit answer confirmed by server")
     g1.screenshot(path=f"{OUT}/05-confirmed.png")
     g2.locator("#answer").fill(str(target + 5))
@@ -180,7 +180,7 @@ with sync_playwright() as p:
     expect(g2.get_by_role("button", name="قيمة 3، مستخدمة، خسرت")).to_be_disabled()
     ok("draft and pick outcome restored after refresh (same player)")
     g2.get_by_role("button", name="ابعت").click()
-    expect(g2.get_by_role("button", name="قشطة، وصلت! ✓")).to_be_visible()
+    expect(g2.get_by_role("region", name="الإجابات لحد دلوقتي")).to_be_visible()
 
     g1ctx.set_offline(True)
     g1.locator("#answer").fill("1000")
@@ -190,7 +190,7 @@ with sync_playwright() as p:
     g1.screenshot(path=f"{OUT}/07-offline-pending.png")
     assert sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}' and r.round_number=2") == "1"
     g1ctx.set_offline(False)
-    expect(g1.get_by_role("button", name="قشطة، وصلت! ✓")).to_be_visible(timeout=15_000)
+    expect(g1.get_by_role("region", name="الإجابات لحد دلوقتي")).to_be_visible(timeout=15_000)
     ok("offline submit retried with same key and confirmed after reconnect")
 
     host.get_by_role("button", name="قيمة 3", exact=True).click()

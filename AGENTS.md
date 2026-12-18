@@ -41,7 +41,7 @@ src/screens/           Home, Profile, JoinRoom, Lobby, RoomSettingsPage, Questio
 
 - The server is authoritative. Clients never write tables; all writes are `SECURITY DEFINER` RPCs that check `auth.uid()`, membership, role, phase and server time. Keep `set search_path = ''` and fully qualified names in every definer function.
 - Read room state through `get_room_snapshot`. Until `REVEAL`, keep keys, verdicts and other players’ picks and stakes private, including from the host.
-- The only exception for live answer text is `unique_answer` during `ANSWERING`. Require a stored submission by the caller for this round. Return only player IDs and raw answer text in arrival order. Test both submitters and non-submitters.
+- The only exception for live answer text is `ANSWERING` in `unique_answer` and `closest`. Require a stored submission by the caller for this round. Return only player IDs and raw answer text in arrival order. Test both submitters and non-submitters.
 - Every state change must call `app_private.bump(room_id)` so Realtime subscribers refetch.
 - Writes that touch a round take `app_private.lock_round(round_id)` first. Scoring goes through `app_private.finalize_round`, which is exactly-once.
 - Raise errors as stable snake_case codes via `app_private.fail('code')` and add the Arabic message in `src/lib/errors.ts`.
