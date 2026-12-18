@@ -1,4 +1,4 @@
-# Eshta · gameplay
+# Qeshta · gameplay
 
 ## 3. Initial games
 

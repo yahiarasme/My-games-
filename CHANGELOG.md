@@ -226,3 +226,7 @@ Three original MP3 effects use the existing room channel. Compare consecutive ac
 ### Temporary removal (024)
 
 Removed players can explicitly rejoin using their existing membership. The host no longer manages a block list. Existing removals follow the same rule.
+
+### Public name and OAuth verification (2026-12-18, review branch)
+
+The public name is now `قِشطة – Qeshta` in the page titles, home label and legal pages, matching the Google OAuth consent-screen name. Internal identifiers (`data-eshta`, storage keys, `eshta.png`, `docs/eshta/`) are unchanged. `index.html` adds a static fallback with the name and links to the privacy and terms pages for crawlers that do not run JavaScript.

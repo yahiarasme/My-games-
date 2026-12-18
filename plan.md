@@ -1,6 +1,6 @@
 # Arabic Party Games — Product & Development Plan
 
-> قِشطة · Eshta. See [current context](context.md) for production and [history](CHANGELOG.md) for implementation records.
+> قِشطة · Qeshta. See [current context](context.md) for production and [history](CHANGELOG.md) for implementation records.
 
 ## 1. Product vision
 Build a reusable platform for private group games based on knowledge, social prediction and strategic thinking. Players join using a room code or QR link without creating a conventional account. The host can play while managing the room. Start with private gatherings; public matchmaking and monetization are out of scope.

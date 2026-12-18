@@ -1,4 +1,4 @@
-# Eshta · design
+# Qeshta · design
 
 ## 4. Experience and scope
 
@@ -8,7 +8,7 @@ V2: room-wide short text chat, emoji reactions on revealed answers, sounds, adva
 
 ## 5. Design direction
 
-قِشطة / Eshta uses Alexandria, the approved wordmark and twenty stable character IDs. See the [brand guidelines](../../design/README.md). PRs #20 and #21 shipped the initial four views and favicon. The remaining rollout is on a review branch.
+قِشطة / Qeshta uses Alexandria, the approved wordmark and twenty stable character IDs. See the [brand guidelines](../../design/README.md). PRs #20 and #21 shipped the initial four views and favicon. The remaining rollout is on a review branch.
 
 - Use warm cream on every player screen, with white cards and a neutral admin canvas. Preserve each game’s artwork.
 - Check mixed Arabic and Latin text, tabular scores, reduced motion and mobile keyboards.

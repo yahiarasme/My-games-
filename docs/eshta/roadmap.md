@@ -1,4 +1,4 @@
-# Eshta · roadmap
+# Qeshta · roadmap
 
 ## 10. Decisions still open
 

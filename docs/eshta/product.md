@@ -1,4 +1,4 @@
-# Eshta · product
+# Qeshta · product
 
 ## 1. Why this product exists
 
