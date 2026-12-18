@@ -1,0 +1,90 @@
+body:has(main > .duel) {
+  background: radial-gradient(ellipse at 50% 15%, #264679, #142343 58%, #0c162d) fixed;
+}
+main:has(> .duel) {
+  color: var(--cream);
+  --focus: var(--sky);
+  & :is(.bg-surface,.bg-reward,.action-primary) { color:var(--navy) }
+  & .sticky { background:linear-gradient(transparent,#101e39 16%) }
+  & .sticky .action-primary { background:#ff885d; border-color:#0a152d; box-shadow:0 4px #0a152d }
+  & .sticky .text-ink-soft:not(.bg-surface), & .duel > header .text-ink-soft,
+  & .duel > section > .text-ink-soft { color:#cadaf4 }
+  & .duel > .text-error, & .sticky .text-error { color:#ffb2a5 }
+  & .duel > section li.ring-2 { box-shadow:0 0 0 3px #ff885d }
+  & .duel > .bg-surface.text-ink-soft, & .sticky .bg-surface { color:var(--navy) }
+}
+[data-eshta=wager] .duel {
+  gap:clamp(12px,3svh,28px);
+  & h1:not(.question-prompt) { font-size:clamp(17px,5.2vw,22px) }
+  & [role=timer] { --color-ink:#ff9568; --color-line:#41597c; --color-error:#ffad9b; position:relative }
+  & [role=timer] > span { position:absolute; top:100%; left:8px; font-size:11px }
+  & h2 { font-size:clamp(19px,5.6vw,24px); font-weight:800; margin-top:6px }
+}
+.duel-caption { color:#ffaf74; font-weight:700 }
+.duel-art {
+  width:clamp(86px,21svh,165px); position:relative; margin:1svh auto;
+  background:repeating-conic-gradient(#ff8153 0deg 12deg,#ff6738 12deg 24deg);
+  border-radius:50%; box-shadow:0 0 0 5px #ff986433,0 0 0 12px #ff986411;
+  &::before,&::after { content:'✦'; position:absolute; color:#ffcc59; top:8%; left:-20%; font-size:30px; text-shadow:18px 54px 0 #75cbff }
+  &::after { left:auto; right:-19%; top:40%; text-shadow:-13px -52px 0 #fff1d6 }
+  & .character { scale:1.08 }
+}
+.cool { position:absolute; inset:0; scale:1.08; animation:drop-shades .45s ease-out }
+.reel { height:32px; line-height:32px; width:108px; margin:auto; border-radius:20px; color:#142343; background:#ffd263; font-weight:800; overflow:hidden }
+.reel > div { transform:translateY(calc(32px - 100%)) }
+.spin { animation:roll-level .86s cubic-bezier(.12,.6,.18,1) }
+.duel-options {
+  display:flex; gap:10px; min-width:0; justify-content:center;
+  & button { position:relative; flex:1; min-width:0; max-width:190px; display:grid; place-items:center; align-content:center;
+    gap:12px; background:var(--cream); color:var(--navy); border:2px solid #0a142a; border-radius:20px;
+    box-shadow:0 5px #0a142a; padding:18px 4px; font-weight:800; font-size:clamp(14px,4vw,17px);
+    transition:scale .22s,opacity .22s,background .2s }
+  & .character { width:min(80%,9svh,80px) }
+  & button:has(.chip) { font-size:clamp(12px,3.5vw,15px) }
+  & button:active { scale:.95 }
+  & button[aria-pressed=true] { background:#ff996e; scale:1.05; box-shadow:0 0 0 2px #ffbe87,0 6px #0a142a }
+  &:has([aria-pressed=true]) button[aria-pressed=false] { opacity:.72; scale:.96 }
+  & button > svg { position:absolute; border-radius:50%; background:#ffcf55; color:#142343; width:23px; height:23px; padding:4px; top:-8px; right:-4px; animation:duel-pop .27s both }
+}
+.seal { position:absolute; bottom:0; right:-5px; background:#ffd464; color:var(--navy); border-radius:50%; padding:3px; width:19px; height:19px; animation:duel-pop .28s both }
+.chip,.pot i {
+  --face:#eb482f; width:54px; height:54px; display:grid; place-items:center; border:5px dashed white;
+  border-radius:50%; background:var(--face); box-shadow:0 0 0 2px var(--navy),0 5px var(--navy);
+}
+.chip[data-value="0"] { --face:#2464a1 }
+.chip::after { content:attr(data-value); font:800 20px/38px system-ui; color:white; width:38px; border:1px solid; border-radius:50% }
+.pot i { position:absolute; bottom:-4px; left:calc(50% - 22px); width:44px; height:23px; animation:gather .43s backwards }
+.pot i:nth-child(2) { bottom:3px; animation-delay:.08s }
+.pot i:last-child { bottom:10px; animation-delay:.16s }
+.stake-back { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  body:has([data-eshta=wager] .slam)::after { content:""; position:fixed; inset:0; pointer-events:none; background:var(--cream); animation:night .38s forwards }
+  .slam { animation:impact .64s both }
+  
+  header:has(.slam) + .duel-art { animation:duel-pop .46s both }
+  .deal > :first-child { animation:deal-in .42s both }
+  body:has(.duel.pulse)::before { content:''; position:fixed; inset:0; box-shadow:inset 0 0 80px #ff423c88; animation:warn 1s infinite; pointer-events:none }
+  .duel [data-payout] { position:relative; animation:uncover .28s .52s backwards }
+  .duel .stake-back { position:absolute; inset:0; display:grid; place-items:center; background:#ffcd55; color:var(--navy); border-radius:50%; animation:cash-out .42s 1s forwards; pointer-events:none }
+  .duel [data-payout="20"] .stake-back { animation-name:collect-chip }
+  .duel [data-payout="-20"] .stake-back { animation-name:break-chip }
+  .duel [data-payout="-20"] .stake-back::before { content:"20"; display:grid; place-items:center; position:absolute; inset:0; border-radius:50%; background:#ffcd55; clip-path:polygon(0 0,55% 0,42% 45%,56% 54%,39% 100%,0 100%); animation:split-chip .42s 1s forwards }
+  .duel.deal:focus-within > :first-child { animation:none }
+  .duel li:has([data-payout]) .line-through { animation:late-verdict .99s step-end }
+  .duel button:is(:hover,:focus) [data-payout] { animation:none }
+  .duel button:is(:hover,:focus) .stake-back { display:none }
+}
+@keyframes late-verdict { from { color:var(--navy); text-decoration:none } }
+@keyframes night { from {opacity:.75} to {opacity:0} }
+@keyframes impact { from {scale:1.5;opacity:0} 44% {scale:.9} 55%,75% {translate:2px} 65%,85% {translate:-2px} }
+@keyframes duel-pop { from {scale:.38;opacity:0} 70% {scale:1.12} }
+@keyframes roll-level { from {transform:translateY(0)} }
+@keyframes drop-shades { from {translate:0 -45%;opacity:0} 70% {translate:0 5%} }
+@keyframes gather { from {translate:76px 140px;rotate:120deg;opacity:0} }
+@keyframes deal-in { from {transform:perspective(750px) rotateY(-75deg)} }
+@keyframes warn { 0%,100% {opacity:.08} 22% {opacity:1} }
+@keyframes uncover { from {opacity:0;transform:rotateY(90deg)} }
+@keyframes cash-out { to {scale:0;opacity:0} }
+@keyframes collect-chip { to {translate:220px -8px;scale:.45;opacity:0} }
+@keyframes break-chip { to {translate:-12px 22px;rotate:-50deg;opacity:0} }
+@keyframes split-chip { to {translate:32px 8px;rotate:80deg} }

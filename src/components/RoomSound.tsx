@@ -88,13 +88,13 @@ export function RoomSound({ snap, online, children }: {
     // Join a live countdown at the current beat, even after a lock-screen resume.
     const ticks = window.setTimeout(() => {
       const left = deadline - serverNow()
-      if (left > 0) audio.play('countdown', Math.max(0, 5 - left / 1000))
+      if (left > 0) audio.play(round?.is_final ? 'heartbeat' : 'countdown', Math.max(0, 5 - left / 1000))
     }, Math.max(0, remaining - 5000))
     const end = window.setTimeout(() => {
       if (serverNow() - deadline < 400) audio.play('time-up')
     }, remaining)
     return () => { clearTimeout(ticks); clearTimeout(end) }
-  }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce])
+  }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce, round?.is_final])
 
   function toggle() {
     if (enabled) audio.stop()

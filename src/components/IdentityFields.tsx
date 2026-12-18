@@ -1,5 +1,7 @@
+import { Character } from './Character'
+import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import { AVATARS, AVATAR_LABELS, avatarUrl } from '@/lib/identity'
+import { AVATARS, AVATAR_LABELS } from '@/lib/identity'
 import { cn } from '@/lib/cn'
 
 export function IdentityFields({
@@ -15,6 +17,7 @@ export function IdentityFields({
   onAvatar: (v: string) => void
   autoFocus?: boolean
 }) {
+  const [flash, setFlash] = useState({ id: "", beat: 0 })
   return (
     <div className="flex flex-col gap-4">
       <label className="flex flex-col gap-2">
@@ -36,7 +39,7 @@ export function IdentityFields({
             <button
               key={a}
               type="button"
-              onClick={() => onAvatar(a)}
+              onClick={() => { setFlash(f => ({ id: a, beat: f.beat + 1 })); onAvatar(a) }}
               aria-pressed={avatar === a}
               aria-label={`الصورة ${AVATAR_LABELS[a]}`}
               className={cn(
@@ -44,7 +47,7 @@ export function IdentityFields({
                 avatar === a ? 'scale-105 bg-primary ring-2 ring-ink' : 'bg-surface ring-1 ring-line hover:bg-bg',
               )}
             >
-              <img src={avatarUrl(a)!} alt="" className="size-full object-contain p-1" />
+              <Character id={a} play={flash.id === a} key={flash.id === a ? flash.beat : 0} className="p-1" />
             </button>
           ))}
         </div>

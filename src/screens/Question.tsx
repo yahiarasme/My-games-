@@ -1,3 +1,7 @@
+import { motion, useReducedMotion } from 'motion/react'
+import { Character } from '@/components/Character'
+import { useFirstSeen } from '@/hooks/useFirstSeen'
+import { useState } from 'react'
 import { SoundButton } from '@/components/RoomSound'
 import { waitingLine } from '@/lib/banter'
 import { ArrowLeft, Check, Loader2, X } from 'lucide-react'
@@ -24,6 +28,7 @@ export function Question(props: Props) {
 function RoundQuestion({ snap, round, refresh }: Props) {
   const remaining = useCountdown(round.deadline_at)
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
+  const flip = useFirstSeen(round.is_final ? 'flip:' + round.id : null)
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
   const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
@@ -32,6 +37,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const { answer, setAnswer, needsPick, pick, setPick, submit, status, message } = useAnswerSubmission(
     round, lowest, snap.me.player_id, snap.room.settings.submit_grace_ms, () => void refresh(),
   )
+  const reduce = useReducedMotion()
+  const [canStamp] = useState(status !== 'confirmed')
   const waiting = round.my_submission && round.submitted_count < round.eligible_count
     ? waitingLine(round, snap.players, snap.room.id) : ''
   const editable = status === 'editing' && !locked
@@ -43,7 +50,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
     : locked ? 'الوقت خلص!' : 'ابعت'
 
   return (
-    <Screen brand="question" screenKey={`q-${round.id}`} className={showPicks ? 'question-layout' : undefined}>
+    <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
         {numeric && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
@@ -76,14 +83,19 @@ function RoundQuestion({ snap, round, refresh }: Props) {
                 className={cn('grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-ink',
                   status === 'confirmed' ? 'bg-success' : !canSend && 'bg-line text-ink-soft')}
               >
-                {status === 'confirmed' ? <Check aria-hidden /> : status === 'pending'
+                {status === 'confirmed' ? <Check className={canStamp ? 'receipt-tick' : ''} aria-hidden /> : status === 'pending'
                   ? <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
                   : <ArrowLeft aria-hidden />}
               </button>
             </div>
-            <p role="status" className="mt-2 text-center text-sm text-ink-soft empty:hidden">
-              {message ?? (status === 'confirmed' ? ['قشطة، وصلت!', waiting, pick ? 'لعبت على ' + pick : ''].filter(Boolean).join(' · ')
-                : locked && status === 'editing' ? 'الوقت خلص قبل ما تبعت' : status !== 'editing' ? label : '')}
+            <p role="status" className={cn('mt-2 text-center text-sm text-ink-soft empty:hidden', canStamp && status === 'confirmed' && 'receipt-stamp')}>
+              {message ?? (status === 'confirmed' ? (
+                <span className="inline-flex flex-wrap items-center justify-center gap-1">
+                  <span className="w-7"><Character id="cream" play={canStamp} /></span>
+                  <span>{['قشطة، وصلت!', waiting].filter(Boolean).join(' · ')}</span>
+                  {pick != null && <span>· لعبت على <bdi className="inline-block rounded-lg bg-ink px-2 py-0.5 text-white">{pick}</bdi></span>}
+                </span>
+              ) : locked && status === 'editing' ? 'الوقت خلص قبل ما تبعت' : status !== 'editing' ? label : '')}
             </p>
           </form>
         )}
@@ -112,10 +124,12 @@ function RoundQuestion({ snap, round, refresh }: Props) {
                       won === true ? 'pick-win'
                         : won === false ? 'pick-loss'
                         : used ? 'border-line bg-line text-ink-soft'
-                        : 'border-(--control-border) bg-surface aria-pressed:border-ink aria-pressed:bg-primary',
+                        : 'border-(--control-border) bg-surface aria-pressed:border-ink aria-pressed:text-white',
                     )}
                   >
-                    {value}
+                    {pick === value && <motion.span aria-hidden layoutId={reduce ? undefined : 'chip-' + round.id}
+                      className="absolute inset-0 rounded-[10px] bg-ink" transition={{ type: 'spring', stiffness: 650, damping: 36 }} />}
+                    <span className="relative">{value}</span>
                     {won !== undefined && (
                       <span aria-hidden className="absolute -end-0.5 -bottom-0.5 grid size-4 place-items-center rounded-full bg-current">
                         {won ? <Check className="size-3 text-white" strokeWidth={3} /> : <X className="size-3 text-white" strokeWidth={3} />}
@@ -129,7 +143,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         </Card>
       )}
 
-      {showLive && <LiveAnswers waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} />}
+      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}

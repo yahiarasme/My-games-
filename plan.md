@@ -437,3 +437,7 @@ Six optional cues in public/sounds cover question start, last five seconds, time
 ### Personal standings audio
 
 Only the local player's change in competition rank selects rank-up or rank-down. A stable rank is silent even with a points change. Play once at the shared standings swap (immediately with reduced motion), respecting mute and visibility. This replaces the shared scores clip.
+
+### Player motion (review branch)
+
+Home characters, avatar selection, lobby entry, winners, point selection, confirmed submissions, duplicate reveals, reviewed verdicts and final voting have visual feedback. No new sounds, database updates or timing gates. Respect reduced motion and keep draft/pending answers distinct from confirmed receipts.

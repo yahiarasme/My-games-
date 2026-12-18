@@ -79,18 +79,18 @@ body:has(.admin-shell) {
     width: min(70%, 34svh, 16rem);
     margin-inline: auto;
   }
-  & .friends img { width: 38%; flex: none; }
-  & .friends img:nth-child(2) {
+  & .friends > .friend { width: 38%; flex: none; }
+  & .friends > .friend:nth-child(2) {
     width: 54%;
     margin-inline: -19%;
     z-index: 1;
     filter: drop-shadow(0 4px 3px rgb(60 33 16 / 24%));
   }
-  & .friends img:first-child, & .friends img:last-child {
+  & .friends > .friend:first-child, & .friends > .friend:last-child {
     transform: translateY(-19%) rotate(13deg);
     filter: saturate(.82) contrast(.9);
   }
-  & .friends img:last-child { transform: translateY(-19%) rotate(-13deg); }
+  & .friends > .friend:last-child { transform: translateY(-19%) rotate(-13deg); }
 }
 [data-eshta="profile"] {
   & .portrait { background: var(--sky) !important; box-shadow: 0 0 0 2px var(--navy); margin-bottom: .5rem; }
@@ -141,3 +141,23 @@ body:has(.admin-shell) {
 }
 [data-eshta="final"] h1:not(.question-prompt) { font-size: 2rem; }
 [data-eshta="review"] [aria-expanded=true] { box-shadow: 0 0 0 2px var(--navy); }
+
+.clash-flash { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .receipt-tick path { stroke-dasharray:36; animation:draw-tick .3s ease-out }
+  .receipt-stamp, [data-stamp=true] { animation:stamp .38s both }
+  [data-eshta=question] button[aria-pressed=true].num > span:last-child { animation:stamp .24s both }
+  .clash { animation:knock .38s .53s ease-out }
+  .clash-flash { display:block; position:absolute; inset-inline-end:0; top:-.8em; pointer-events:none; animation:burst-hit .56s .53s both }
+  .decider-title { position:relative; z-index:2; transform-origin:right center; animation:showdown .78s both }
+  .decider-title::before,.decider-title::after { content:'✦'; position:absolute; color:#ff512d; top:-10px; right:40%; animation:spark-fly .76s both }
+  .decider-title::after { right:8%; top:58%; animation-direction:reverse }
+  .decider-shade { visibility:hidden; position:fixed; inset:0; pointer-events:none; z-index:1; animation:dusk .8s both }
+}
+@keyframes draw-tick { from { stroke-dashoffset:36 } }
+@keyframes stamp { from { transform:scale(.84) } 58% { transform:scale(1.07) } }
+@keyframes knock { 20%,60%{translate:-4px} 40%,80%{translate:4px} }
+@keyframes burst-hit { 0%,100%{opacity:0;scale:.3} 35%{opacity:1;scale:1.35;rotate:12deg} 90%{translate:0 -8px} }
+@keyframes showdown { 0%{scale:.8} 42%{scale:1.15} 70%{scale:.97} }
+@keyframes dusk { 0%,100%{background:transparent} 1%,99%{visibility:visible} 30%{background:rgb(20 35 67 / 22%)} }
+@keyframes spark-fly { 0%,100%{opacity:0;scale:0} 50%{opacity:1;scale:1.3;rotate:60deg} }

@@ -134,6 +134,11 @@ begin
   -- p1 stakes 20 and answers correctly+uniquely (+20); p2 stakes 20 and answers wrong (-20);
   -- p3 stakes 20 and duplicates p1's answer... p4 stakes 0 and answers correctly.
   perform tests.login(tests.u(1)); perform public.set_final_stake(rid, 20);
+  perform tests.login(tests.u(2));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok(snap #> '{wager,locked_ids}' = jsonb_build_array(tests.pid(1))
+    and jsonb_array_length(snap #> '{wager,eligible_ids}') = 4
+    and snap #>> '{wager,my_stake}' is null, 'only readiness is shared with other players');
   perform tests.login(tests.u(2)); perform public.set_final_stake(rid, 20);
   perform tests.login(tests.u(3)); perform public.set_final_stake(rid, 20);
   perform tests.login(tests.u(4)); perform public.set_final_stake(rid, 0);

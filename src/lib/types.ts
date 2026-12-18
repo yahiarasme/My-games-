@@ -125,6 +125,8 @@ export interface WagerView {
   eligible_count: number
   done_count: number
   i_am_eligible: boolean
+  eligible_ids?: string[] | null
+  locked_ids?: string[] | null
   my_vote: Difficulty | null
   my_stake: 0 | 20 | null
 }
