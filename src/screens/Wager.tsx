@@ -1,3 +1,4 @@
+import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { SoundButton } from '@/components/RoomSound'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
@@ -18,13 +19,15 @@ export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: Wag
   const roomId = snap.room.id
   const total = (snap.room.settings.wager_seconds ?? WAGER_SECONDS) * 1000
   const voting = wager.stage === 'vote'
+  const intro = useFirstSeen(voting ? 'decider:' + roomId + ':' + snap.room.session_number : null)
   const closed = remaining <= 0
 
   return (
     <Screen brand="wager" screenKey={`wager-${wager.stage}`}>
       <header className="flex items-center gap-5 pt-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-lg font-bold">سؤال الحسم 🔥</h1>
+          <h1 aria-label="سؤال الحسم 🔥" className={cn('text-lg font-bold', voting && intro && 'decider-title')}>سؤال الحسم 🔥</h1>
+          {voting && intro && <div aria-hidden className="decider-shade" />}
           <h2 className="text-sm font-semibold text-ink-soft">
             {voting ? 'هتصعّبها قد إيه؟' : wager.difficulty && DIFFICULTY_LABEL[wager.difficulty]}
           </h2>

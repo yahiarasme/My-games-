@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { motion } from 'motion/react'
 import { AnswerReactions } from './AnswerReactions'
@@ -18,6 +19,9 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   const pending = result?.status === 'unknown'
   const accepted = result?.status === 'accepted'
   const duplicate = accepted && (result.same_count ?? 0) > 1
+  const [collision] = useState(animateIn && duplicate)
+  const badge = useRef<HTMLSpanElement>(null)
+  const previous = useRef({ state: '', color: '' })
   const correct = result?.status == null ? (result?.points ?? 0) > 0 : accepted && !duplicate
   const verdict = pending ? 'مستني الحكم' : duplicate ? 'اتقفشت!' : accepted ? 'صح' : result?.status === 'rejected' ? 'غلط' : ''
   const points = result?.points ?? 0
@@ -26,8 +30,26 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   const scoreLabel = pick != null && points === 0
     ? `القيمة ${pick}، ${pending ? 'مستني الحكم' : 'المكسب صفر'}`
     : pending ? 'مستني الحكم' : `${points} نقطة`
+  const state = pending ? 'pending' : correct ? 'right' : 'wrong'
+  useLayoutEffect(() => {
+    const el = badge.current
+    if (!el) return
+    const old = previous.current
+    if (old.state === state) return
+    el.getAnimations?.().forEach(animation => animation.cancel())
+    previous.current = { state, color: getComputedStyle(el).backgroundColor }
+    if (old.state && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.animate?.([
+        { transform: 'rotateY(0)', backgroundColor: old.color },
+        { transform: 'rotateY(90deg)', backgroundColor: old.color, offset: .49 },
+        { transform: 'rotateY(-90deg)', backgroundColor: previous.current.color, offset: .5 },
+        { transform: 'rotateY(0)', backgroundColor: previous.current.color },
+      ], { duration: 330, easing: 'ease-in-out' })
+    }
+  }, [state])
   const score = result && (
     <span
+      ref={badge}
       dir="ltr"
       aria-label={scoreLabel}
       className={cn('num grid size-9 place-items-center rounded-full text-sm font-bold',
@@ -50,7 +72,8 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
         <div className="flex min-h-11 items-center gap-2">
           <PlayerAvatar avatar={player.avatar} seed={player.id} size="sm" className="border border-black/15" />
           <bdi className="max-w-[38%] truncate text-sm font-semibold" title={player.display_name}>{player.display_name}</bdi>
-          <div className="min-w-0 flex-1 text-end text-base font-bold wrap-anywhere">
+          <div className={cn('relative min-w-0 flex-1 text-end text-base font-bold wrap-anywhere', collision && duplicate && 'clash')}>
+            {collision && duplicate && <span aria-hidden className="clash-flash">💥</span>}
             <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
               {answer ?? 'مجاوبش'}
             </bdi>

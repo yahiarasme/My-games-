@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
-import { avatarUrl } from '@/lib/identity'
+import { Character } from './Character'
+import { isEgyptianAvatar } from '@/lib/identity'
 import { cn } from '@/lib/cn'
 
 const TINTS = ['#FFE3D3', '#E7DEFA', '#D8F0FA', '#DDF2E6', '#FCEFC9', '#FBDADA']
@@ -16,6 +17,7 @@ export function PlayerAvatar({
   size = 'md',
   online,
   pop = false,
+  celebrate = false,
   className,
 }: {
   avatar: string
@@ -23,6 +25,7 @@ export function PlayerAvatar({
   size?: 'sm' | 'md' | 'lg' | 'xl'
   online?: boolean
   pop?: boolean
+  celebrate?: boolean
   className?: string
 }) {
   const dims = { sm: 'size-9 text-lg', md: 'size-12 text-2xl', lg: 'size-16 text-3xl', xl: 'size-20 text-4xl' }[size]
@@ -35,7 +38,7 @@ export function PlayerAvatar({
       style={{ backgroundColor: tintFor(seed) }}
       aria-hidden="true"
     >
-      {avatarUrl(avatar) ? <img src={avatarUrl(avatar)!} alt="" className="size-full object-contain p-0.5" /> : <span className="leading-none">{avatar}</span>}
+      {isEgyptianAvatar(avatar) ? <Character id={avatar} play={celebrate} className="p-0.5" /> : <span className="leading-none">{avatar}</span>}
       {online !== undefined && (
         <span
           className={cn(

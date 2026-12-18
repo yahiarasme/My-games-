@@ -153,7 +153,7 @@ export function Lobby({
                 className="flex min-w-0 flex-col items-center gap-1.5"
               >
                 <span className="relative flex">
-                  <PlayerAvatar avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                  <PlayerAvatar celebrate avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                   {p.id === room.host_player_id && (
                     <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
                       className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">

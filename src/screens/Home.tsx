@@ -12,7 +12,8 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
-import { avatarUrl, type PlayerProfile } from '@/lib/identity'
+import { Friends } from '@/components/Character'
+import type { PlayerProfile } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
 export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
@@ -54,9 +55,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
           </button>
         </header>
         <div className="flex flex-1 flex-col justify-center gap-4 py-2">
-          <div className="friends" aria-hidden="true">
-            {(['tea', 'cream', 'jug'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
-          </div>
+          <Friends />
           <h1 className="text-center font-extrabold">نلعب إيه النهارده؟</h1>
           <p className="mb-2 text-center text-[13px] text-ink-soft">كل واحد يمسك موبايله ويلا بينا!</p>
         </div>
