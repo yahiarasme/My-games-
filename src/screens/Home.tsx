@@ -47,18 +47,18 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
     return (
       <Screen brand="home">
         <header className="flex items-center justify-between gap-2 pt-1">
-          <Brand />
+          <Brand compact />
           <button onClick={() => navigate('/profile')} aria-label="بروفايلي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
             <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
-            <span className="max-w-28 truncate text-sm font-semibold">{profile.display_name}</span>
+            <span className="max-w-28 truncate text-[13px] font-semibold">{profile.display_name}</span>
           </button>
         </header>
-        <div className="my-auto flex flex-col gap-4 py-4">
+        <div className="my-auto flex flex-col gap-4 py-2">
           <div className="friends" aria-hidden="true">
-            {(['tea', 'cream', 'falafel'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
+            {(['tea', 'cream', 'jug'] as const).map(id => <img key={id} alt="" src={avatarUrl(id)!} />)}
           </div>
           <h1 className="text-center font-extrabold">نلعب إيه النهارده؟</h1>
-          <p className="mb-3 text-center text-sm text-ink-soft">كل واحد يمسك موبايله ويلا بينا!</p>
+          <p className="mb-2 text-center text-[13px] text-ink-soft">كل واحد يمسك موبايله ويلا بينا!</p>
           {(
             [
               ['/host', 'لمّ الشلة', 'اختار لعبة وابعت الكود لصحابك', Crown, 'bg-primary'],
@@ -70,17 +70,17 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
               onClick={() => navigate(path)}
               aria-label={title}
               className={
-                'entry flex items-center gap-3 rounded-2xl p-4 text-start ' + color
+                'entry flex items-center gap-3 rounded-2xl p-3 text-start ' + color
               }
             >
-              <span className="grid size-12 shrink-0 -rotate-6 place-items-center rounded-xl bg-surface text-ink">
-                <Icon size={30} />
+              <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-surface text-ink">
+                <Icon size={25} />
               </span>
               <span className="flex-1">
-                <strong className="block text-xl">{title}</strong>
+                <strong className="block text-lg">{title}</strong>
                 <span className="mt-1 block text-xs font-medium leading-relaxed">{hint}</span>
               </span>
-              <ArrowLeft size={22} />
+              <ArrowLeft size={20} />
             </button>
           ))}
         </div>
