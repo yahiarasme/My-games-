@@ -1,0 +1,19 @@
+# Scoring and new games
+
+## Shared scoring for every game
+
+- Use `Question.tsx` and `useAnswerSubmission` for every regular round. Gate the picker on `!round.is_final`. Keep the selected value with the draft and preserve the idempotency key on retries.
+- Use the server’s round count and `my_used_picks`. Disable spent values. `public.submit_answer` validates the range and rejects reuse under the round lock. A missing choice uses `app_private.lowest_pick`.
+- Each game computes its win condition. Pass it to `app_private.regular_award(rd, player, chosen, won)` from migration 014 for every eligible player, including non-submitters. Write `points` and `spent` to `round_scores.points` and `round_scores.point_pick`. Never hardcode a one-point win. See `score_closest` and `score_unique`.
+- A loss still spends the submitted pick. A timeout spends the lowest remaining value and earns zero. Spectators spend nothing and remain in the standings. Reconnect preserves picks and replay resets them.
+- Host review recomputes the current revealed round using the original submissions. Check duplicate groups and refresh standings without changing answer keys or spending another pick.
+- Keep the extra final wager separate. Use `final_wagers` for the 0 or 20 stake and leave `point_pick` null. Preserve the difficulty bands, availability and randomized selection in `GAME_RULES.md`.
+
+## Adding a game
+
+1. Add input validation in `submit_answer`, a rule module in `app_private`, a branch in `finalize_round` and reveal fields in `get_room_snapshot`. Reuse the shared scoring path.
+2. Seed or import questions and wire the game into `game_types` and `src/games/registry.ts`.
+3. Add input and reveal components under `src/games/<game>/` and connect them to the shared screens.
+4. Test a win with a value above 1, a loss, a timeout, an omitted pick, rejected reuse, ties where applicable, reconnect and replay. Cover rule-specific cases and verify the final wager stays separate.
+5. For shared scoring changes run `npm run test:db`, `npm test`, `npm run build` and the `game.py`, `unique.py` and `wager.py` browser tests. Reset the local test database between browser suites. See `scripts/e2e/README.md`.
+

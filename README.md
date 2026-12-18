@@ -122,9 +122,9 @@ The [browser suites](scripts/e2e/README.md) use local PostgreSQL and a test stan
 
 ## Docs
 
-- `context.md`: product brief, non-negotiables, current state. Read first.
-- `plan.md`: full scope, roadmap (§11), implementation log (§19)
-- `AGENTS.md`: code layout, commands, rules for contributors and AI agents
+- [Topic index](context.md) — follow the relevant feature link.
+- [Scope and roadmap](plan.md) and [implementation history](CHANGELOG.md)
+- `AGENTS.md`: task scope, checks and contributor rules
 - `GAME_RULES.md`: rules per game and the question bank
 
 ### Public legal pages
