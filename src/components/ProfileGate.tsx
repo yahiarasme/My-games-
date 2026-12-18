@@ -10,7 +10,7 @@ import { Profile } from '@/screens/Profile'
 
 /** Gate only entry points, never a reconnecting in-progress room. */
 export function ProfileGate({ children, edit = false, invite = false, onEditSaved, onFirstSaved }: {
-  children: (profile: PlayerProfile) => ReactNode
+  children: (profile: PlayerProfile, session: { isGuest: boolean }) => ReactNode
   edit?: boolean
   invite?: boolean
   onEditSaved?: () => void
@@ -53,5 +53,5 @@ export function ProfileGate({ children, edit = false, invite = false, onEditSave
     if (edit) onEditSaved?.()
     else if (first) onFirstSaved?.()
   }}/>
-  return children(profile)
+  return children(profile, { isGuest })
 }

@@ -230,3 +230,13 @@ Removed players can explicitly rejoin using their existing membership. The host 
 ### Public name and OAuth verification (2026-12-18, review branch)
 
 The public name is now `قِشطة – Qeshta` in the page titles, home label and legal pages, matching the Google OAuth consent-screen name. Internal identifiers (`data-eshta`, storage keys, `eshta.png`, `docs/eshta/`) are unchanged. `index.html` adds a static fallback with the name and links to the privacy and terms pages for crawlers that do not run JavaScript.
+
+### Profile stats and badges (migration 026, 2026-12-18, review branch)
+
+`/profile` is now a profile hub: a navy hero with the avatar, name, a title earned from the highest badge tier, the finished-match count and badges collected, then the closest next badge with a nudge, a stats grid (win-rate ring, podiums, best score, longest win streak, biggest room) and the badge collection. The match list is deliberately not shown. Editing the name, character, Google linking and sign-out moved to `/profile/edit`; first-time setup is unchanged.
+
+`get_my_profile_stats()` returns aggregates only (no room ids, opponents or per-match rows) from the caller's own `player_match_results`. A win or podium needs at least one opponent, so solo rooms never count.
+
+Badges: five tracks (ابن القعدة matches, الكسّيب wins, صاحب منصة podiums, نار مولّعة win streak, سيد اللمّة biggest room), each with bronze, silver, gold and diamond tiers (20 badges). The medal shape grows with the tier. Tapping a track opens a sheet with every tier's goal. Newly earned badges open a one-time celebration; the "already celebrated" list is device-local display state only, so another device celebrates once too. Thresholds live in `src/lib/profileStats.ts` and nothing about badges is stored on the server. No XP, levels or leaderboards (still P3).
+
+Ops: Google linking from the edit page returns to `/profile/edit`, so add it to Supabase Authentication → Redirect URLs before release.

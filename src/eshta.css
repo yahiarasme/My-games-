@@ -95,7 +95,36 @@ body:has(.admin-shell) {
     border-radius: 50%; background: var(--navy); color: white; font: bold 13px/18px system-ui; width: 18px;
   }
   & .avatar-option:hover:enabled:not([aria-pressed=true]) { --tw-ring-color: var(--navy); }
+  & .chunky {
+    border: 2px solid var(--navy);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px var(--navy);
+  }
+  & button.chunky { transition: transform .14s, box-shadow .14s; }
+  & button.chunky:active { transform: translateY(3px); box-shadow: 0 1px var(--navy); }
+  & .profile-hero {
+    background:
+      radial-gradient(circle at 12% 0%, rgb(116 201 255 / 35%), transparent 45%),
+      radial-gradient(circle at 100% 100%, rgb(255 81 45 / 30%), transparent 50%),
+      var(--navy);
+    border: 2px solid var(--navy);
+    box-shadow: 0 5px var(--orange);
+  }
+  & .profile-hero .portrait { margin-bottom: 0; box-shadow: 0 0 0 3px white; }
+  & .hero-count { font-size: 3.25rem; line-height: 1; font-weight: 800; color: var(--yellow); text-shadow: 0 3px var(--orange); }
+  & .next-up { background: linear-gradient(100deg, #fff 55%, color-mix(in srgb, var(--yellow) 35%, white)); }
+  & .party-rays {
+    position: absolute; inset: -40%; z-index: 0; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgb(249 233 0 / 32%) 0 12deg, transparent 12deg 30deg);
+    mask: radial-gradient(circle, #000 20%, transparent 60%);
+  }
 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-eshta="profile"] .party-rays { animation: rays-spin 14s linear infinite; }
+  [data-eshta="profile"] .next-medal { animation: medal-bob 2.4s ease-in-out infinite; }
+}
+@keyframes rays-spin { to { rotate: 360deg } }
+@keyframes medal-bob { 50% { translate: 0 -4px; rotate: -4deg } }
 [data-eshta="question"] {
   & [role=timer] .num { font-size: var(--timer); }
   & .answer-box { --tw-ring-color: var(--control-border); }

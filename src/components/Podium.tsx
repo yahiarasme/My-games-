@@ -45,7 +45,7 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
 }
 
 /** Bounded, non-blocking confetti: 28 pieces, plays once. */
-function Confetti() {
+export function Confetti() {
   const pieces = Array.from({ length: 28 }, (_, i) => ({
     id: i,
     x: (i * 37) % 100,

@@ -629,3 +629,35 @@ reset role;
 delete from public.rooms where id=:'identity_room';
 select tests.ok((select count(*) from public.player_match_results where room_id=:'identity_room')=6,'room cleanup retains match history');
 \echo 'ALL PLAYER IDENTITY TESTS PASSED'
+
+-- Profile stats ---------------------------------------------------------------
+reset role;
+\set stats_p '''90909090-0000-4000-8000-0000000000a1'''
+\set stats_q '''90909090-0000-4000-8000-0000000000a2'''
+\set stats_empty '''90909090-0000-4000-8000-0000000000a3'''
+insert into public.player_profiles(id,display_name,avatar) values (:stats_p,'إحصائيات','cream'),(:stats_q,'تاني','cream');
+insert into public.player_match_results(player_id,room_id,session_number,game_type,score,rank,player_count,completed_at) values
+  (:stats_p,gen_random_uuid(),1,'closest',10,1,4,now()-interval '5 days'),
+  (:stats_p,gen_random_uuid(),1,'closest',12,1,3,now()-interval '4 days'),
+  (:stats_p,gen_random_uuid(),1,'closest',3,3,3,now()-interval '3 days'),
+  (:stats_p,gen_random_uuid(),1,'closest',20,1,1,now()-interval '2 days'),
+  (:stats_p,gen_random_uuid(),1,'closest',7,2,6,now()-interval '1 day'),
+  (:stats_q,gen_random_uuid(),1,'closest',99,1,2,now());
+set role anon;
+select tests.expect_error('select public.get_my_profile_stats()', 'permission denied');
+set role authenticated;
+select tests.login(:stats_p);
+select tests.ok((public.get_my_profile_stats()->>'matches')::int=5,'stats count every completed match');
+select tests.ok((public.get_my_profile_stats()->>'wins')::int=2,'a solo room is never a win');
+select tests.ok((public.get_my_profile_stats()->>'podiums')::int=4,'podiums need an opponent');
+select tests.ok((public.get_my_profile_stats()->>'best_score')::int=20 and (public.get_my_profile_stats()->>'total_score')::int=52,'best and total score');
+select tests.ok((public.get_my_profile_stats()->>'biggest_room')::int=6,'biggest room played');
+select tests.ok((public.get_my_profile_stats()->>'best_win_streak')::int=2,'win streak breaks on a non-win');
+select tests.ok(public.get_my_profile_stats()->'by_game'->0->>'game_type'='closest' and (public.get_my_profile_stats()->'by_game'->0->>'matches')::int=5,'per-game split');
+select tests.ok(not (public.get_my_profile_stats() ? 'rooms') and not (public.get_my_profile_stats()::text ~* 'room_id'),'stats expose no match list or room ids');
+select tests.login(:stats_q);
+select tests.ok((public.get_my_profile_stats()->>'matches')::int=1,'stats are scoped to the caller');
+select tests.login(:stats_empty);
+select tests.ok((public.get_my_profile_stats()->>'matches')::int=0 and public.get_my_profile_stats()->'by_game'='[]'::jsonb and (public.get_my_profile_stats()->>'best_win_streak')::int=0,'new player gets zeros');
+reset role;
+\echo 'ALL PROFILE STATS TESTS PASSED'

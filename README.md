@@ -22,7 +22,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 ### Google setup — staging first, after review approval
 
 1. In a separate development/staging Supabase project enable anonymous sign-ins and manual identity linking under Authentication → Sign In / Providers. Enable Google and configure the Google OAuth client ID and secret there (never in Vite).
-2. In Google Cloud configure the OAuth consent screen and authorized redirect URI supplied by Supabase (normally `https://<project-ref>.supabase.co/auth/v1/callback`). In Supabase Authentication → URL Configuration set the staging site URL and allow only the intended app redirects for home, profile, host/join, and invite routes. Do not make unrelated redirects permissive.
+2. In Google Cloud configure the OAuth consent screen and authorized redirect URI supplied by Supabase (normally `https://<project-ref>.supabase.co/auth/v1/callback`). In Supabase Authentication → URL Configuration set the staging site URL and allow only the intended app redirects for home, profile, profile edit (`/profile/edit`), host/join, and invite routes. Do not make unrelated redirects permissive.
 3. Apply migration 018 to staging first; run the app against staging. Test new guest → Google link, same UUID and results, Google sign-in on another browser, explicit sign-out, cancelled consent, conflicting already-linked account, direct invite callback, and refresh. Set rate limits and consider CAPTCHA before public launch.
 4. Migration 018 was applied before the approved Phase 1 client release. Verify Google login and linking on the production domain.
 

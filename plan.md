@@ -126,7 +126,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | **Cleanup + security review built** (migration 025, `docs/eshta/security-review.md`); load test skipped (<50 players) | No known critical exposure or scoring bugs |
 | P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
-| P2 | Performance & statistics UI | Later | Derived from completed results |
+| P2 | Performance & statistics UI | **First slice built** (profile hub: count, stats, tiered badges; edit at /profile/edit; migration 026; no match list) | Derived from completed results; per-game and history views not built |
 | P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
 | P4 | Friends, public profiles & social experience | Later | Privacy and social permissions |
 | — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
