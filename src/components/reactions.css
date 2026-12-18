@@ -28,7 +28,7 @@
 }
 .reaction-picker button:is(:hover,:focus-visible) { background: var(--cream); }
 .reaction-picker button[aria-pressed=true] { background: var(--yellow); }
-.reaction-picker :is(img, .onion) { width: min(17vw, 68px); height: min(17vw, 68px); object-fit: contain; }
+.reaction-picker svg { width: min(17vw, 68px); height: min(17vw, 68px); object-fit: contain; }
 .reaction-chip {
   position: relative;
   display: inline-flex;
@@ -41,7 +41,7 @@
   font-size: 12px;
   font-weight: 700;
 }
-.reaction-chip :is(img, .onion) { width: 23px; height: 23px; object-fit: contain; }
+.reaction-chip svg { width: 23px; height: 23px; object-fit: contain; }
 .reaction-chip[data-mine=true] { background: var(--cream); border-color: var(--orange); }
 .reaction-burst {
   width: max-content;
@@ -66,76 +66,37 @@
 }
 .reaction-burst[data-kind=laugh] { background: var(--sky); }
 .reaction-burst[data-kind=doubt] { background: var(--cream); }
-.reaction-burst :is(img, .onion) { flex: none; width: 35px; height: 35px; object-fit: contain; }
+.reaction-burst svg { flex: none; width: 35px; height: 35px; object-fit: contain; }
 @keyframes settle {
   0% { opacity: 0; transform: scale(.3); }
   100% { opacity: 0; transform: scale(.82); }
   14% { opacity: 1; transform: scale(1.03) rotate(-3deg); }
   26%,80% { opacity: 1; transform: scale(1) rotate(-2deg); }
 }
-@keyframes laugh { 25% { transform: rotate(-13deg); } 75% { transform: rotate(11deg) translateY(-3px); } }
-@keyframes doubt { 50% { transform: rotate(17deg) scale(1.08); } }
 @media (prefers-reduced-motion: no-preference) {
-  .reaction-picker[open] button { position: relative; }
-  :is(.reaction-picker button, .reaction-burst)[data-kind]::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    right: 6px;
-    opacity: 0;
-    pointer-events: none;
-    font-size: 19px;
-    font-weight: 900;
-    color: var(--orange);
-    animation: pop-accent .7s 2;
-  }
-  :is(.reaction-picker button, .reaction-burst)[data-kind=doubt]::after { content: '؟'; }
-  :is(.reaction-picker button, .reaction-burst)[data-kind=laugh]::after {
-    width: 7px; height: 10px;
-    background: #00c8eb;
-    border-radius: 0 100% 60% 100%;
-    animation-name: splash;
-  }
-  .reaction-burst[data-kind=laugh] img { animation: laugh .24s 5; }
-  .reaction-burst[data-kind=doubt] img { animation: doubt .95s; }
-  /* 1.2 seconds of movement followed by one second at rest. */
-  :is(.reaction-picker button, .reaction-chip) > img { animation-duration: 2.2s; animation-iteration-count: infinite; }
-  :is(.reaction-picker button, .reaction-chip)[data-kind=laugh] > img { animation-name: repeat-laugh; }
-  :is(.reaction-picker button, .reaction-chip)[data-kind=doubt] > img { animation-name: repeat-doubt; }
-  .reaction-picker button[data-kind]::after { animation: repeat-accent 2.2s infinite; }
-  .reaction-picker button[data-kind=laugh]::after { animation-name: repeat-splash; }
-  .reaction-picker button:active :is(img, .onion) { scale: 1.15; }
+  .reaction-picker button:active svg { scale: 1.15; }
+  .tea-like { transform-origin: 72px 98px; animation: thumbs-up 2.2s infinite; }
+  .bean-lecture { transform-origin: 94px 105px; animation: lecture 2.2s infinite; }
+  .bean-talk { transform-origin: 46px 81px; animation: chatter 2.2s infinite; }
+  .reaction-burst :is(.tea-like, .bean-lecture, .bean-talk) { animation-iteration-count: 1; }
+}
+@keyframes thumbs-up {
+  8% { transform: translateY(6px) rotate(12deg); }
+  20%, 38% { transform: translateY(-7px) rotate(-8deg); }
+  29%, 54.55%, 100% { transform: none; }
+}
+@keyframes lecture {
+  10%, 32% { transform: rotate(-14deg); }
+  21%, 43% { transform: rotate(3deg); }
+  54.55%, 100% { transform: none; }
+}
+@keyframes chatter {
+  7%, 21%, 35%, 49% { transform: scaleY(.42); }
+  0%, 14%, 28%, 42%, 54.55%, 100% { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reaction-burst { animation-name: quiet-reaction; }
   @keyframes quiet-reaction { 100% { opacity: 1; } }
-}
-
-@keyframes pop-accent {
-  40% { transform: translateY(-6px) scale(1.2); opacity: 1; }
-  100% { transform: translateY(-12px) scale(.75); opacity: 0; }
-}
-@keyframes splash {
-  30% { opacity: 1; }
-  100% { transform: translate(10px, 16px) rotate(25deg); opacity: 0; }
-}
-
-@keyframes repeat-laugh {
-  5%, 16%, 27%, 38%, 49% { transform: rotate(-13deg); }
-  10%, 21%, 32%, 43% { transform: rotate(11deg) translateY(-5%); }
-  0%, 54.55%, 100% { transform: none; }
-}
-@keyframes repeat-doubt {
-  27% { transform: rotate(17deg) scale(1.08); }
-  0%, 54.55%, 100% { transform: none; }
-}
-@keyframes repeat-accent {
-  22% { transform: translateY(-6px) scale(1.2); opacity: 1; }
-  54.55%, 100% { transform: translateY(-12px) scale(.75); opacity: 0; }
-}
-@keyframes repeat-splash {
-  16% { opacity: 1; }
-  54.55%, 100% { transform: translate(10px, 16px) rotate(25deg); opacity: 0; }
 }
 
 /* The eyebrow lift leads the shake. The tassel trails it, then a tear rolls off. */
