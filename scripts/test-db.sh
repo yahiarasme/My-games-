@@ -31,6 +31,9 @@ run -f supabase/tests/closest_wager.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  /
 echo "== host tools"
 run -f supabase/tests/host_tools.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== room cleanup and API surface"
+run -f supabase/tests/room_cleanup.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== concurrency: 20 players submit at once, each retrying twice"
 uid() { printf '00000000-0000-0000-0000-%012d' "$1"; }
 as_user() { printf "set role authenticated; select set_config('request.jwt.claim.sub','%s',false);" "$1"; }

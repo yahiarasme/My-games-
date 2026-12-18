@@ -124,7 +124,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | 5 | Host failover: 60 s without contact → random recently seen player | **Built** (migration 022) | Simultaneous-transfer test |
 | 6 | Integrity: visibility/paste signals, host-only alerts (modes not built) | **Built**, alerts only (migration 022) | Advisory-only, no auto penalty |
 | 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
-| 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | | No known critical exposure or scoring bugs |
+| 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | **Cleanup + security review built** (migration 025, `docs/eshta/security-review.md`); load test skipped (<50 players) | No known critical exposure or scoring bugs |
 | P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
 | P2 | Performance & statistics UI | Later | Derived from completed results |
 | P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
