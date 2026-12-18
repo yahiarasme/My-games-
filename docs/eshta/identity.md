@@ -13,3 +13,5 @@
 
 Arabic/English privacy and terms are static public pages with homepage footer links, separate from the player identity frontend. The privacy policy covers anonymous authentication, room records, device storage, existing profile/result storage and conditional Google linking. No account deletion or auth configuration changes are part of this release.
 
+`index.html` also ships a static fallback inside `#root` with the app name and plain links to `/privacy/` and `/terms/`. React replaces it on mount, so players see the normal home. It exists because Google OAuth brand verification reads the homepage HTML without running JavaScript and requires a visible privacy-policy link and an app name matching the consent-screen name (`قِشطة – Eshta`). Keep the fallback name and links in sync with the Google Cloud branding page.
+
