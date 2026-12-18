@@ -61,6 +61,7 @@ export function useRoom(code: string) {
         if (!err.isNetwork) {
           fatalRef.current = true
           setConnection('connected')
+          if (err.code === 'removed_from_room') setSnapshot(null)
           setFatal(err)
           return
         }
