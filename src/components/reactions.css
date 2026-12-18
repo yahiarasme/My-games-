@@ -144,3 +144,20 @@
   44% { opacity: 0; transform: translate(5px, 23px); }
   45% { opacity: 0; transform: translateY(-4px); }
 }
+.bravo-head { clip-path: polygon(0 0,76% 0,76% 60%,66% 67%,66% 100%,0 100%); }
+.bravo-hand { clip-path: polygon(76% 0,100% 0,100% 100%,66% 100%,66% 67%,76% 60%); }
+@media (prefers-reduced-motion:no-preference) {
+  .bravo-hand { transform-origin: 1010px 1150px; animation: bravo-wag 2.2s infinite; }
+  .bravo-head { transform-origin: 310px 1110px; animation: bravo-nod 2.2s infinite; }
+  .reaction-burst :is(.bravo-hand,.bravo-head) { animation-iteration-count: 1; }
+}
+@keyframes bravo-wag {
+  10%,31% { transform: translateY(-94px) rotate(-15deg); }
+  20%,41% { transform: translateY(-65px) rotate(5deg); }
+  0%,54.55%,100% { transform: none; }
+}
+@keyframes bravo-nod {
+  10%,31% { transform: rotate(-3deg) translateY(-30px); }
+  20%,41% { transform: rotate(3deg); }
+  0%,54.55%,100% { transform: none; }
+}

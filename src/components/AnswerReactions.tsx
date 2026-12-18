@@ -3,7 +3,8 @@ import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import { OnionSticker } from './OnionSticker'
-import { TeaSticker, BeanSticker } from "./TeaAndBean"
+import { CamelBravo } from "./CamelBravo"
+import { BeanSticker } from "./TeaAndBean"
 import reactionStyles from './reactions.css?inline'
 
 const labels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
@@ -13,7 +14,7 @@ export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<v
 
 function Sticker({ kind }: { kind: ReactionKind }) {
   if (kind === 'pro') return <OnionSticker />
-  return kind === "laugh" ? <TeaSticker /> : <BeanSticker />
+  return kind === "laugh" ? <CamelBravo /> : <BeanSticker />
 }
 
 export function AnswerReactions({ target, name, mine, reactions = empty }: {
