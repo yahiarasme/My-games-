@@ -6,9 +6,9 @@
   --cream: #fff1d6;
   --yellow: #f9e900;
   --sky: #74c9ff;
-  --color-primary: var(--orange);
-  --color-primary-strong: #ff714d;
-  --action-pressed: #ff6240;
+  --color-primary: #ff8056;
+  --color-primary-strong: #ff926e;
+  --action-pressed: #ff714d;
   --action-secondary: var(--navy);
   --color-bg: var(--cream);
   --color-surface: #fff;
@@ -61,12 +61,7 @@ body:has(.admin-shell) {
 [data-eshta="home"] {
   & footer { column-gap: clamp(.5rem, 4vw, 1.25rem); }
   & h1:not(.question-prompt) { font-size: clamp(1.5rem, 7.6vw, 2rem); line-height: 1.2; }
-  & .entry.bg-primary {
-    background: #ff8056;
-    color: var(--navy);
-    &:hover:enabled { background: #ff926e; }
-    &:active:enabled { background: var(--color-primary-strong); }
-  }
+  & .entry.bg-primary { color: var(--navy); }
   & .entry.bg-ink {
     background: var(--action-secondary);
     box-shadow: 0 4px var(--sky);
