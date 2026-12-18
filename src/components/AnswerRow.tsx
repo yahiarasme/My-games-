@@ -50,12 +50,14 @@ export function AnswerRow({ player, mine, answer, result, index, animateIn, onRe
   const score = result && (
     <span
       ref={badge}
+      data-payout={result.stake != null && animateIn ? points : undefined}
       dir="ltr"
       aria-label={scoreLabel}
       className={cn('num grid size-9 place-items-center rounded-full text-sm font-bold',
         pending && pick == null ? 'bg-reward/40 text-ink' : points > 0 ? 'bg-success text-white'
           : points < 0 || pick != null ? 'bg-error text-white' : 'bg-line text-ink-soft')}
     >
+      {result.stake != null && animateIn && <span aria-hidden className="stake-back">{result.stake}</span>}
       {pick ?? (pending ? '…' : result.stake != null && points > 0 ? `+${points}` : points)}
     </span>
   )

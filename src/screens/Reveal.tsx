@@ -28,6 +28,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
 
   return (
     <Screen
+      className={round.is_final ? 'duel' : undefined}
       brand={showing ? 'scores' : 'review'}
       screenKey={`r-${round.id}-${showing}`}
       footer={
@@ -80,6 +81,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
               <Trophy aria-hidden className="size-5" />
             </button>
           </header>
+          {round.is_final && <p className="duel-caption text-center">يا ترى مين هيلبس؟</p>}
           {standings && <Leaderboard players={snap.players} meId={snap.me.player_id} />}
 
           <ReactionRoom.Provider value={{ id: round.id, refresh }}>

@@ -1,7 +1,7 @@
 import { roundRanking } from './ranking'
 import type { RoomSnapshot } from './types'
 
-export const clips = ['question', 'countdown', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner'] as const
+export const clips = ['question', 'countdown', 'heartbeat', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner'] as const
 export type Cue = typeof clips[number]
 
 /** Only transitions can announce a screen. Snapshot refreshes never replay it. */

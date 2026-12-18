@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { Character } from '@/components/Character'
+import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { useState } from 'react'
 import { SoundButton } from '@/components/RoomSound'
 import { waitingLine } from '@/lib/banter'
@@ -27,6 +28,7 @@ export function Question(props: Props) {
 function RoundQuestion({ snap, round, refresh }: Props) {
   const remaining = useCountdown(round.deadline_at)
   const totalMs = Date.parse(round.deadline_at) - Date.parse(round.started_at)
+  const flip = useFirstSeen(round.is_final ? 'flip:' + round.id : null)
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
   const showLive = round.game_type === 'unique_answer' && round.my_submission !== null
@@ -48,7 +50,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
     : locked ? 'الوقت خلص!' : 'ابعت'
 
   return (
-    <Screen brand="question" screenKey={`q-${round.id}`} className={showPicks ? 'question-layout' : undefined}>
+    <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
         {numeric && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">

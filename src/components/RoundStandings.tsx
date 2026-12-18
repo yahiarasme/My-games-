@@ -1,5 +1,6 @@
 import { SoundButton } from '@/components/RoomSound'
 import { motion, useReducedMotion } from 'motion/react'
+import { roundRanking } from '@/lib/ranking'
 import { scoreLine } from '@/lib/banter'
 import { Trophy } from 'lucide-react'
 import { useEffect } from 'react'
@@ -16,8 +17,12 @@ export function RoundStandings({ players, meId, round, roomId }: {
   const first = useFirstSeen(`scores:${round.id}`)
   useEffect(() => { window.scrollTo(0, 0) }, [round.id])
   const reduce = useReducedMotion()
-  const comment = scoreLine(round, players, meId, roomId)
   const gained = Object.fromEntries((round.reveal?.results ?? []).map(r => [r.player_id, r.points]))
+  const { before, after } = roundRanking(players, gained)
+  const newLeader = after.some(p => p.rank === 1 && !before.some(b => b.id === p.id && b.rank === 1))
+  const comment = round.is_final
+    ? newLeader ? 'يا نهار أبيض! الترتيب اتقلب!' : after[1]?.rank === 1 ? 'تعادل في الصدارة!' : 'الكبير كبير برضه!'
+    : scoreLine(round, players, meId, roomId)
   return (
     <>
       <header className="flex items-center gap-3 pt-2">

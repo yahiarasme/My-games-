@@ -1,92 +1,87 @@
-import { useFirstSeen } from '@/hooks/useFirstSeen'
+import { Check, LockKeyhole } from 'lucide-react'
+import { Character } from '@/components/Character'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { SoundButton } from '@/components/RoomSound'
 import { Screen } from '@/components/Screen'
 import { Timer } from '@/components/Timer'
-import { Card } from '@/components/ui/card'
 import { useAction } from '@/hooks/useAction'
 import { useCountdown } from '@/hooks/useCountdown'
+import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/cn'
-import type { Difficulty, RoomSnapshot, WagerView } from '@/lib/types'
+import type { RoomSnapshot, WagerView } from '@/lib/types'
 
-const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' }
-const WAGER_SECONDS = 20
+const levels = {
+  easy: ['سهل', 'bean'], medium: ['متوسط', 'tea'], hard: ['صعب', 'slipper'],
+} as const
 
-/** The final question, before the leaderboard: players vote on its difficulty, then stake 20 or 0. */
-export function Wager({ snap, wager, refresh }: { snap: RoomSnapshot; wager: WagerView; refresh: () => Promise<void> }) {
-  const remaining = useCountdown(wager.deadline_at)
-  const { busy, error, run } = useAction(refresh)
-  const roomId = snap.room.id
-  const total = (snap.room.settings.wager_seconds ?? WAGER_SECONDS) * 1000
-  const voting = wager.stage === 'vote'
-  const intro = useFirstSeen(voting ? 'decider:' + roomId + ':' + snap.room.session_number : null)
-  const closed = remaining <= 0
+type Props = { snap: RoomSnapshot; wager: WagerView; refresh: () => Promise<void> }
 
-  return (
-    <Screen brand="wager" screenKey={`wager-${wager.stage}`}>
-      <header className="flex items-center gap-5 pt-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 aria-label="سؤال الحسم 🔥" className={cn('text-lg font-bold', voting && intro && 'decider-title')}>سؤال الحسم 🔥</h1>
-          {voting && intro && <div aria-hidden className="decider-shade" />}
-          <h2 className="text-sm font-semibold text-ink-soft">
-            {voting ? 'هتصعّبها قد إيه؟' : wager.difficulty && DIFFICULTY_LABEL[wager.difficulty]}
-          </h2>
-        </div>
-        <SoundButton />
-        <Timer remainingMs={remaining} totalMs={total} />
-      </header>
-
-      {error && (
-        <p role="alert" className="text-center text-sm text-error">
-          {error}
-        </p>
-      )}
-
-      {!wager.i_am_eligible ? (
-        <Card className="text-center text-ink-soft">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</Card>
-      ) : voting ? (
-        <fieldset disabled={busy || closed} className="flex flex-col gap-3">
-          <legend className="sr-only">صعوبة سؤال الحسم</legend>
-          {wager.available.map((d) => (
-            <ChoiceButton
-              key={d}
-              pressed={wager.my_vote === d}
-              onClick={() => run(() => api.voteFinalDifficulty(roomId, d))}
-              title={DIFFICULTY_LABEL[d]}
-            />
-          ))}
-        </fieldset>
-      ) : (
-        <fieldset disabled={busy || closed} className="flex flex-col gap-3">
-          <legend className="mb-2 text-lg font-bold">هتغامر؟</legend>
-          <ChoiceButton
-            pressed={wager.my_stake === 20}
-            onClick={() => run(() => api.setFinalStake(roomId, 20))}
-            title="داخل بتقلي · ٢٠ نقطة"
-          />
-          <ChoiceButton
-            pressed={wager.my_stake === 0}
-            onClick={() => run(() => api.setFinalStake(roomId, 0))}
-            title="في السليم · ٠ نقطة"
-          />
-        </fieldset>
-      )}
-    </Screen>
-  )
+export function Wager(props: Props) {
+  return <Stage key={props.wager.stage} {...props} />
 }
 
-function ChoiceButton({ title, pressed, onClick }: { title: string; pressed: boolean; onClick: () => void }) {
+function Stage({ snap, wager, refresh }: Props) {
+  const remaining = useCountdown(wager.deadline_at)
+  const { busy, error, run } = useAction(refresh)
+  const { room, players } = snap
+  const voting = wager.stage === 'vote'
+  const first = useFirstSeen(`decider:${room.id}:${room.session_number}:${wager.stage}`)
+  const level = wager.difficulty
+  const safe = !voting && wager.my_stake === 0
+  const locked = new Set(wager.locked_ids)
+  const reel = level ? [...wager.available, ...wager.available, level] : []
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'flex min-h-16 w-full items-center justify-center rounded-2xl bg-surface px-4 py-3 text-center ring-1 ring-control transition-colors',
-        'aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:opacity-60',
-      )}
-    >
-      <span className="text-xl font-bold">{title}</span>
-    </button>
+    <Screen brand="wager" className="duel">
+      <header className="flex items-center justify-between">
+        <SoundButton />
+        <h1 className={first && voting ? 'slam' : undefined}>سؤال الحسم 🔥</h1>
+        <Timer remainingMs={remaining} totalMs={(room.settings.wager_seconds ?? 20) * 1000} />
+      </header>
+      <div className="duel-art" aria-hidden>
+        <Character id="cream" play={first && voting} />
+        {safe && <svg viewBox="0 0 100 100" className="cool">
+          <path fill="#101b35" d="M21 32h26q4 17-11 17Q24 49 21 32M54 32h26q-3 17-16 17-13 0-10-17"/>
+          <path stroke="#101b35" strokeWidth="4" d="M17 33h67"/>
+          <path stroke="white" strokeWidth="2" d="m29 40 4-4m27 4 4-4"/>
+        </svg>}
+        {!voting && wager.my_stake === 20 && <span className="pot"><i/><i/><i/></span>}
+      </div>
+      <div className="text-center">
+        {voting ? <p className="duel-caption">الجد جد بقى!</p> :
+          <div className="reel" aria-label={level ? levels[level][0] : ''}>
+            <div className={first ? 'spin' : ''} aria-hidden>{reel.map((d,i) => <div key={i}>{levels[d][0]}</div>)}</div>
+          </div>}
+        <h2>{voting ? 'هتصعّبها قد إيه؟' : level === 'hard' ? 'إنتوا اللي جبتوه لنفسكم!' : 'قلبك جامد؟'}</h2>
+      </div>
+      {!wager.i_am_eligible ? <p className="text-center">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</p> :
+        <fieldset disabled={busy || remaining <= 0} className="duel-options">
+          <legend className="sr-only">{voting ? 'صعوبة سؤال الحسم' : 'هتغامر؟'}</legend>
+          {voting ? wager.available.map(d => (
+            <button key={d} aria-pressed={wager.my_vote === d} onClick={() => run(() => api.voteFinalDifficulty(room.id,d))}>
+              <Character id={levels[d][1]} play={wager.my_vote === d} />
+              {levels[d][0]}
+              {wager.my_vote === d && <Check aria-hidden/>}
+            </button>
+          )) : ([20,0] as const).map(n => (
+            <button key={n} aria-pressed={wager.my_stake === n} onClick={() => run(() => api.setFinalStake(room.id,n))}>
+              <i aria-hidden className="chip" data-value={n}/>
+              {n ? 'داخل بتقلي · ٢٠ نقطة' : 'في السليم · ٠ نقطة'}
+              {wager.my_stake === n && <Check aria-hidden/>}
+            </button>
+          ))}
+        </fieldset>}
+      {error && <p role="alert" className="text-center text-error">{error}</p>}
+      <div className="text-center text-sm">
+        {voting ? 'صوّتوا' : 'اختاروا رهانهم'} <bdi className="num">{wager.done_count}/{wager.eligible_count}</bdi>
+        {!voting && wager.eligible_ids && <div className="mt-3 flex flex-wrap justify-center gap-3">
+          {players.filter(p => wager.eligible_ids?.includes(p.id)).map(p =>
+            <span className="relative" key={p.id} title={p.display_name}>
+              <span className="sr-only">{p.display_name} {locked.has(p.id) ? 'اختار' : 'لسه'}</span>
+              <PlayerAvatar seed={p.id} avatar={p.avatar} size="sm"/>
+              {locked.has(p.id) && <LockKeyhole aria-hidden className="seal"/>}
+            </span>)}
+        </div>}
+      </div>
+    </Screen>
   )
 }
