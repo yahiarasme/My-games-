@@ -676,6 +676,8 @@ select tests.ok((public.get_my_profile_stats()->>'best_score')::int=20 and (publ
 select tests.ok((public.get_my_profile_stats()->>'biggest_room')::int=6,'biggest room played');
 select tests.ok((public.get_my_profile_stats()->>'best_win_streak')::int=2,'win streak breaks on a non-win');
 select tests.ok(public.get_my_profile_stats()->'by_game'->0->>'game_type'='closest' and (public.get_my_profile_stats()->'by_game'->0->>'matches')::int=5,'per-game split');
+select tests.ok(public.get_my_profile_stats()->'by_game'->0 = jsonb_build_object('game_type','closest','matches',5,'wins',2,'podiums',4,'best_score',20,'avg_score',10),
+  'per-game podiums, best and average score (no per-game timing)');
 select tests.ok(not (public.get_my_profile_stats() ? 'rooms') and not (public.get_my_profile_stats()::text ~* 'room_id'),'stats expose no match list or room ids');
 select tests.login(:stats_q);
 select tests.ok((public.get_my_profile_stats()->>'matches')::int=1,'stats are scoped to the caller');

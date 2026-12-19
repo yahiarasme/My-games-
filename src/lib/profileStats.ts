@@ -10,7 +10,18 @@ export interface ProfileStats {
   biggest_room: number
   best_win_streak: number
   last_played_at: string | null
-  by_game: { game_type: string; matches: number; wins: number }[]
+  by_game: GameStats[]
+}
+
+/** Per-game aggregates. Scores only compare within one game, so best/average live here. */
+export interface GameStats {
+  game_type: string
+  matches: number
+  wins: number
+  /** Older servers sent only matches and wins; treat missing numbers as 0. */
+  podiums?: number
+  best_score?: number
+  avg_score?: number
 }
 
 /** Public stats of another room member: the same aggregates minus activity timing. */
@@ -131,4 +142,33 @@ export function takeNewBadges(profileId: string, earned: string[]): string[] {
 /** Share of matches won, as a whole percent. Zero matches is 0, never NaN. */
 export function winRate(stats: PublicStats): number {
   return stats.matches > 0 ? Math.round((stats.wins / stats.matches) * 100) : 0
+}
+
+export interface GameRow {
+  id: string
+  stats: Required<GameStats> | null
+  /** Most played, only when 2+ games were played and it leads outright. */
+  favorite: boolean
+}
+
+/** Played games first (most played first), then available games not played yet. */
+export function gameBreakdown(stats: PublicStats, games: readonly { id: string; available: boolean }[]): GameRow[] {
+  const played = [...stats.by_game].sort((a, b) => b.matches - a.matches)
+    .map(g => ({ game_type: g.game_type, matches: g.matches, wins: g.wins, podiums: g.podiums ?? 0,
+                 best_score: g.best_score ?? 0, avg_score: g.avg_score ?? 0 }))
+  const fav = favoriteGame(stats)
+  const rows: GameRow[] = played.map(g => ({ id: g.game_type, stats: g, favorite: g.game_type === fav }))
+  for (const g of games) if (g.available && !rows.some(r => r.id === g.id)) rows.push({ id: g.id, stats: null, favorite: false })
+  return rows
+}
+
+export function favoriteGame(stats: PublicStats): string | null {
+  const played = stats.by_game.filter(g => g.matches > 0)
+  if (played.length < 2) return null
+  const [first, second] = [...played].sort((a, b) => b.matches - a.matches)
+  return first.matches > second.matches ? first.game_type : null
+}
+
+export function gameWinRate(g: { matches: number; wins: number }): number {
+  return g.matches > 0 ? Math.round((g.wins / g.matches) * 100) : 0
 }

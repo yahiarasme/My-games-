@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { earnedBadges, evaluateTracks, matchCount, newlyEarned, nextUp, playerTitle, TOTAL_BADGES, TRACKS, winRate, type ProfileStats } from './profileStats'
+import { earnedBadges, evaluateTracks, favoriteGame, gameBreakdown, gameWinRate, matchCount, newlyEarned, nextUp, playerTitle, TOTAL_BADGES, TRACKS, winRate, type ProfileStats } from './profileStats'
 
 const empty: ProfileStats = {
   matches: 0, wins: 0, podiums: 0, best_score: 0, total_score: 0,
@@ -44,4 +44,20 @@ it('Egyptian counting and totals', () => {
   expect(TOTAL_BADGES).toBe(20)
   expect(new Set(TRACKS.map(t => t.id)).size).toBe(TRACKS.length)
   expect(winRate({ ...empty, matches: 3, wins: 1 })).toBe(33)
+})
+
+it('per-game rows: most played first, unplayed available games after, favorite only with a clear lead', () => {
+  const games = [{ id: 'closest', available: true }, { id: 'unique_answer', available: true }, { id: 'majority', available: false }]
+  const one = { ...empty, by_game: [{ game_type: 'closest', matches: 3, wins: 1 }] }
+  expect(gameBreakdown(one, games)).toEqual([
+    { id: 'closest', stats: { game_type: 'closest', matches: 3, wins: 1, podiums: 0, best_score: 0, avg_score: 0 }, favorite: false },
+    { id: 'unique_answer', stats: null, favorite: false },
+  ])
+  const two = { ...empty, by_game: [
+    { game_type: 'closest', matches: 2, wins: 1, podiums: 2, best_score: 9, avg_score: 6 },
+    { game_type: 'unique_answer', matches: 5, wins: 0, podiums: 1, best_score: 4, avg_score: 2 }] }
+  expect(gameBreakdown(two, games).map(r => [r.id, r.favorite])).toEqual([['unique_answer', true], ['closest', false]])
+  expect(favoriteGame({ ...two, by_game: two.by_game.map(g => ({ ...g, matches: 3 })) })).toBeNull()
+  expect(gameWinRate({ matches: 3, wins: 1 })).toBe(33)
+  expect(gameWinRate({ matches: 0, wins: 0 })).toBe(0)
 })
