@@ -38,6 +38,38 @@ begin
 end;
 $$;
 
+-- Rooms end 15 minutes after their last activity (migration 033)
+do $$
+declare
+  a jsonb; ra uuid; v_exp timestamptz; res jsonb;
+begin
+  a := tests.host_room(1);  -- no joins: keeps the join rate limit free for later tests
+  reset role;
+  ra := (a ->> 'room_id')::uuid;
+  select expires_at into v_exp from public.rooms where id = ra;
+  perform tests.ok(v_exp between now() + interval '14 minutes' and now() + interval '15 minutes 1 second',
+                   'idle: a new room lives 15 minutes');
+
+  update public.rooms set expires_at = now() + interval '1 minute' where id = ra;
+  perform app_private.bump(ra);
+  perform tests.ok((select expires_at from public.rooms where id = ra) > now() + interval '14 minutes',
+                   'idle: any state change gives it 15 minutes again');
+
+  update public.rooms set expires_at = now() + interval '1 minute' where id = ra;
+  perform app_private.chat_touch(ra);
+  perform tests.ok((select expires_at from public.rooms where id = ra) > now() + interval '14 minutes',
+                   'idle: chat activity keeps the room alive too');
+  update public.rooms set expires_at = now() + interval '1 hour' where id = ra;
+  perform app_private.chat_touch(ra);
+  perform tests.ok((select expires_at from public.rooms where id = ra) > now() + interval '59 minutes',
+                   'idle: chat never shortens a room''s window');
+
+  update public.rooms set expires_at = now() - interval '1 minute' where id = ra;  -- 16 minutes idle
+  res := app_private.cleanup_rooms();
+  perform tests.ok((select phase from public.rooms where id = ra) = 'EXPIRED', 'idle: 16 minutes idle ends the room');
+end;
+$$;
+
 -- Chat never outlives its room (migration 032)
 do $$
 declare

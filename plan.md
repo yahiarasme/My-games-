@@ -60,7 +60,7 @@ Maintain separate connection status and page visibility status. Presence is advi
 - Refresh, screen lock, app switch, Wi-Fi change and temporary socket loss must not create a new player.
 - If cookies/site storage are cleared, recovery may require a valid recovery credential; do not promise identity restoration otherwise.
 - Heartbeat/presence with grace period; background browser throttling means timing is approximate. Initial proposed grace: 15 seconds before marking disconnected; tune through testing.
-- Host disconnect: round continues using server deadline. Host can recover; after proposed 60-second grace, allow a server-authorized transfer to an eligible connected player. Atomic transfer; returning former host does not reclaim automatically. If nobody remains, preserve room for proposed 24-hour inactivity TTL and then expire.
+- Host disconnect: round continues using server deadline. Host can recover; after proposed 60-second grace, allow a server-authorized transfer to an eligible connected player. Atomic transfer; returning former host does not reclaim automatically. If nobody remains, the room expires 15 minutes after its last activity (owner decision 2026-12-19; was a proposed 24-hour TTL).
 - Service worker caches only app shell/static assets, not hidden answers or stale game state. Multiplayer requires connectivity.
 
 ## 7. Integrity / anti-cheating (MVP)
