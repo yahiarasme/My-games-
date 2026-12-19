@@ -36,7 +36,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const showLive = round.my_submission !== null
   const values = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
   const lowest = values.find(value => !round.my_used_picks.includes(value))
-  const { answer, setAnswer, needsPick, pick, setPick, submit, status, message } = useAnswerSubmission(
+  const { answer, setAnswer, needsPick, pick, setPick, submit, status, message, autoSent } = useAnswerSubmission(
     round, lowest, snap.me.player_id, snap.room.settings.submit_grace_ms, () => void refresh(),
   )
   const reduce = useReducedMotion()
@@ -95,7 +95,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
               {message ?? (status === 'confirmed' ? (
                 <span className="inline-flex flex-wrap items-center justify-center gap-1">
                   <span className="w-7"><Character id="cream" play={canStamp} /></span>
-                  <span>{['قشطة، وصلت!', waiting].filter(Boolean).join(' · ')}</span>
+                  <span>{[autoSent ? 'الوقت خلص، فبعتنا اللي كتبته' : 'قشطة، وصلت!', waiting].filter(Boolean).join(' · ')}</span>
                   {pick != null && <span>· لعبت على <bdi className="inline-block rounded-lg bg-ink px-2 py-0.5 text-white">{pick}</bdi></span>}
                 </span>
               ) : locked && status === 'editing' ? 'الوقت خلص قبل ما تبعت' : status !== 'editing' ? label : '')}
