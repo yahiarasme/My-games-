@@ -925,3 +925,34 @@ select tests.login(:ch_p1);
 select tests.expect_error(format('select public.get_room_chat(%L)', :'ch_room'), 'room_not_found');
 reset role;
 \echo 'ALL CHAT TESTS PASSED'
+
+-- Typed but not sent (owner decision 2026-12-19): the app sends the draft just before the
+-- deadline without a pick. The server must accept it inside the 1 s grace and spend the
+-- lowest unused value; a later one is still refused.
+\set as_host '''e0000000-0000-0000-0000-000000000001'''
+\set as_p1   '''e0000000-0000-0000-0000-000000000002'''
+\set as_p2   '''e0000000-0000-0000-0000-000000000003'''
+set role authenticated;
+select tests.login(:as_host);
+select r->>'code' as as_code, r->>'room_id' as as_room from (select public.create_room('مضيف', '🦊') r) x \gset
+select tests.login(:as_p1);
+select public.join_room(:'as_code', 'لاعب ١', '🐼');
+select tests.login(:as_p2);
+select public.join_room(:'as_code', 'لاعب ٢', '🐯');
+select tests.login(:as_host);
+select public.update_room_settings(:'as_room', 'closest', 3, 30);
+select public.start_game(:'as_room');
+reset role;
+select id as as_round from public.rounds where room_id = :'as_room' \gset
+update public.rounds set deadline_at = now() - interval '400 milliseconds' where id = :'as_round';
+set role authenticated;
+select tests.login(:as_p1);
+select tests.ok(public.submit_answer(:'as_round', '1950', gen_random_uuid(), null) ->> 'point_pick' = '1',
+  'auto-sent draft: accepted inside the grace and spends the lowest value');
+reset role;
+update public.rounds set deadline_at = now() - interval '2 seconds' where id = :'as_round';
+set role authenticated;
+select tests.login(:as_p2);
+select tests.expect_error(format('select public.submit_answer(%L, %L, gen_random_uuid(), null)', :'as_round', '1960'), 'round_closed');
+reset role;
+\echo 'ALL AUTO-SUBMIT TESTS PASSED'
