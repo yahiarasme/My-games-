@@ -750,3 +750,178 @@ select tests.ok((public.get_my_profile_stats()->>'matches')::int=5 and public.ge
   'own stats still include everything');
 reset role;
 \echo 'ALL ROOM PLAYER PROFILE TESTS PASSED'
+
+-- Room chat (migration 032) ----------------------------------------------------
+\set ch_host  '''c0000000-0000-0000-0000-000000000001'''
+\set ch_p1    '''c0000000-0000-0000-0000-000000000002'''
+\set ch_p2    '''c0000000-0000-0000-0000-000000000003'''
+\set ch_out   '''c0000000-0000-0000-0000-000000000004'''
+set role authenticated;
+select tests.login(:ch_host);
+select r->>'code' as ch_code, r->>'room_id' as ch_room, r->>'player_id' as ch_host_pid
+  from (select public.create_room('مضيف الشات', '🦊') r) x \gset
+select tests.login(:ch_p1);
+select public.join_room(:'ch_code', 'لاعب ١', '🐼') ->> 'player_id' as ch_p1_pid \gset
+select tests.login(:ch_p2);
+select public.join_room(:'ch_code', 'لاعب ٢', '🐯') ->> 'player_id' as ch_p2_pid \gset
+
+select tests.expect_error($$select * from public.chat_messages$$, 'permission denied');
+
+-- Lobby: send, normalize, idempotent retry.
+select tests.login(:ch_p1);
+select (public.send_chat_message(:'ch_room', E'  أهلاً\n  يا   جماعة  ', 'd0000000-0000-0000-0000-000000000001')->>'id') as ch_m1 \gset
+select tests.ok((public.send_chat_message(:'ch_room', 'تاني', 'd0000000-0000-0000-0000-000000000001')->>'id') = :'ch_m1',
+  'chat: retry with the same client id returns the original message');
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 1
+  and public.get_room_chat(:'ch_room')#>>'{messages,0,body}' = 'أهلاً يا جماعة'
+  and public.get_room_chat(:'ch_room')#>>'{messages,0,display_name}' = 'لاعب ١',
+  'chat: one message, control characters and extra spaces collapsed, sender name attached');
+select tests.ok((public.get_room_chat(:'ch_room')->>'version')::int = 1, 'chat: version moves once per message');
+select tests.ok(public.get_room_chat(:'ch_room')->'muted_players' = 'null'::jsonb, 'chat: players do not get the muted list');
+
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', '   '), 'invalid_message');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', repeat('ا', 201)), 'invalid_message');
+select tests.ok(public.send_chat_message(:'ch_room', repeat('ا', 200), gen_random_uuid()) ? 'id', 'chat: 200 characters allowed');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, null)', :'ch_room', 'x'), 'invalid_request');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', E'\u200B\u200F \u2066\u200D'), 'invalid_message');
+select (public.send_chat_message(:'ch_room', E'\u202Eمرحبا\u200B abc\u2069', gen_random_uuid())->>'id') as ch_bidi \gset
+reset role;
+select tests.ok((select body from public.chat_messages where id = :'ch_bidi') = 'مرحبا abc',
+  'chat: direction overrides, isolates and zero-width spaces are stripped; invisible-only messages refused');
+set role authenticated;
+
+-- Rate limit: 5 per 10 seconds (three already sent).
+select public.send_chat_message(:'ch_room', 'أربعة', gen_random_uuid());
+select public.send_chat_message(:'ch_room', 'خمسة', gen_random_uuid());
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'ستة'), 'chat_rate_limited');
+reset role;
+update public.chat_messages set created_at = created_at - interval '11 seconds' where room_id = :'ch_room';
+update public.players set chat_since = chat_since - interval '1 hour' where room_id = :'ch_room';  -- keep "joined before" true
+set role authenticated;
+select tests.ok(public.send_chat_message(:'ch_room', 'رجعت', gen_random_uuid()) ? 'id', 'chat: rate limit resets after 10 seconds');
+
+-- A late joiner sees only what is sent after they join.
+\set ch_late '''c0000000-0000-0000-0000-000000000005'''
+select tests.login(:ch_late);
+select public.join_room(:'ch_code', 'متأخر', '🐸') ->> 'player_id' as ch_late_pid \gset
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 0, 'chat: a late joiner sees no earlier messages');
+select tests.login(:ch_p1);
+select (public.send_chat_message(:'ch_room', 'بعد ما دخل', gen_random_uuid())->>'id') as ch_after \gset
+select tests.login(:ch_late);
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 1
+  and public.get_room_chat(:'ch_room')#>>'{messages,0,body}' = 'بعد ما دخل', 'chat: a late joiner sees messages sent after joining');
+select tests.ok(jsonb_array_length(public.join_room(:'ch_code', 'متأخر', '🐸') -> 'x') is null
+  and jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 1, 'chat: rejoining with the same identity keeps the history since first joining');
+select tests.login(:ch_p1);
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') >= 6, 'chat: earlier members still see everything');
+
+-- Removed, talked about, back again: nothing from while they were out.
+select tests.login(:ch_host);
+select public.remove_player(:'ch_room', :'ch_late_pid');
+reset role;
+update public.chat_messages set created_at = created_at - interval '11 seconds' where room_id = :'ch_room';
+set role authenticated;
+select public.send_chat_message(:'ch_room', 'وهو برّه', gen_random_uuid());
+select tests.login(:ch_late);
+select public.join_room(:'ch_code', 'متأخر', '🐸');
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 0,
+  'chat: a removed player who returns sees nothing from before their return');
+-- Profile join (the path the app uses) resets it too.
+select tests.login(:ch_host);
+select public.remove_player(:'ch_room', :'ch_late_pid');
+reset role;
+update public.chat_messages set created_at = created_at - interval '11 seconds' where room_id = :'ch_room';
+set role authenticated;
+select public.send_chat_message(:'ch_room', 'تاني برّه', gen_random_uuid());
+select tests.login(:ch_late);
+select public.save_player_profile('متأخر', 'cat');
+select public.join_profile_room(:'ch_code');
+select tests.ok(jsonb_array_length(public.get_room_chat(:'ch_room')->'messages') = 0,
+  'chat: same when they come back through the profile join');
+select tests.login(:ch_host);
+select public.remove_player(:'ch_room', :'ch_late_pid');
+reset role;
+update public.chat_messages set created_at = created_at - interval '11 seconds' where room_id = :'ch_room';
+set role authenticated;
+
+-- Outsiders and players can't use host tools.
+select tests.login(:ch_out);
+select tests.expect_error(format('select public.get_room_chat(%L)', :'ch_room'), 'not_a_member');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'x'), 'not_a_member');
+select tests.login(:ch_p2);
+select tests.expect_error(format('select public.delete_chat_message(%L, %s)', :'ch_room', :'ch_m1'), 'host_only');
+select tests.expect_error(format('select public.set_chat_muted(%L, %L, true)', :'ch_room', :'ch_p1_pid'), 'host_only');
+select tests.expect_error(format('select public.set_chat_enabled(%L, false)', :'ch_room'), 'host_only');
+
+-- Host deletes, mutes and closes.
+select tests.login(:ch_host);
+select public.delete_chat_message(:'ch_room', :'ch_m1');
+select public.delete_chat_message(:'ch_room', :'ch_m1');
+select tests.ok(not exists (select 1 from jsonb_array_elements(public.get_room_chat(:'ch_room')->'messages') e
+  where (e->>'id')::bigint = :'ch_m1'), 'chat: deleted message is gone for everyone (deleting twice is fine)');
+reset role;
+select tests.ok((select body is null from public.chat_messages where id = :'ch_m1'), 'chat: a deleted message keeps no text in the database');
+set role authenticated;
+select tests.login(:ch_p1);
+select tests.ok((public.send_chat_message(:'ch_room', 'أهلاً يا جماعة', 'd0000000-0000-0000-0000-000000000001')->>'id') = :'ch_m1',
+  'chat: retrying a deleted message does not post it again');
+select tests.login(:ch_host);
+select tests.expect_error(format('select public.delete_chat_message(%L, -1)', :'ch_room'), 'message_not_found');
+select tests.expect_error(format('select public.set_chat_muted(%L, %L, true)', :'ch_room', :'ch_host_pid'), 'invalid_request');
+select tests.expect_error(format('select public.set_chat_muted(%L, gen_random_uuid(), true)', :'ch_room'), 'player_not_found');
+select public.set_chat_muted(:'ch_room', :'ch_p1_pid', true);
+select tests.ok(public.get_room_chat(:'ch_room')#>>'{muted_players,0,id}' = :'ch_p1_pid', 'chat: host sees the muted list');
+select tests.login(:ch_p1);
+select tests.ok((public.get_room_chat(:'ch_room')->>'muted')::boolean, 'chat: muted player is told');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'x'), 'chat_muted');
+select tests.login(:ch_host);
+select public.set_chat_muted(:'ch_room', :'ch_p1_pid', false);
+select public.set_chat_enabled(:'ch_room', false);
+select tests.login(:ch_p2);
+select tests.ok(not (public.get_room_chat(:'ch_room')->>'enabled')::boolean, 'chat: closed for everyone');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'x'), 'chat_disabled');
+select tests.login(:ch_host);
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'x'), 'chat_disabled');
+select public.set_chat_enabled(:'ch_room', true);
+reset role;
+select tests.ok((select count(*) from public.activity_logs where room_id = :'ch_room' and action like 'chat_%') = 5,
+  'chat: one delete, mute, unmute, close and open are logged once each');
+set role authenticated;
+
+-- Chat never bumps the game state version.
+select tests.login(:ch_p2);
+select (public.get_room_snapshot(:'ch_code')#>>'{room,state_version}')::int as ch_sv \gset
+select public.send_chat_message(:'ch_room', 'مش بيغيّر حاجة', gen_random_uuid());
+select tests.ok((public.get_room_snapshot(:'ch_code')#>>'{room,state_version}')::int = :ch_sv,
+  'chat: a message does not bump state_version, so nobody refetches the snapshot');
+
+-- Closed while answering, open again on the reveal; a direct call can't slip through.
+select tests.login(:ch_host);
+select public.update_room_settings(:'ch_room', 'closest', 1, 60);
+select public.start_game(:'ch_room');
+select tests.login(:ch_p2);
+select tests.ok(not (public.get_room_chat(:'ch_room')->>'open')::boolean, 'chat: reported closed during a question');
+select tests.expect_error(format('select public.send_chat_message(%L, %L, gen_random_uuid())', :'ch_room', 'الإجابة ٥٠'), 'chat_closed');
+reset role;
+select id as ch_round from public.rounds where room_id = :'ch_room' \gset
+set role authenticated;
+select tests.login(:ch_p2);
+select public.submit_answer(:'ch_round', '10', gen_random_uuid(), 1);
+select tests.login(:ch_p1);
+select public.submit_answer(:'ch_round', '20', gen_random_uuid(), 1);
+select tests.login(:ch_host);
+select public.submit_answer(:'ch_round', '30', gen_random_uuid(), 1);
+select tests.ok(public.get_room_snapshot(:'ch_code')#>>'{room,phase}' = 'REVEAL', 'chat: round revealed');
+select tests.ok(public.send_chat_message(:'ch_room', 'برافو', gen_random_uuid()) ? 'id', 'chat: open on the reveal');
+
+-- A removed player loses access; expired rooms refuse.
+select public.remove_player(:'ch_room', :'ch_p2_pid');
+select tests.login(:ch_p2);
+select tests.expect_error(format('select public.get_room_chat(%L)', :'ch_room'), 'not_a_member');
+reset role;
+update public.rooms set expires_at = now() - interval '1 minute' where id = :'ch_room';
+set role authenticated;
+select tests.login(:ch_p1);
+select tests.expect_error(format('select public.get_room_chat(%L)', :'ch_room'), 'room_not_found');
+reset role;
+\echo 'ALL CHAT TESTS PASSED'

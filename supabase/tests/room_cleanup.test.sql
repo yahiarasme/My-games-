@@ -38,6 +38,45 @@ begin
 end;
 $$;
 
+-- Chat never outlives its room (migration 032)
+do $$
+declare
+  a jsonb; b jsonb; c jsonb; res jsonb;
+  ra uuid; rb uuid; rc uuid;
+begin
+  a := tests.host_room(2); -- expires now: room kept for the grace period, chat gone
+  b := tests.host_room(2); -- long expired: room deleted, chat with it
+  c := tests.host_room(2); -- active: chat stays
+  reset role;
+  ra := (a ->> 'room_id')::uuid; rb := (b ->> 'room_id')::uuid; rc := (c ->> 'room_id')::uuid;
+  insert into public.chat_messages (room_id, player_id, client_id, body)
+  select p.room_id, p.id, gen_random_uuid(), 'رسالة ' || g
+    from public.players p cross join generate_series(1, 3) g
+   where p.room_id in (ra, rb, rc);
+  update public.rooms set expires_at = now() - interval '1 hour'  where id = ra;
+  update public.rooms set expires_at = now() - interval '10 days' where id = rb;
+
+  res := app_private.cleanup_rooms();
+  perform tests.ok(exists (select 1 from public.rooms where id = ra and phase = 'EXPIRED')
+                   and not exists (select 1 from public.chat_messages where room_id = ra),
+                   'cleanup: an expired room keeps no chat, even during the grace period');
+  perform tests.ok(not exists (select 1 from public.rooms where id = rb)
+                   and not exists (select 1 from public.chat_messages where room_id = rb),
+                   'cleanup: a deleted room takes its chat with it');
+  perform tests.ok((select count(*) from public.chat_messages where room_id = rc) = 6,
+                   'cleanup: an active room keeps its chat');
+  perform tests.ok((res ->> 'chat_messages')::int = 12, 'cleanup: reports deleted chat messages');
+
+  -- Deleting a room directly (any path, not only cleanup) cascades too.
+  delete from public.rooms where id = rc;
+  perform tests.ok(not exists (select 1 from public.chat_messages where room_id = rc),
+                   'cleanup: deleting a room row deletes its messages');
+  perform tests.ok(not exists (select 1 from public.chat_messages m
+                                where not exists (select 1 from public.rooms r where r.id = m.room_id)),
+                   'cleanup: no orphan chat message anywhere');
+end;
+$$;
+
 -- An expired room can no longer be joined
 do $$
 declare a jsonb; v_code text;
