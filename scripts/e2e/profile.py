@@ -120,6 +120,31 @@ with sync_playwright() as p:
     expect(guest.get_by_role("dialog")).to_have_count(0)
     ok("final: leaderboard row opens the profile; tapping outside closes it")
 
+    # Per-game breakdown on the host's own profile: add 3 المتكرر غلط matches.
+    sql(f"""insert into public.player_match_results(player_id,room_id,session_number,game_type,score,rank,player_count,completed_at)
+      select '{host_uid}', gen_random_uuid(), 1, 'unique_answer', 4*g, g, 4, now()-make_interval(days=>g)
+      from generate_series(1,3) g""")
+    host.goto(BASE + "/profile")
+    party = host.get_by_role("button", name="حلو أوي!")
+    party.wait_for(timeout=10_000)
+    party.click()  # new-badge celebration from the seeded wins
+    games = host.get_by_role("region", name="حسب اللعبة")
+    expect(games).to_be_visible(timeout=10_000)
+    cards = games.get_by_role("listitem")
+    expect(cards).to_have_count(2)
+    expect(cards.nth(0)).to_contain_text("الأقرب صح")
+    expect(cards.nth(0)).to_contain_text("13 ماتش")
+    expect(cards.nth(0)).to_contain_text("لعبتك المفضلة")
+    expect(cards.nth(1)).to_contain_text("المتكرر غلط")
+    expect(cards.nth(1)).to_contain_text("3 ماتشات")
+    expect(cards.nth(1)).to_contain_text("33%")       # 1 win of 3
+    expect(cards.nth(1)).to_contain_text("متوسط نقطك 8 في الماتش")
+    no_overflow(host, "per-game stats")
+    games.scroll_into_view_if_needed()
+    host.wait_for_timeout(300)
+    host.screenshot(path=f"{OUT}/profile-04-per-game.png")
+    ok("profile: per-game cards with matches, win rate, podiums, best and average score; favorite marked")
+
     browser.close()
 
 assert not errors, errors

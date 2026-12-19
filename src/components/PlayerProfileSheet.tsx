@@ -4,16 +4,18 @@ import { ChevronLeft, X } from 'lucide-react'
 import { BadgeMedal } from '@/components/BadgeMedal'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Button } from '@/components/ui/button'
+import { gameMeta } from '@/games/registry'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { formatNumber } from '@/lib/numbers'
 import {
+  favoriteGame,
   earnedBadges, evaluateTracks, matchCount, MAX_TIER, playerTitle, TIER_NAMES, TOTAL_BADGES, winRate,
   type RoomPlayerProfile,
 } from '@/lib/profileStats'
 import { navigate } from '@/lib/router'
-import type { PlayerView } from '@/lib/types'
+import type { GameTypeId, PlayerView } from '@/lib/types'
 
 /**
  * Read-only profile of a player in the same room: name, avatar, a few aggregates and badges.
@@ -46,6 +48,7 @@ export function PlayerProfileSheet({ roomId, player, onClose }: {
   }, [onClose])
 
   const tracks = data ? evaluateTracks(data.stats) : null
+  const favorite = data ? favoriteGame(data.stats) : null
   const earned = tracks ? earnedBadges(tracks).length : 0
   const name = data?.display_name ?? player.display_name
   const avatar = data?.avatar ?? player.avatar
@@ -102,6 +105,7 @@ export function PlayerProfileSheet({ roomId, player, onClose }: {
           {data.stats.matches > 0 && <p className="text-xs text-ink-soft">
             {data.is_me ? 'لعبت' : 'لعب'} {matchCount(data.stats.matches)} للآخر{data.stats.best_win_streak > 1
               ? `، وأطول سلسلة فوز ${formatNumber(data.stats.best_win_streak)}` : ''}.
+            {favorite && ` ${data.is_me ? 'لعبتك المفضلة' : 'لعبته المفضلة'}: ${gameMeta(favorite as GameTypeId).name}.`}
           </p>}
         </section>
 

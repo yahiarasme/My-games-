@@ -8,12 +8,14 @@ import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Confetti } from '@/components/Podium'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
+import { GAMES, gameMeta } from '@/games/registry'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { PlayerProfile } from '@/lib/identity'
+import type { GameTypeId } from '@/lib/types'
 import { formatNumber } from '@/lib/numbers'
 import {
-  earnedBadges, evaluateTracks, MAX_TIER, matchCount, nextUp, playerTitle, takeNewBadges,
+  earnedBadges, evaluateTracks, gameBreakdown, gameWinRate, type GameRow, MAX_TIER, matchCount, nextUp, playerTitle, takeNewBadges,
   TIER_NAMES, TOTAL_BADGES, winRate, type ProfileStats, type TrackState,
 } from '@/lib/profileStats'
 import { navigate } from '@/lib/router'
@@ -97,6 +99,13 @@ export function ProfileHub({ profile, isGuest }: { profile: PlayerProfile; isGue
           : <StatsGrid stats={stats} />}
       </section>
 
+      {stats.matches > 0 && <section aria-labelledby="games-title" className="flex flex-col gap-3">
+        <h2 id="games-title" className="text-lg font-bold">حسب اللعبة</h2>
+        <ul className="flex flex-col gap-3">
+          {gameBreakdown(stats, GAMES).map(row => <li key={row.id}><GameCard row={row} /></li>)}
+        </ul>
+      </section>}
+
       <section aria-labelledby="badges-title" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <h2 id="badges-title" className="text-lg font-bold">الشارات</h2>
@@ -142,6 +151,41 @@ function StatsGrid({ stats }: { stats: ProfileStats }) {
       <span className="text-2xl font-bold tabular-nums">{formatNumber(value)}</span>
       <span className="text-xs text-ink-soft">{label}</span>
     </div>)}
+  </div>
+}
+
+function GameCard({ row }: { row: GameRow }) {
+  const game = gameMeta(row.id as GameTypeId)
+  const g = row.stats
+  const head = <div className="flex items-center gap-3">
+    <span className="grid size-11 shrink-0 place-items-center rounded-2xl text-2xl"
+      style={{ background: `color-mix(in oklab, ${game.accent} 22%, transparent)` }} aria-hidden>{game.emoji}</span>
+    <div className="min-w-0 flex-1">
+      <h3 className="font-bold">{game.name}</h3>
+      <p className="text-xs text-ink-soft">{g ? matchCount(g.matches) : game.tagline}</p>
+    </div>
+    {row.favorite && <span className="rounded-full bg-reward px-2.5 py-0.5 text-xs font-bold">لعبتك المفضلة</span>}
+  </div>
+  if (!g) return <div className="chunky flex flex-col gap-2 bg-bg p-3">
+    {head}
+    <p className="text-sm text-ink-soft">لسه ملعبتهاش. أول ماتش فيها هيظهر هنا.</p>
+  </div>
+  const rate = gameWinRate(g)
+  const cells = [
+    { label: 'فوز', value: formatNumber(g.wins) },
+    { label: 'نسبة الفوز', value: `${formatNumber(rate)}%` },
+    { label: 'على المنصة', value: formatNumber(g.podiums) },
+    { label: 'أعلى نتيجة', value: formatNumber(g.best_score) },
+  ]
+  return <div className="chunky flex flex-col gap-3 bg-surface p-3">
+    {head}
+    <dl className="grid grid-cols-4 gap-1 text-center">
+      {cells.map(c => <div key={c.label} className="flex flex-col-reverse gap-0.5 rounded-xl bg-bg px-1 py-2">
+        <dt className="text-[11px] leading-tight text-ink-soft">{c.label}</dt>
+        <dd className="text-lg font-bold tabular-nums">{c.value}</dd>
+      </div>)}
+    </dl>
+    <p className="text-xs text-ink-soft">متوسط نقطك {formatNumber(g.avg_score)} في الماتش</p>
   </div>
 }
 
