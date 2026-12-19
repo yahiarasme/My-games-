@@ -49,7 +49,9 @@ The server applies every rule; clients only display results.
 - Rule module: `app_private.score_unique`.
 - **Final wager question** (after the last round, before the leaderboard): players vote among available levels (most votes wins, ties random). The question must match both its stored difficulty and its canonical answer count (hard 3–7, medium 7–15, easy 16+). Aliases and player count do not affect the bands. Each player stakes **20** or **0** (private until the reveal; no choice = 0). After stakes, draw randomly among equally fresh matches, excluding questions already played this match. The final is played with the normal rules: stake 20 scores **+20** for an accepted, unique answer and **−20** otherwise (including no answer); stake 0 never changes the score but the answer still counts as a duplicate against others. Host verdicts apply as usual. Scores can go negative. Players who join during the wager only watch. If no spare question exists the leaderboard comes straight after the last round.
 
-## الأغلبية تكسب — majority wins ⏳ slice 3
+## امشي مع الأغلبية (was الأغلبية تكسب) — majority wins ⏳ slice 3
+
+Full proposed rules, reveal and tests: [docs/eshta/majority.md](docs/eshta/majority.md). Not final until the owner confirms its §9.
 
 - Input: multiple choice first; free text later.
 - Score (proposed): everyone who picked the most-chosen option earns their own selected value. Tied leading options all score. A unanimous choice scores for everyone.
