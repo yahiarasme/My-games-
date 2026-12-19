@@ -72,12 +72,20 @@ export function RoomPage({ code }: { code: string }) {
   else if (room.phase === 'REVEAL' && round) body = <Reveal snap={snapshot} round={round} refresh={refresh} />
   else if (room.phase === 'WAGER' && snapshot.wager) body = <Wager snap={snapshot} wager={snapshot.wager} refresh={refresh} />
   else if (room.phase === 'FINISHED') body = <Final snap={snapshot} refresh={refresh} />
-  else body = <Screen><Card className="mt-16 text-center">الأوضة دي اتقفلت.</Card></Screen>
+  else body = (
+    <Screen>
+      <Card className="mt-16 flex flex-col items-center gap-4 text-center">
+        <h1 className="text-xl font-bold">الأوضة دي اتقفلت</h1>
+        <p className="text-ink-soft">الأوضة بتتقفل لوحدها لو عدّى ربع ساعة من غير ما حد يلعب أو يكتب فيها.</p>
+        <Button className="w-full" onClick={() => navigate('/')}>ارجع للرئيسية</Button>
+      </Card>
+    </Screen>
+  )
 
   return (
     <>
       <ConnectionBanner connection={connection} />
-      <HostBar snap={snapshot} refresh={refresh} />
+      {room.phase !== 'EXPIRED' && <HostBar snap={snapshot} refresh={refresh} />}
       <HostChangeNotice key={room.host_transferred_at ?? 'none'} snap={snapshot} />
       <RoomSound key={snapshot.me.role} snap={snapshot} online={connection === 'connected'}>
         {body}

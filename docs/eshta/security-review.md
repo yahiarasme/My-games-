@@ -20,8 +20,8 @@ Scope: live Supabase project, schemas `public` and `app_private`, plus the legac
 - Anonymous users with no room or profile are never deleted. Harmless at this size.
 
 ## Room cleanup
-`app_private.cleanup_rooms()` runs hourly through `pg_cron` (job `lamma-room-cleanup`):
-- A room idle for 24 h (`expires_at`, bumped on every state change) becomes `EXPIRED`.
+`app_private.cleanup_rooms()` runs every 5 minutes through `pg_cron` (job `lamma-room-cleanup`, hourly before migration 033):
+- A room idle for 15 minutes (`expires_at`, moved by every state change and every chat change; 24 h before migration 033) becomes `EXPIRED`.
 - 7 days after that the room is deleted; players, rounds, submissions, scores, reviews, wagers, incidents and logs cascade.
 - Kept: `player_match_results` and per-player question history.
 - `join_attempts` older than a day are deleted.
