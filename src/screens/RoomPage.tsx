@@ -1,6 +1,7 @@
 import { api } from '@/lib/api'
 import { useAction } from '@/hooks/useAction'
 import { RoomSound } from '@/components/RoomSound'
+import { RoomChat } from '@/components/RoomChat'
 import { Loader2 } from 'lucide-react'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
 import { HostChangeNotice } from '@/components/HostChangeNotice'
@@ -10,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useRoom } from '@/hooks/useRoom'
 import { errorMessage } from '@/lib/errors'
-import { navigate } from '@/lib/router'
+import { navigate, useRoute } from '@/lib/router'
 import { Final } from './Final'
 import { JoinRoom } from './JoinRoom'
 import { Lobby } from './Lobby'
@@ -32,6 +33,7 @@ function Rejoin({ code, refresh }: { code: string; refresh: () => Promise<void> 
 
 export function RoomPage({ code }: { code: string }) {
   const { snapshot, fatal, connection, onlinePlayers, refresh } = useRoom(code)
+  const route = useRoute()
 
   if (fatal?.code === 'not_a_member') return <JoinRoom code={code} onJoined={() => void refresh()} />
 
@@ -80,6 +82,7 @@ export function RoomPage({ code }: { code: string }) {
       <RoomSound key={snapshot.me.role} snap={snapshot} online={connection === 'connected'}>
         {body}
       </RoomSound>
+      {!(route.name === 'room' && route.settings) && <RoomChat key={room.id} snap={snapshot} />}
     </>
   )
 }

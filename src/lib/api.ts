@@ -2,7 +2,7 @@ import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
 import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
-import type { Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
+import type { ChatState, Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
 const TIMEOUT_MS = 10_000
 
@@ -78,4 +78,18 @@ export const api = {
   nextRound: (roomId: string) => rpc<void>('next_round', { p_room_id: roomId }),
 
   playAgain: (roomId: string) => rpc<void>('play_again', { p_room_id: roomId }),
+
+  chat: (roomId: string) => rpc<ChatState>('get_room_chat', { p_room_id: roomId }),
+  /** Retrying with the same clientId never creates a second message. */
+  sendChat: (roomId: string, body: string, clientId: string) =>
+    rpc<{ id: number; created_at: string }>('send_chat_message', { p_room_id: roomId, p_body: body, p_client_id: clientId }),
+  /** Host only. */
+  deleteChat: (roomId: string, messageId: number) =>
+    rpc<void>('delete_chat_message', { p_room_id: roomId, p_message_id: messageId }),
+  /** Host only. */
+  muteChat: (roomId: string, playerId: string, muted: boolean) =>
+    rpc<void>('set_chat_muted', { p_room_id: roomId, p_player_id: playerId, p_muted: muted }),
+  /** Host only. */
+  setChatEnabled: (roomId: string, enabled: boolean) =>
+    rpc<void>('set_chat_enabled', { p_room_id: roomId, p_enabled: enabled }),
 }

@@ -176,3 +176,25 @@ export type GameCard = Pick<LibraryGame,
 
 export type GameForm = Pick<LibraryGame, 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'pack_id' | 'status'> & { id?: string }
 export type LibraryPage = { rows: LibraryGame[]; total: number }
+
+export interface ChatMessage {
+  id: number
+  player_id: string
+  display_name: string
+  avatar: string
+  body: string
+  created_at: string
+}
+
+export interface ChatState {
+  version: number
+  /** false when the host closed the chat */
+  enabled: boolean
+  /** false while a question, wager or locked round is on screen */
+  open: boolean
+  muted: boolean
+  /** host only */
+  muted_players: { id: string; display_name: string; avatar: string }[] | null
+  /** the latest 60, oldest first */
+  messages: ChatMessage[]
+}

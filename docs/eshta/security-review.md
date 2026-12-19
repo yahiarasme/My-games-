@@ -25,3 +25,11 @@ Scope: live Supabase project, schemas `public` and `app_private`, plus the legac
 - 7 days after that the room is deleted; players, rounds, submissions, scores, reviews, wagers, incidents and logs cascade.
 - Kept: `player_match_results` and per-player question history.
 - `join_attempts` older than a day are deleted.
+
+## Room chat (migration 032, 2026-12-19)
+
+- No table grants on `chat_messages`; reads and writes only through definer RPCs that check membership, an unexpired room, phase (LOBBY/REVEAL/FINISHED), host role, mute and room switch.
+- Text only, rendered by React as text (no HTML, no link previews). The server strips bidi overrides/isolates and zero-width spaces and refuses invisible-only messages.
+- 5 messages per 10 s per membership; idempotent by client id.
+- Retention: text is wiped on host delete, all chat is deleted when the room expires and cascades with the room. Logs keep message ids only.
+- Accepted limits: guests who clear storage rejoin as a new membership, so a host mute (like removal) can be evaded; reads are not rate limited (same as the snapshot); no report-to-admin path; display names still allow bidi characters (pre-existing, `validate_identity`).

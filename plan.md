@@ -74,6 +74,7 @@ Maintain separate connection status and page visibility status. Presence is advi
 
 ## 8. Social features (V2)
 ### Room chat
+- **Built** (migration 032, review branch). Messages move `rooms.chat_version`, not `state_version`. A player sees only messages sent after they joined (owner decision 2026-12-19).
 - Room-wide text only; no private messages, attachments, voice or external link previews in initial version.
 - Available in lobby, reveal/results, leaderboard and after game; disabled during preview, answering, pause and locked phases until reveal. Enforce on server, not just UI. No queued messages from closed phases.
 - Compact expandable panel with unread count; never obscure question or timer. Show sender/avatar, timestamp, system announcements.
@@ -130,7 +131,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | P2 | Performance & statistics UI | **Built** (profile hub: count, stats, tiered badges, migration 026; per-game cards — matches, wins, win rate, podiums, best and average score, favorite game — migration 031; edit at /profile/edit) | Derived from completed results. No match list or history view, by owner decision (2026-12) |
 | P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
 | P4 | Friends, public profiles & social experience | **First slice built** (room-mate profile sheet from lobby and final standings: name, avatar, aggregates, badges; migration 027) | Friends, profiles outside a shared room and social permissions not built |
-| — | V2: chat, reactions, moderation, social polish | Reactions **done, live** (020, 029); chat, moderation later | Phase restrictions and reconnect tested |
+| — | V2: chat, reactions, moderation, social polish | Reactions **done, live** (020, 029); chat **built** (032: host delete/mute/close, local badge mute; no system announcements) | Phase restrictions and reconnect tested |
 
 ## 12. Critical test matrix
 | Scenario | Expected |
