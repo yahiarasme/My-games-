@@ -148,6 +148,45 @@ begin
                    'a unit decides the kind for الأقرب صح');
   perform tests.ok(app_private.spread_by_kind('{}') = '{}', 'spreading nothing returns nothing');
 
+  -- 12. related questions (prompt words for الأقرب صح, shared answers for المتكرر غلط) ------
+  perform tests.ok(app_private.related_signatures(app_private.topic_words('في أي عام ميلادي بُعث الرسول محمد ﷺ؟'),
+                                                  app_private.topic_words('في أي عام هجري بُعث الرسول محمد ﷺ؟')),
+                   'same event in Gregorian and Hijri years is related');
+  perform tests.ok(app_private.related_signatures(app_private.topic_words('في أي عام افتُتحت قناة السويس؟'),
+                                                  app_private.topic_words('في أي عام ميلادي افتُتحت قناة السويس الجديدة؟')),
+                   'Suez Canal and New Suez Canal are related');
+  perform tests.ok(not app_private.related_signatures(app_private.topic_words('في أي عام صدر أول iPhone؟'),
+                                                      app_private.topic_words('في أي عام ميلادي أُرسلت أول رسالة SMS؟')),
+                   'scaffolding words alone do not relate two questions');
+  perform tests.ok(app_private.related_signatures('{a:x,a:y,a:z}', '{a:x,a:y,a:z,a:v,a:w,a:u}')
+                   and not app_private.related_signatures('{a:x,a:y,a:q}', '{a:x,a:y,a:z,a:v,a:w,a:u}')
+                   and not app_private.related_signatures('{a:x,a:y,a:z,a:1,a:2,a:3,a:4,a:5}', '{a:x,a:y,a:z,a:6,a:7,a:8,a:9,a:0}'),
+                   'answers: related at 3+ shared and 40%+ of the smaller list');
+
+  -- 13. a match never holds two related questions while unrelated ones remain ------------
+  create temp table orig_prompts on commit drop as select id, prompt from public.questions where id = any (pool[1:2]);
+  update public.questions set prompt = 'في أي عام ميلادي بُعث الرسول محمد ﷺ؟' where id = pool[1];
+  update public.questions set prompt = 'في أي عام هجري بُعث الرسول محمد ﷺ؟' where id = pool[2];
+  for i in 1..20 loop
+    delete from app_private.question_views;
+    ids := tests.fresh_room(gen_random_uuid(), array[g], 10);
+    perform tests.ok(not (ids @> pool[1:2]), format('related questions never share a match (run %s)', i));
+  end loop;
+  -- When the pool runs out they may share a match, but never side by side.
+  for i in 1..10 loop
+    delete from app_private.question_views;
+    ids := tests.fresh_room(gen_random_uuid(), array[g], n);
+    perform tests.ok(ids @> pool[1:2] and abs(array_position(ids, pool[1]) - array_position(ids, pool[2])) > 1,
+                     format('forced related questions are not adjacent (run %s)', i));
+  end loop;
+  -- Skipping a related question never brings back the match just played.
+  delete from app_private.question_views;
+  insert into app_private.question_views (auth_user_id, question_id, last_seen_at)
+  select u, q, now() - interval '20 minutes' from unnest(array[h, g]) u, unnest(pool[3:]) q;
+  ids := tests.fresh_room(h, array[g], 2);
+  perform tests.ok(ids @> pool[1:2], 'freshness wins over relatedness');
+  update public.questions q set prompt = o.prompt from orig_prompts o where o.id = q.id;
+
   delete from app_private.question_views;
   raise notice 'ALL FRESH-QUESTION TESTS PASSED';
 end;
