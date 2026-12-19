@@ -170,26 +170,26 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
   }, [answer, pick, needsPick, gameType, deadline, status, roundId, playerId, send])
 
   // Owner decision 2026-12-19: a regular-round answer that was typed but not sent is sent for
-  // the player just before the deadline, without a pick, so the server spends the lowest
-  // unused value (app_private.lowest_pick) whatever was selected locally. The final wager
-  // is excluded: its stake was set earlier and has no lowest value.
-  const latest = useRef({ answer, status })
-  useEffect(() => { latest.current = { answer, status } }, [answer, status])
+  // the player just before the deadline with the value they tapped, or without one so the
+  // server spends the lowest unused value (app_private.lowest_pick). The final wager is
+  // excluded: its stake was set earlier.
+  const latest = useRef({ answer, status, selected })
+  useEffect(() => { latest.current = { answer, status, selected } }, [answer, status, selected])
   const eligible = round.i_am_eligible
   useEffect(() => {
     if (!needsPick || !eligible || confirmedRef.current) return
     const wait = deadline - AUTO_SUBMIT_LEAD_MS - serverNow()
     if (wait < -graceMs) return
     const timer = window.setTimeout(() => {
-      const { answer: value, status: current } = latest.current
+      const { answer: value, status: current, selected: chosen } = latest.current
       if (current !== 'editing' || confirmedRef.current || sending.current) return
       if (answerProblem(gameType, value)) return
       const key = uuid()
       setAutoSent(true)
       setStatus('pending')
       setMessage(null)
-      void saveDraft(roundId, playerId, { answer: value, pick: null, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
-      void send(value, key, null)
+      void saveDraft(roundId, playerId, { answer: value, pick: chosen, status: 'pending', idempotencyKey: key, updatedAt: Date.now() })
+      void send(value, key, chosen)
     }, Math.max(0, wait))
     return () => window.clearTimeout(timer)
   }, [needsPick, eligible, deadline, graceMs, gameType, roundId, playerId, send])

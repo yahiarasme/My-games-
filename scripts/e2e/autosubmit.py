@@ -1,5 +1,5 @@
 """Typed but not sent: at the deadline the app sends the draft for the player with the lowest
-unused value, whatever value was selected. Empty or invalid drafts send nothing.
+unused value unless the player tapped one. Empty or invalid drafts send nothing.
 Run after scripts/e2e/reset-db.sh with the stand-in and Vite running.
 """
 import os
@@ -75,8 +75,8 @@ with sync_playwright() as p:
     for pg in (host, guest):
         expect(pg.get_by_text("نتيجة السؤال 1 من 3")).to_be_visible(timeout=20_000)
     got = subs(code, 1)
-    assert got == "سارة=1950@1", got
-    ok("typed draft sent at the deadline with the lowest value (1), not the selected 3; empty draft sends nothing")
+    assert got == "سارة=1950@3", got
+    ok("typed draft sent at the deadline with the tapped value (3); empty draft sends nothing")
     expect(host.locator("li").filter(has_text="هند").get_by_text("مجاوبش")).to_be_visible()
     host.screenshot(path=f"{OUT}/auto-01-reveal.png")
 
@@ -94,7 +94,7 @@ with sync_playwright() as p:
     got = subs(code, 2)
     # Round 1's timeout already spent the host's 1, so the lowest left is 2.
     assert got == "هند=42@2", got
-    ok("invalid draft is not sent; the host's typed draft is, with the lowest value left (2)")
+    ok("invalid draft is not sent; the host's typed draft with no tapped value uses the lowest left (2)")
     browser.close()
 
 assert not errors, "\n".join(errors)
