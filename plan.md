@@ -19,7 +19,7 @@ Build a reusable platform for private group games based on knowledge, social pre
 - Minimal light-theme game UI, playful static 3D-style illustrations, purposeful motion and animated game feedback (MVP).
 
 ### V2 — Social experience
-- Room chat, emoji reactions on revealed answers, optional sounds and advanced character animations.
+- Room chat, reactions on answers (built: on the reveal and, for players who already answered, on the waiting screen), optional sounds and advanced character animations.
 - Player profiles, match history, awards, custom question packs.
 - Optional mobile packaging via Capacitor after validating the web experience.
 
@@ -82,8 +82,8 @@ Maintain separate connection status and page visibility status. Presence is advi
 - Host can disable chat for the entire room. Chat is not a reliable anti-cheat boundary against external communications.
 
 ### Emoji reactions
-- Only after answers are revealed, on specific answer cards. Initial emoji set: 😂 ❤️ 🤯 💀 👏.
-- One reaction per player per answer, change/remove allowed; no scoring impact. Rate limit and aggregate counts server-side. Optional small animations, reduced-motion support, no distracting popups during answering.
+- **Built and live.** Three sticker reactions: حرام عليك, عفارم عليك, أحلى فتي (long-press an answer). Allowed on the reveal, and (owner decision 2026-12-19, migration 029) on the waiting screen in المتكرر غلط and الأقرب صح for a player who has already answered, on the answers shown there. A player who has not answered sees no answers and cannot react; nobody reacts to their own answer. Reactions made while waiting carry over to the reveal.
+- One reaction per player per answer, change/remove allowed; no scoring impact. Aggregate counts server-side. Short sounds on devices with sound on, reduced-motion support.
 
 ## 9. Admin dashboard
 Protected admin account and server-verified admin role. CRUD games/question packs/questions/difficulty/aliases, preview questions, draft/publish/archive, CSV validation and import preview with row-level errors. Keep answer keys private. Use immutable round snapshots so editing a question does not alter a running match. Seed target: 300+ reviewed questions across three games (content target, not launch blocker for private beta).
@@ -118,18 +118,19 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | # | Slice | Status | Gate |
 |---|---|---|---|
 | 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
-| 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Built** (PR, not yet live) | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
+| 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Done, live** | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
 | 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
 | 4 | Host controls: remove player only (owner decision 2026-12-18: no pause/skip) | **Built** (migration 022) | Role + phase tests |
 | 5 | Host failover: 60 s without contact → random recently seen player | **Built** (migration 022) | Simultaneous-transfer test |
 | 6 | Integrity: visibility/paste signals, host-only alerts (modes not built) | **Built**, alerts only (migration 022) | Advisory-only, no auto penalty |
 | 7 | Admin: question bank, aliases, CSV import/export, draft/publish, difficulty filter | **Done** (built early, owner request) | Admin SQL tests + browser e2e passing; live-round isolation via round snapshots |
 | 8 | Release: PWA, motion pass, `/components` showcase, accessibility, room-expiry cleanup, load/security tests, real phones | **Cleanup + security review built** (migration 025, `docs/eshta/security-review.md`); load test skipped (<50 players) | No known critical exposure or scoring bugs |
+| — | Question selection: fresh first (per-match recency), proportional kinds, similar and related questions kept apart | **Done, live** (028, 030) | fresh_questions tests |
 | P1 | Player Identity (guest + optional Google, persistent profile, match results) | Review branch | Ownership/RLS, legacy clients, onboarding, reconnect, replay, staging OAuth |
 | P2 | Performance & statistics UI | **First slice built** (profile hub: count, stats, tiered badges; edit at /profile/edit; migration 026; no match list) | Derived from completed results; per-game and history views not built |
 | P3 | Achievements, XP, levels & leaderboards | Later | Owner-approved progression |
 | P4 | Friends, public profiles & social experience | **First slice built** (room-mate profile sheet from lobby and final standings: name, avatar, aggregates, badges; migration 027) | Friends, profiles outside a shared room and social permissions not built |
-| — | V2: chat, reactions, moderation, social polish | Later | Phase restrictions and reconnect tested |
+| — | V2: chat, reactions, moderation, social polish | Reactions **done, live** (020, 029); chat, moderation later | Phase restrictions and reconnect tested |
 
 ## 12. Critical test matrix
 | Scenario | Expected |
@@ -149,7 +150,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 | Guest edits score or deadline | Denied |
 | Concurrent scoring / retry | Scores finalized once |
 | V2 chat during question via direct API | Rejected |
-| V2 reaction before reveal | Rejected |
+| Reaction before reveal | Rejected, except an answerer reacting on the waiting screen (unique_answer, closest) |
 
 ## 13. Initial success targets
 Targets, not measured results: join within 10 seconds in normal conditions; 20 players per room; recover within 3 seconds after stable connectivity returns under test conditions; zero loss of server-confirmed answers; zero runtime AI tokens per round; no early answer leakage. Measure actual load, latency and recovery on target mobile browsers before release.
@@ -158,7 +159,7 @@ Targets, not measured results: join within 10 seconds in normal conditions; 20 p
 Keep this plan.md at repository root as scope authority. Add AGENTS.md, GAME_RULES.md, ARCHITECTURE.md EDGE_CASES.md, DESIGN_SYSTEM.md and MOTION_SYSTEM.md as implementation grows. Deliver one vertical slice at a time with small reviewed changes and tests. Do not rewrite the whole app to add a game. Keep secrets out of prompts and commits. Update plan and decision log when behavior changes.
 
 ## 15. Decisions to confirm before implementation
-Working title, branding, point values, majority tie/unanimous rules, late-join policy, exact host transfer and room expiry thresholds, data retention, question count, deployment provider. Current defaults above are proposals. Chat and reactions are intentionally V2; no real backend or app has been created by this document.
+Working title, branding, point values, majority tie/unanimous rules, late-join policy, exact host transfer and room expiry thresholds, data retention, question count, deployment provider. Current defaults above are proposals. Chat is intentionally V2 (reactions shipped); no real backend or app has been created by this document.
 
 
 ## 16. Visual direction & design system
