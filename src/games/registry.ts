@@ -15,7 +15,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'closest',
     name: 'الأقرب صح',
-    tagline: 'خمّن الرقم، وأقرب واحد يكسب.',
+    tagline: 'الأقرب صح (تاريخ، ديني، معلومات عامة). خمّن الرقم وأقرب واحد يكسب. فيه أسئلة صعبة وسهلة، هتستمتع بيها جدًا.',
     accent: 'var(--color-blue)',
     emoji: '🎯',
     available: true,
@@ -31,7 +31,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'majority',
     name: 'امشي مع الأغلبية',
-    tagline: 'مش المهم إنت شايف إيه… المهم الشلة هتختار إيه.',
+    tagline: 'امشي مع الأغلبية: مش المهم إنت شايف إيه، المهم الشلة هتختار إيه. اتوقّع صح وهتستمتع جدًا.',
     accent: 'var(--color-reward)',
     emoji: '🗳️',
     // In testing: only testers can host it (server-side). Public once the owner says go.
