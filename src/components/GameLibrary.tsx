@@ -23,7 +23,12 @@ export function GameInfo({ game, detail = false }: { game: GameCard; detail?: bo
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg leading-snug font-bold break-words">{game.name}</h2>
+          <h2 className="text-lg leading-snug font-bold break-words">
+            {game.name}
+            {game.is_testing && (
+              <span className="ms-2 inline-block rounded-full bg-reward px-2 py-0.5 align-middle text-xs font-bold">تجريبية</span>
+            )}
+          </h2>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
             <span className="flex items-center gap-1">
               <Play size={14} aria-hidden />

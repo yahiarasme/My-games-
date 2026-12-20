@@ -27,6 +27,7 @@ const MESSAGES: Record<string, string> = {
   point_pick_used: 'لعبت بالرقم ده قبل كده، اختار غيره.',
   invalid_number: 'اكتب الإجابة بالأرقام.',
   invalid_answer: 'اكتب إجابة من حرف لـ ٦٠ حرف.',
+  invalid_choice: 'اختار واحد من الاختيارات.',
   wager_closed: 'وقت الاختيار خلص.',
   review_pending: 'لسه فيه إجابات مستنية حكمك.',
   invalid_request: 'الطلب ده منفعش. جرّب تاني.',

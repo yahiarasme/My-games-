@@ -26,8 +26,8 @@ $$;
 insert into app_private.admins (user_id, email) values (gen_random_uuid(), 'Owner@Example.com')
   on conflict do nothing;
 insert into app_private.game_testers (email) values ('friend@example.com') on conflict do nothing;
-insert into app_private.library_games (name, author, description, game_type, status)
-values ('امشي مع الأغلبية', 'قشطة', 'لعبة تجريبية', 'majority', 'published');
+-- The migration's card uses the starter pack; point it at this test pool.
+update app_private.library_games set pack_id = null where game_type = 'majority';
 
 create or replace function tests.maj_game() returns uuid language sql security definer as $$
   select id from app_private.library_games where game_type = 'majority' order by updated_at desc limit 1 $$;

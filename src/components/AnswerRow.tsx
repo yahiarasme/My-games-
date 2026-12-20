@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { incidentText } from '@/lib/incidents'
 import type { AnswerReaction, Incident, PlayerView, RevealResult } from '@/lib/types'
 
-export function AnswerRow({ player, mine, answer, result, reactions, index, animateIn, onReview, busy, flags }: {
+export function AnswerRow({ player, mine, answer, result, reactions, index, animateIn, onReview, busy, flags, note }: {
   player: PlayerView
   mine: boolean
   answer: string | null
@@ -20,6 +20,8 @@ export function AnswerRow({ player, mine, answer, result, reactions, index, anim
   busy?: boolean
   /** host only: advisory screen-exit and paste signals */
   flags?: Incident[]
+  /** a short playful tag under the name (cosmetic) */
+  note?: string
 }) {
   const pending = result?.status === 'unknown'
   const accepted = result?.status === 'accepted'
@@ -87,6 +89,7 @@ export function AnswerRow({ player, mine, answer, result, reactions, index, anim
             {verdict && <span className={duplicate && mine ? 'block text-xs font-semibold text-error' : 'sr-only'}>{verdict}</span>}
           </div>
         </div>
+        {note && <p className="ms-11 text-xs font-bold text-ink-soft">{note}</p>}
         {flags?.length ? (
           <p className="ms-10 text-xs font-semibold text-ink-soft">
             ⚠️ {flags.map(f => incidentText(f.kind, f.count)).join('، ')}

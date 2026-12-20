@@ -13,6 +13,8 @@ import { Card } from '@/components/ui/card'
 import { ClosestInput } from '@/games/closest/ClosestInput'
 import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
+import { MajorityInput } from '@/games/majority/MajorityInput'
+import { MajorityWaiting } from '@/games/majority/MajorityWaiting'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/cn'
@@ -33,6 +35,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const flip = useFirstSeen(round.is_final ? 'flip:' + round.id : null)
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
+  const majority = round.game_type === 'majority'
   const showLive = round.my_submission !== null
   const values = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
   const lowest = values.find(value => !round.my_used_picks.includes(value))
@@ -50,12 +53,12 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const label = status === 'confirmed' ? 'قشطة، وصلت! ✓'
     : status === 'pending' ? 'بنبعت…'
     : status === 'rejected' ? 'إجابتك متقبلتش'
-    : locked ? 'الوقت خلص!' : 'ابعت'
+    : locked ? 'الوقت خلص!' : majority ? 'ثبّت اختياري' : 'ابعت'
 
   return (
     <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
-        {numeric && !round.is_final && (
+        {(numeric || majority) && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
             <span className="font-bold">السؤال {round.round_number} من {round.total_rounds} · {DIFFICULTY[round.question.difficulty]}</span>
             <span aria-live="polite">جاوبوا <bdi dir="ltr" className="num">{round.submitted_count}/{round.eligible_count}</bdi></span>
@@ -73,24 +76,39 @@ function RoundQuestion({ snap, round, refresh }: Props) {
             event.preventDefault()
             if (canSend) void submit()
           }}>
-            <div className="flex items-center gap-2 answer-box rounded-xl bg-bg p-1.5 ps-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink">
-              {numeric ? (
-                <ClosestInput value={answer} onChange={setAnswer} editable={editable} unit={round.question.unit} />
-              ) : (
-                <UniqueInput value={answer} onChange={setAnswer} editable={editable} />
-              )}
-              <button
-                type="submit"
-                aria-label={label}
-                disabled={!canSend}
-                className={cn('grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-ink',
-                  status === 'confirmed' ? 'bg-success' : !canSend && 'bg-line text-ink-soft')}
-              >
-                {status === 'confirmed' ? <Check className={canStamp ? 'receipt-tick' : ''} aria-hidden /> : status === 'pending'
-                  ? <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                  : <ArrowLeft aria-hidden />}
-              </button>
-            </div>
+            {majority ? (
+              <div className="flex flex-col gap-3">
+                <MajorityInput options={round.question.options ?? []} value={answer} onChange={setAnswer} editable={editable} />
+                <button
+                  type="submit"
+                  disabled={!canSend}
+                  className={cn('flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-ink',
+                    status === 'confirmed' ? 'bg-success text-white' : !canSend && 'bg-line text-ink-soft')}
+                >
+                  {status === 'pending' && <Loader2 aria-hidden className="size-5 animate-spin motion-reduce:animate-none" />}
+                  {label}
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 answer-box rounded-xl bg-bg p-1.5 ps-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-ink">
+                {numeric ? (
+                  <ClosestInput value={answer} onChange={setAnswer} editable={editable} unit={round.question.unit} />
+                ) : (
+                  <UniqueInput value={answer} onChange={setAnswer} editable={editable} />
+                )}
+                <button
+                  type="submit"
+                  aria-label={label}
+                  disabled={!canSend}
+                  className={cn('grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-ink',
+                    status === 'confirmed' ? 'bg-success' : !canSend && 'bg-line text-ink-soft')}
+                >
+                  {status === 'confirmed' ? <Check className={canStamp ? 'receipt-tick' : ''} aria-hidden /> : status === 'pending'
+                    ? <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                    : <ArrowLeft aria-hidden />}
+                </button>
+              </div>
+            )}
             <p role="status" className={cn('mt-2 text-center text-sm text-ink-soft empty:hidden', canStamp && status === 'confirmed' && 'receipt-stamp')}>
               {message ?? (status === 'confirmed' ? (
                 <span className="inline-flex flex-wrap items-center justify-center gap-1">
@@ -147,7 +165,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       )}
 
       {snap.me.is_host && <HostAlerts incidents={round.incidents} players={snap.players} />}
-      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
+      {showLive && majority && <MajorityWaiting stamp={canStamp} waiting={waiting} round={round} />}
+      {showLive && !majority && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}

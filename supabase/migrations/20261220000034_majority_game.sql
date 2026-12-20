@@ -48,6 +48,17 @@ from app_private.library_games g join public.game_types t on t.id=g.game_type
 left join public.question_packs p on p.id=g.pack_id;
 revoke all on app_private.library_cards from public, anon, authenticated;
 
+-- The library card, tied to the starter pack (docs/eshta/majority.md §7). Its questions arrive
+-- as drafts through the admin CSV import; the card shows (to testers) once some are published.
+insert into public.question_packs (name, status) values ('امشي مع الأغلبية – الدفعة الأولى', 'published')
+on conflict (name) do nothing;
+insert into app_private.library_games (name, author, description, game_type, pack_id, status)
+select 'امشي مع الأغلبية', 'قِشطة',
+       'اختار الإجابة اللي هتختارها أغلب الشلة. لو طلعت مع الأغلبية تكسب نقطك!',
+       'majority', k.id, 'published'
+  from public.question_packs k where k.name = 'امشي مع الأغلبية – الدفعة الأولى'
+on conflict (name) do nothing;
+
 -- Settings: games in testing for testers, or for a room that already has that game.
 CREATE OR REPLACE FUNCTION public.update_room_settings(p_room_id uuid, p_game_type text, p_rounds integer, p_answer_seconds integer, p_difficulties text[] DEFAULT '{}'::text[])
  RETURNS void
