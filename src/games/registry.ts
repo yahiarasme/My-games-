@@ -34,8 +34,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'امشي مع الأغلبية: مش المهم إنت شايف إيه، المهم الشلة هتختار إيه. اتوقّع صح وهتستمتع جدًا.',
     accent: 'var(--color-reward)',
     emoji: '🗳️',
-    // In testing: only testers can host it (server-side). Public once the owner says go.
-    available: false,
+    available: true,
   },
 ]
 
