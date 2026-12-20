@@ -74,6 +74,10 @@ export const api = {
   reactToAnswer: (roundId: string, target: string, kind: ReactionKind | null) =>
     rpc<void>('set_answer_reaction', { p_round_id: roundId, p_target_id: target, p_kind: kind }),
   setScoreboard: (roundId: string, visible: boolean) => rpc<void>('set_scoreboard', { p_round_id: roundId, p_visible: visible }),
+  /** Testers only (admin or listed tester): fake players so one person can try a game. */
+  canUseBots: () => rpc<boolean>('can_use_test_bots', {}),
+  addBots: (roomId: string, count: number) => rpc<number>('add_test_bots', { p_room_id: roomId, p_count: count }),
+  botsPlay: (roomId: string) => rpc<number>('bots_play', { p_room_id: roomId }),
   /** Host only. */
   removePlayer: (roomId: string, playerId: string) => rpc<void>('remove_player', { p_room_id: roomId, p_player_id: playerId }),
   /** Advisory only: tells the host a player left the screen or pasted while answering. */

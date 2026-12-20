@@ -126,3 +126,53 @@ export function HostBar({ snap, refresh }: { snap: RoomSnapshot; refresh: () => 
     </>
   )
 }
+
+/** Testers only: adds bots to the lobby. Hidden for everyone else. */
+export function TestBots({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
+  const [allowed, setAllowed] = useState(false)
+  const { busy, error, run } = useAction(refresh)
+  useEffect(() => {
+    let live = true
+    api.canUseBots().then(ok => { if (live) setAllowed(ok === true) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  if (!allowed || snap.room.phase !== 'LOBBY') return null
+  const room = 20 - snap.players.length
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="test-bots">
+      <h2 id="test-bots" className="font-bold">بوتات للتجربة</h2>
+      <p className="text-xs text-ink-soft">بتدخل أوضتك وتجاوب لوحدها عشان تجرّب اللعبة. بتظهر لك إنت بس كأدمن.</p>
+      <div className="flex gap-2">
+        {[3, 5, 7].map(n => (
+          <Button key={n} size="sm" variant="secondary" disabled={busy || n > room}
+            onClick={() => run(async () => { await api.addBots(snap.room.id, n) })}>
+            + {n} بوتات
+          </Button>
+        ))}
+      </div>
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    </section>
+  )
+}
+
+/** Host's tab drives the bots: after each change in the room, bots that owe an action act after a short pause. */
+export function useBotDriver(snap: RoomSnapshot | null, refresh: () => Promise<void>) {
+  const [allowed, setAllowed] = useState(false)
+  const isHost = snap?.me.is_host === true
+  useEffect(() => {
+    if (!isHost) return
+    let live = true
+    api.canUseBots().then(ok => { if (live) setAllowed(ok === true) }).catch(() => {})
+    return () => { live = false }
+  }, [isHost])
+  const roomId = snap?.room.id
+  const phase = snap?.room.phase
+  const version = snap?.room.state_version
+  useEffect(() => {
+    if (!allowed || !roomId || (phase !== 'ANSWERING' && phase !== 'WAGER')) return
+    const timer = window.setTimeout(() => {
+      api.botsPlay(roomId).then(n => { if (n > 0) void refresh() }).catch(() => {})
+    }, 1500 + Math.random() * 2500)
+    return () => window.clearTimeout(timer)
+  }, [allowed, roomId, phase, version, refresh])
+}
