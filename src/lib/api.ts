@@ -49,6 +49,9 @@ export const api = {
       p_difficulties: [],
     }),
 
+  changeGame: (roomId: string, gameId: string, rounds: number, answerSeconds: number) =>
+    rpc<void>('change_room_game', { p_room_id: roomId, p_game_id: gameId, p_rounds: rounds, p_answer_seconds: answerSeconds }),
+
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 
   submitAnswer: (roundId: string, answer: string, idempotencyKey: string, pick: number | null) =>
