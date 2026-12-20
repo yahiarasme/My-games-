@@ -19,6 +19,9 @@ run -f supabase/tests/engine.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PA
 echo "== admin tests"
 run -f supabase/tests/admin.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== change game"
+run -f supabase/tests/change_game.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== fresh questions"
 run -f supabase/tests/fresh_questions.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
