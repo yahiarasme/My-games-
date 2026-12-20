@@ -28,6 +28,9 @@ run -f supabase/tests/final_wager.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p
 echo "== closest final wager"
 run -f supabase/tests/closest_wager.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== امشي مع الأغلبية"
+run -f supabase/tests/majority.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== host tools"
 run -f supabase/tests/host_tools.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 

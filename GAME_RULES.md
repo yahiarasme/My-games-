@@ -49,11 +49,19 @@ The server applies every rule; clients only display results.
 - Rule module: `app_private.score_unique`.
 - **Final wager question** (after the last round, before the leaderboard): players vote among available levels (most votes wins, ties random). The question must match both its stored difficulty and its canonical answer count (hard 3–7, medium 7–15, easy 16+). Aliases and player count do not affect the bands. Each player stakes **20** or **0** (private until the reveal; no choice = 0). After stakes, draw randomly among equally fresh matches, excluding questions already played this match. The final is played with the normal rules: stake 20 scores **+20** for an accepted, unique answer and **−20** otherwise (including no answer); stake 0 never changes the score but the answer still counts as a duplicate against others. Host verdicts apply as usual. Scores can go negative. Players who join during the wager only watch. If no spare question exists the leaderboard comes straight after the last round.
 
-## الأغلبية تكسب — majority wins ⏳ slice 3
+## امشي مع الأغلبية (was الأغلبية تكسب) — majority wins 🧪 built, testers only (slice 3)
 
-- Input: multiple choice first; free text later.
-- Score (proposed): everyone who picked the most-chosen option earns their own selected value. Tied leading options all score. A unanimous choice scores for everyone.
-- There is no correct answer; questions must not define one.
+Plan and reasoning: [docs/eshta/majority.md](docs/eshta/majority.md). Owner decisions 2026-12-20.
+
+- Input: tap one of the round's options (2–6, usually 4), then send. Changeable until sent. The options are shuffled once per round on the server and everyone sees the same order. A choice not in the round's options is refused (`invalid_choice`). A tapped but unsent choice is sent at the deadline like any draft.
+- Score: an option wins when it has the most votes **and at least 2**. Every option tied for the most votes wins. Everyone who picked a winning option earns their own chosen value; everyone else earns 0 and spends their value. If no option has 2 votes (everyone alone), nobody wins. Unanimous: everyone wins. Only accepted answers from eligible players count; a timeout counts for nothing and spends the lowest value.
+- Nothing shows before the reveal: no per-option counts and no other player's choice, even for players who answered and for the host (no live answers in this game). The waiting screen shows your own choice and how many answered.
+- Reveal: every option with its votes (most first, zero included), «الأغلبية 👑» on the winners, each player's choice and value. A player who is the only one on a losing option, while another option won, gets the cosmetic tag «خالف تُعرف 😎». Banners for unanimous and everyone-alone rounds. Reactions work on the reveal as in the other games.
+- No host review in this game: the result is a count (`review_player_answer` refuses it).
+- Final wager: same vote and 0-or-20 stake; drawn by stored difficulty only. Stake 20 pays +20 with the majority and −20 otherwise (including no answer); a 0 stake still counts as a vote.
+- Difficulty means how split a room is likely to be (easy: one obvious favorite; hard: near even).
+- Testing switch (owner decision 2026-12-20): `game_types.is_testing`. The game, its library card and its room settings are available only to testers: a signed-in (not guest) player whose email is an admin's email or is listed in `app_private.game_testers`, or an admin session. Friends join a tester's room by code as usual. Going public = set `is_enabled` true.
+- Rule module: `app_private.score_majority`.
 
 ### Host answer toggle
 Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.

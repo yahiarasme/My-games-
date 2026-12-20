@@ -49,7 +49,13 @@ export interface RevealResult {
   same_count?: number | null
   /** final question only: the 20 or 0 the player staked */
   stake?: number | null
+  /** امشي مع الأغلبية only: votes for this player's option, and how it went */
+  votes?: number | null
+  outcome?: MajorityOutcome
 }
+
+/** majority: with the winners; minority: lost; alone: the only one on an option that lost; no_answer */
+export type MajorityOutcome = 'majority' | 'minority' | 'alone' | 'no_answer'
 
 /** accepted = counts; unknown = waiting for the host; rejected = wrong; none = no answer. */
 export type AnswerStatus = 'accepted' | 'unknown' | 'rejected' | 'none'
@@ -94,6 +100,8 @@ export interface RoundView {
   reveal?: {
     numeric_target: number | null
     accepted_answers?: string[]
+    /** امشي مع الأغلبية only: every option in the round's order, with its votes */
+    options?: { text: string; votes: number }[]
     results: RevealResult[]
   }
 }
@@ -168,10 +176,12 @@ export interface LibraryGame {
   plays: number
   questions: number
   is_enabled: boolean
+  /** a game still in testing, visible to testers only */
+  is_testing?: boolean
 }
 
 export type GameCard = Pick<LibraryGame,
-  'id' | 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'updated_at' | 'plays' | 'questions'
+  'id' | 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'updated_at' | 'plays' | 'questions' | 'is_testing'
 >
 
 export type GameForm = Pick<LibraryGame, 'name' | 'author' | 'description' | 'cover' | 'game_type' | 'pack_id' | 'status'> & { id?: string }

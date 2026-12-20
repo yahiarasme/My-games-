@@ -30,10 +30,11 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'majority',
-    name: 'الأغلبية تكسب',
-    tagline: 'خمّن أغلب الشلة هتقول إيه.',
+    name: 'امشي مع الأغلبية',
+    tagline: 'مش المهم إنت شايف إيه… المهم الشلة هتختار إيه.',
     accent: 'var(--color-reward)',
     emoji: '🗳️',
+    // In testing: only testers can host it (server-side). Public once the owner says go.
     available: false,
   },
 ]

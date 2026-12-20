@@ -29,7 +29,7 @@ Build a reusable platform for private group games based on knowledge, social pre
 |---|---|---|
 | المتكرر غلط | Free text | Each valid canonical answer submitted by exactly one eligible player earns the player’s pick. Duplicates and invalid answers earn 0. |
 | الأقرب صح | Number | All eligible players tied for the smallest absolute distance from the target earn their own one-use point picks. |
-| الأغلبية تكسب | Multiple choice initially; free text later | No objectively correct answer. All players selecting the most frequent option earn their own picks. Tied leaders all win. |
+| امشي مع الأغلبية | Multiple choice initially; free text later | No objectively correct answer. Players on the most-chosen option(s) earn their own picks when it has 2+ votes. Tied leaders all win. |
 
 In every game, players spend one value per eligible regular round. No submission earns zero and spends the lowest unused value. A unanimous majority earns points for all by default. For a round with no eligible submissions, everyone earns zero. These are proposed defaults; confirm alternative scoring before coding. Freeze eligible players at round start; late joiners spectate until next round. Disqualified answers are excluded from scoring and frequency counts. Normalize Arabic digits, whitespace, diacritics and common alef variants; use per-question aliases for semantic equivalence. Do not merge distinct answers indiscriminately. Unknown free-text answers may be reviewed by host before scoring. Review actions are auditable. No AI inference required at runtime.
 
@@ -120,7 +120,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 |---|---|---|---|
 | 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
 | 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Done, live** | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
-| 3 | الأغلبية تكسب: choice input, majority + tie rules | | Majority/tie/unanimous tests |
+| 3 | امشي مع الأغلبية (was الأغلبية تكسب): choice input, majority + tie rules | **Built, testers only** (migration 034) — [docs/eshta/majority.md](docs/eshta/majority.md) | Majority/tie/unanimous tests + owner playtests (admin-only until then) |
 | 4 | Host controls: remove player only (owner decision 2026-12-18: no pause/skip) | **Built** (migration 022) | Role + phase tests |
 | 5 | Host failover: 60 s without contact → random recently seen player | **Built** (migration 022) | Simultaneous-transfer test |
 | 6 | Integrity: visibility/paste signals, host-only alerts (modes not built) | **Built**, alerts only (migration 022) | Advisory-only, no auto penalty |

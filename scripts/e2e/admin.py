@@ -113,7 +113,7 @@ with sync_playwright() as p:
     # Majority question
     admin.get_by_role("button", name="سؤال جديد").first.click()
     dialog = admin.get_by_role("dialog", name="سؤال جديد")
-    dialog.get_by_role("radio", name=re.compile("الأغلبية تكسب")).click()
+    dialog.get_by_role("radio", name=re.compile("امشي مع الأغلبية")).click()
     dialog.get_by_label("نص السؤال").fill("شاي ولا قهوة؟")
     dialog.get_by_label("الخيار 1").fill("شاي")
     dialog.get_by_label("الخيار 2").fill("قهوة")

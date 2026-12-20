@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { ClosestReveal } from '@/games/closest/ClosestReveal'
 import { UniqueReveal } from '@/games/unique/UniqueReveal'
+import { MajorityReveal } from '@/games/majority/MajorityReveal'
 import { useAction } from '@/hooks/useAction'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
@@ -21,11 +22,13 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const [standings, setStandings] = useState(false)
   const unique = round.game_type === 'unique_answer'
   const pending = round.reveal?.results.filter(r => r.status === 'unknown') ?? []
-  const review = snap.me.is_host
+  const majority = round.game_type === 'majority'
+  // No host review in امشي مع الأغلبية: the result is a vote count.
+  const review = snap.me.is_host && !majority
     ? (playerId: string, correct: boolean) => run(() => api.reviewPlayer(round.id, playerId, correct))
     : undefined
   const showing = round.showing_scores
-  const Result = unique ? UniqueReveal : ClosestReveal
+  const Result = majority ? MajorityReveal : unique ? UniqueReveal : ClosestReveal
 
   return (
     <Screen

@@ -10,7 +10,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 |---|---|---|
 | الأقرب صح | Live | Give the closest number to the target. Tied players can all win. |
 | المتكرر غلط | Live | Give a valid answer that nobody else submitted. Alternate spellings of the same answer count as duplicates. |
-| الأغلبية تكسب | Question editor only | Planned game where the most popular choice wins. |
+| امشي مع الأغلبية | Built, testers only | The most-chosen option wins (needs 2+ votes; ties all win). Hidden from everyone but testers until playtested. |
 
 ## Player identity — Phase 1
 
@@ -57,7 +57,7 @@ Use the speaker in the room header or on the question timer. Hosts start with so
 
 Sign in at `/admin` with an email and password that has been made an admin.
 
-- Questions for all three games: الأقرب صح (number + unit), المتكرر غلط (accepted answers + alternative spellings), الأغلبية تكسب (2–6 options).
+- Questions for all three games: الأقرب صح (number + unit), المتكرر غلط (accepted answers + alternative spellings), امشي مع الأغلبية (2–6 options).
 - Search and filter by game, difficulty, status and pack; publish, draft or archive in bulk.
 - Packs: a question inside a pack is only used in games when the pack is published.
 - CSV import (template inside the panel): every row is checked and nothing is saved until all rows are valid. CSV export in the same format.

@@ -6,7 +6,7 @@
 |---|---|---|
 | المتكرر غلط | Valid answers that nobody else submits earn points; duplicate answers earn none. | Free text |
 | الأقرب صح | The smallest absolute distance to a known numeric target wins. | Number |
-| الأغلبية تكسب (planned) | The most frequently selected answer wins. There is no objectively correct answer. | Multiple choice initially; free text later |
+| امشي مع الأغلبية (testers only) | The most-chosen option wins when it has 2+ votes; tied leaders all win. No correct answer, no host review. | Multiple choice |
 
 ### Shared scoring decision (2026-12-17)
 
