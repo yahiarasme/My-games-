@@ -160,13 +160,13 @@ begin
   perform tests.expect_error(format('select public.submit_answer(%L, ''كاكاو'', gen_random_uuid())', rd.id), 'invalid_choice');
   perform public.submit_answer(rd.id, 'شاي', gen_random_uuid());
   snap := public.get_room_snapshot(rcode);
-  perform tests.ok(not (snap -> 'round' ? 'live_answers') and not (snap -> 'round' ? 'reveal')
-                   and position('votes' in snap::text) = 0, 'majority: a player who answered sees no counts or choices');
+  perform tests.ok(snap #> '{round,live_answers}' @> '[{"answer":"شاي"}]' and not (snap -> 'round' ? 'reveal')
+                   and position('votes' in snap::text) = 0, 'majority: a player who answered sees live choices, no counts');
   perform tests.maj_login(1);
   snap := public.get_room_snapshot(rcode);
   perform tests.ok(not (snap -> 'round' ? 'live_answers') and (snap #>> '{round,submitted_count}')::int = 1
                    and position('"شاي"' in coalesce(snap #>> '{round,my_submission}', '')) = 0,
-                   'majority: the host sees only how many answered');
+                   'majority: a player who has not answered sees only how many answered');
 
   -- p1, p2, p3 tea (p1 stakes 2); p4 coffee; p5 juice.
   perform tests.maj_login(1); perform public.submit_answer(rd.id, 'شاي', gen_random_uuid(), 2);

@@ -23,7 +23,7 @@ Everything in GAME_RULES.md "Shared rules" applies unchanged (frozen eligible pl
 | 2-player room | Same option → both win; different → nobody. Falls out of the rules above. |
 | Counted votes | Only accepted submissions from eligible players. Timeouts and spectators don't count toward any option. |
 | Award | Winners earn their own pick via `app_private.regular_award(rd, player, chosen, won)`. Losers spend their pick and earn 0. |
-| Live answers | **None.** No per-option counts and no other players' choices before reveal — only the existing "X of Y answered". Seeing the crowd would let players copy it. The waiting-screen exception for `unique_answer`/`closest` does **not** apply. |
+| Live answers | After you choose, you see live what everyone who already answered chose, same as the other games *(owner, 2026-12-20; replaces "none")*. Players still choosing see only "X of Y answered". No per-option counts and no winners before the reveal. |
 | Host review | **None** in this game: the result is pure arithmetic, there's no verdict to judge. No pencil on scores; `review_player_answer` refuses it (`invalid_request`). *(owner, 2026-12-20 — exception to the shared host-toggle rule)* |
 | Reactions | On the reveal only (on each player's row), same three stickers. None on the waiting screen. |
 | Option order | Shuffled **once per round** on the server and frozen in `question_snapshot`; everyone sees the same order. Reduces first-option bias, keeps "pick the second one" discussion possible. |
@@ -59,7 +59,7 @@ The final wager draws by stored difficulty only (no answer-count bands like ال
 - `submit_answer` accepts the option's text and refuses anything not in the round's options (`invalid_choice`). Stored as `normalized_answer`.
 - `app_private.score_majority`: counts accepted eligible votes per option; winners have the top count and ≥ 2. Every eligible player goes through `regular_award`; `detail` keeps `votes` and `outcome` (`majority` | `minority` | `alone` | `no_answer`). The final wager settles ±stake like the other games.
 - `finalize_round`, `next_round`, `start_wager` and the snapshot's `next_is_final` include `majority`.
-- `get_room_snapshot`: no live answers for this game. At `REVEAL`: `reveal.options` (every option in round order with its votes) and per-player `votes`, `outcome`.
+- `get_room_snapshot`: `live_answers` for players who already chose (migration 035), as in the other games. At `REVEAL`: `reveal.options` (every option in round order with its votes) and per-player `votes`, `outcome`.
 - Testing switch: `game_types.is_testing`, `app_private.game_testers`, `app_private.is_tester()`. `library_cards.is_enabled` is true for testers on a testing game, so listing, hosting and the lobby card keep their checks; `update_room_settings` allows a testing game for testers or a room that already has it (host failover). Cards carry `is_testing` for the «تجريبية» label.
 - The migration adds the published pack «امشي مع الأغلبية – الدفعة الأولى» and the library card linked to it. Importing `supabase/seed/majority_starter.csv` fills the pack with drafts.
 - Frontend: `src/games/majority/` (`MajorityInput`, `MajorityWaiting`, `MajorityReveal`, `majority.ts`). Question and Reveal screens branch on the game; no review button for this game.
@@ -75,7 +75,7 @@ The final wager draws by stored difficulty only (no answer-count bands like ال
 | Submit | ثبّت اختياري |
 | Winning label | الأغلبية |
 | Alone tag | خالف تُعرف 😎 |
-| After sending | اختيارات الباقيين هتبان مع النتيجة |
+| After sending | live list of everyone's choices so far (same as the other games) |
 | All alone | كل واحد في حتة! محدش كسب المرة دي |
 | Unanimous | الشلة كلها على قلب واحد 🎉 |
 | Lobby rule summary | اختار الإجابة اللي هتختارها أغلب الشلة. لو طلعت مع الأغلبية تكسب نقطك. |

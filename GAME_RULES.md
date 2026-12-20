@@ -20,7 +20,7 @@ The server applies every rule; clients only display results.
 - Cheat alerts (advisory): while a player can still answer, leaving the page and pasting are reported to the host only, with a count, live and next to that player's answer at the reveal. They never change scores. The lobby tells players about it.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
-  - Exception (owner decisions: المتكرر غلط 2026-12-16, الأقرب صح 2026-12-18): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
+  - Exception (owner decisions: المتكرر غلط 2026-12-16, الأقرب صح 2026-12-18, امشي مع الأغلبية 2026-12-20): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
 
 ## Question bank (admin)
 
@@ -55,7 +55,7 @@ Plan and reasoning: [docs/eshta/majority.md](docs/eshta/majority.md). Owner deci
 
 - Input: tap one of the round's options (2–6, usually 4), then send. Changeable until sent. The options are shuffled once per round on the server and everyone sees the same order. A choice not in the round's options is refused (`invalid_choice`). A tapped but unsent choice is sent at the deadline like any draft.
 - Score: an option wins when it has the most votes **and at least 2**. Every option tied for the most votes wins. Everyone who picked a winning option earns their own chosen value; everyone else earns 0 and spends their value. If no option has 2 votes (everyone alone), nobody wins. Unanimous: everyone wins. Only accepted answers from eligible players count; a timeout counts for nothing and spends the lowest value.
-- Nothing shows before the reveal: no per-option counts and no other player's choice, even for players who answered and for the host (no live answers in this game). The waiting screen shows your own choice and how many answered.
+- Live answers work like the other games: once you've chosen you see, live, what everyone who answered chose (owner, 2026-12-20). Players still choosing see only how many answered. Per-option counts and winners wait for the reveal.
 - Reveal: every option with its votes (most first, zero included), «الأغلبية 👑» on the winners, each player's choice and value. A player who is the only one on a losing option, while another option won, gets the cosmetic tag «خالف تُعرف 😎». Banners for unanimous and everyone-alone rounds. Reactions work on the reveal as in the other games.
 - No host review in this game: the result is a count (`review_player_answer` refuses it).
 - Final wager: same vote and 0-or-20 stake; drawn by stored difficulty only. Stake 20 pays +20 with the majority and −20 otherwise (including no answer); a 0 stake still counts as a vote.
