@@ -5,7 +5,7 @@ import { RoomChat } from '@/components/RoomChat'
 import { Loader2 } from 'lucide-react'
 import { ConnectionBanner } from '@/components/ConnectionBanner'
 import { HostChangeNotice } from '@/components/HostChangeNotice'
-import { HostBar } from '@/components/HostSettings'
+import { HostBar, useBotDriver } from '@/components/HostSettings'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -34,6 +34,7 @@ function Rejoin({ code, refresh }: { code: string; refresh: () => Promise<void> 
 export function RoomPage({ code }: { code: string }) {
   const { snapshot, fatal, connection, onlinePlayers, refresh } = useRoom(code)
   const route = useRoute()
+  useBotDriver(snapshot, refresh)
 
   if (fatal?.code === 'not_a_member') return <JoinRoom code={code} onJoined={() => void refresh()} />
 

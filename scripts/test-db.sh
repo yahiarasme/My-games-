@@ -34,6 +34,9 @@ run -f supabase/tests/closest_wager.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  /
 echo "== امشي مع الأغلبية"
 run -f supabase/tests/majority.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== test bots"
+run -f supabase/tests/test_bots.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== host tools"
 run -f supabase/tests/host_tools.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
