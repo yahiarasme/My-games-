@@ -1,7 +1,7 @@
 # امشي مع الأغلبية — slice 3 plan
 
 > Third Qeshta game. Replaces the working name «الأغلبية تكسب» (owner, 2026-12-19). Game id stays `majority`.
-> Status: **plan, not built.** Defaults marked *(proposed)* need owner confirmation before coding (see §9).
+> Status: **plan, not built.** Rules confirmed by the owner on 2026-12-20 (see §9).
 
 ## 1. The game in one line
 
@@ -17,14 +17,14 @@ Everything in GAME_RULES.md "Shared rules" applies unchanged (frozen eligible pl
 |---|---|
 | Input | Tap one option. Changeable until submitted; locked after the server confirms. |
 | Win condition | You win if your option is among the **most-chosen** options **and** that option has **at least 2 votes**. |
-| Ties | All leading options win (e.g. 4 players split 2–2: everyone wins). *(proposed — plan.md default)* |
+| Ties | All leading options win as long as each has 2+ votes (e.g. 4 players split 2–2: everyone wins). *(owner, 2026-12-20)* |
 | Everyone alone | If no option has 2+ votes (everyone picked something different), **nobody wins** the round. |
 | Unanimous | Everyone wins. |
 | 2-player room | Same option → both win; different → nobody. Falls out of the rules above. |
 | Counted votes | Only accepted submissions from eligible players. Timeouts and spectators don't count toward any option. |
 | Award | Winners earn their own pick via `app_private.regular_award(rd, player, chosen, won)`. Losers spend their pick and earn 0. |
 | Live answers | **None.** No per-option counts and no other players' choices before reveal — only the existing "X of Y answered". Seeing the crowd would let players copy it. The waiting-screen exception for `unique_answer`/`closest` does **not** apply. |
-| Host review | **Disabled** for this game: the result is pure arithmetic, there's no verdict to judge. No pencil on scores. *(proposed — deviation from the shared "host toggles in both games" rule)* |
+| Host review | **None** in this game: the result is pure arithmetic, there's no verdict to judge. No pencil on scores. *(owner, 2026-12-20 — exception to the shared host-toggle rule)* |
 | Reactions | On the reveal only (on each player's row), same three stickers. None on the waiting screen. |
 | Option order | Shuffled **once per round** on the server and frozen in `question_snapshot`; everyone sees the same order. Reduces first-option bias, keeps "pick the second one" discussion possible. |
 
@@ -48,10 +48,9 @@ The final wager draws by stored difficulty only (no answer-count bands like ال
 2. Bars fill with a counter (350–600 ms) and stacked player avatars on each bar.
 3. Winning option(s): gold `reward` accent + label **«الأغلبية»**. Not color alone: label + icon.
 4. Each player row below (existing layout): avatar, name, chosen option, spent pick in green (win) or red (loss).
-5. A player whose option got exactly 1 vote while another option got 2+ gets a playful tag **«لوحدك 🐑»**. Cosmetic only, no score effect.
-6. Everyone alone → banner **«كل واحد في حتة! محدش كسب المرة دي»**.
-7. Unanimous → banner **«الشلة كلها على قلب واحد 🎉»** + bounded confetti (via `useFirstSeen`, no replay on reconnect).
-8. Reduced motion: no reorder/fill animation, static final state.
+5. Everyone alone → banner **«كل واحد في حتة! محدش كسب المرة دي»**.
+6. Unanimous → banner **«الشلة كلها على قلب واحد 🎉»** + bounded confetti (via `useFirstSeen`, no replay on reconnect).
+7. Reduced motion: no reorder/fill animation, static final state.
 
 ## 4. Engineering (follow docs/eshta/scoring.md "Adding a game")
 
@@ -61,7 +60,7 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 - **`submit_answer`:** for `majority`, accept `p_answer` = option id as text. Validate it exists in the round's snapshot. Store `canonical_answer` = id, `raw_answer` = option text. Existing idempotency, pick validation and deadline rules unchanged.
 - **`app_private.score_majority(round_id)`:** count accepted eligible submissions per option id; `max_count`; winners = submitters whose option has `count = max_count` and `max_count >= 2`. Call `regular_award` for **every** eligible player (non-submitters with `won = false`). Final round → settle via `final_wagers` like the other games.
 - **`finalize_round`:** add the `majority` branch.
-- **`get_room_snapshot`:** before `REVEAL`, never expose options' counts or anyone's choice (own choice allowed to the caller only, as today). At `REVEAL`: `option_counts[]`, `winning_option_ids[]`, per-player `option_id`, `outcome` (`majority` | `minority` | `alone` | `no_answer`), and `round_kind` (`normal` | `unanimous` | `all_alone`).
+- **`get_room_snapshot`:** before `REVEAL`, never expose options' counts or anyone's choice (own choice allowed to the caller only, as today). At `REVEAL`: `option_counts[]`, `winning_option_ids[]`, per-player `option_id`, `outcome` (`majority` | `minority` | `no_answer`), and `round_kind` (`normal` | `unanimous` | `all_alone`).
 - **Host toggle RPC:** reject with `app_private.fail('review_not_supported')` for `majority`; add the Arabic message in `src/lib/errors.ts`.
 - **Question selection:** reuse fresh-first ordering and the prompt-word "related questions" rule (the non-`unique_answer` branch). No unit grouping.
 - **Validation:** keep `validate_question` at 2–6 options; the editor shows a soft hint when count isn't 3–5. Add a check that options are unique after Arabic normalization.
@@ -78,7 +77,6 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 | Submit | ثبّت اختياري |
 | Waiting | مستنيين الباقي يختاروا… |
 | Winning label | الأغلبية |
-| Alone tag | لوحدك 🐑 |
 | All alone | كل واحد في حتة! محدش كسب المرة دي |
 | Unanimous | الشلة كلها على قلب واحد 🎉 |
 | Lobby rule summary | اختار الإجابة اللي هتختارها أغلب الشلة. لو طلعت مع الأغلبية تكسب نقطك. |
@@ -86,7 +84,13 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 
 ## 6. Tests and gate
 
-Gate to enable the game: all below pass + **60 published questions** (§7).
+**Not public at first (owner, 2026-12-20).** Built behind a test switch: the game shows in the game picker only for admin accounts (checked on the server in the create/start RPC, not just hidden in the UI). Regular players never see it.
+
+Steps to open it:
+1. All tests below pass.
+2. Owner plays real test matches on phones with friends (different room sizes: 2, 4, 8+).
+3. Fix what comes out of the playtests; enough published questions for a full match without repeats.
+4. Owner says go → flip `available: true` for everyone.
 
 DB (`npm run test:db`):
 - Clear majority with a pick > 1 → winners earn their pick; losers 0 and pick spent.
@@ -99,6 +103,7 @@ DB (`npm run test:db`):
 - Unsent draft at deadline counts with tapped value.
 - No counts or choices in snapshot before `REVEAL`, including for host and for players who already submitted.
 - Host toggle rejected with `review_not_supported`.
+- Non-admin creating or starting a `majority` game while it's in testing → rejected.
 - Final wager: stake 20 win/lose/no answer; stake 0 vote counts in totals.
 - Finalize exactly once under concurrent calls.
 - Editing a question mid-round doesn't change the round's options or order.
@@ -109,19 +114,20 @@ Frontend + browser: `npm test`, `npm run build`, new `majority.py` e2e (3 browse
 
 - Opinion, taste and everyday Egyptian life only. **No** facts, real people, politics, religion, football clubs or anything that divides people seriously.
 - 4 options is the default; short (≤ 25 chars ideally), mutually exclusive, all plausible. A joke option is fine if people would really pick it.
-- Starter batch: `supabase/seed/majority_starter.csv` — 30 questions as **draft** in pack «امشي مع الأغلبية – الدفعة الأولى» (12 easy, 12 medium, 6 hard). Review, edit, publish via Admin → CSV import. Need 30 more before launch.
+- Starter batch: `supabase/seed/majority_starter.csv` — 30 questions as **draft** in pack «امشي مع الأغلبية – الدفعة الأولى» (12 easy, 12 medium, 6 hard). Review, edit, publish via Admin → CSV import. Add more after the playtests.
 
 ## 8. Later (not in this slice)
 
+- A playful tag for a player who picked an option nobody else picked (dropped from the MVP, owner 2026-12-20).
 - Free-text answers (needs normalization + host grouping; hard in Arabic).
 - Calibrate difficulty from real split data (entropy of past rounds per question).
 - Minority bonus round («الأقلية تكسب») as a twist.
 - Power-ups if approved: the lightbulb could reveal one option that at least one player picked, without counts.
 
-## 9. Decisions to confirm
+## 9. Owner decisions (2026-12-20)
 
-1. Ties: all leaders win (default) or nobody wins on a tie?
-2. Minimum 2 votes to win — keep?
-3. Disable host review for this game — OK?
-4. «لوحدك 🐑» tag cosmetic only, or −1 penalty later?
-5. Starter content: launch at 60 questions?
+1. Ties: every leading option wins when it has more than 1 vote.
+2. An option needs at least 2 votes to win; everyone alone → nobody wins.
+3. No host review in this game.
+4. No «alone» tag in the MVP.
+5. Not public until tested: admin-only test switch first, then open after playtests.

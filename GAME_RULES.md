@@ -51,7 +51,7 @@ The server applies every rule; clients only display results.
 
 ## امشي مع الأغلبية (was الأغلبية تكسب) — majority wins ⏳ slice 3
 
-Full proposed rules, reveal and tests: [docs/eshta/majority.md](docs/eshta/majority.md). Not final until the owner confirms its §9.
+Full proposed rules, reveal and tests: [docs/eshta/majority.md](docs/eshta/majority.md). Owner decisions 2026-12-20: tied leading options all win when each has 2+ votes; one vote alone never wins; no host review; admin-only until playtested.
 
 - Input: multiple choice first; free text later.
 - Score (proposed): everyone who picked the most-chosen option earns their own selected value. Tied leading options all score. A unanimous choice scores for everyone.

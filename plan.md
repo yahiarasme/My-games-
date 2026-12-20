@@ -120,7 +120,7 @@ Enable RLS and least privilege for all exposed tables; no direct guest writes to
 |---|---|---|---|
 | 1 | Foundation + rooms + engine + الأقرب صح end to end | **Done, live** | DB engine tests, 20-player concurrency test, 3-browser e2e incl. refresh and offline — all passing locally |
 | 2 | المتكرر غلط: Arabic normalization, aliases, host review of unknown answers | **Done, live** | Alias/duplicate/review SQL tests + 3-phone browser e2e passing locally |
-| 3 | امشي مع الأغلبية (was الأغلبية تكسب): choice input, majority + tie rules | **Planned** — [docs/eshta/majority.md](docs/eshta/majority.md) | Majority/tie/unanimous tests + 60 published questions |
+| 3 | امشي مع الأغلبية (was الأغلبية تكسب): choice input, majority + tie rules | **Planned** — [docs/eshta/majority.md](docs/eshta/majority.md) | Majority/tie/unanimous tests + owner playtests (admin-only until then) |
 | 4 | Host controls: remove player only (owner decision 2026-12-18: no pause/skip) | **Built** (migration 022) | Role + phase tests |
 | 5 | Host failover: 60 s without contact → random recently seen player | **Built** (migration 022) | Simultaneous-transfer test |
 | 6 | Integrity: visibility/paste signals, host-only alerts (modes not built) | **Built**, alerts only (migration 022) | Advisory-only, no auto penalty |
