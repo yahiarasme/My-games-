@@ -1,6 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { Bell, BellOff, Lock, LockOpen, MessageCircle, Mic, MicOff, RotateCw, SendHorizontal, Trash2, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Button } from '@/components/ui/button'
 import { useAction } from '@/hooks/useAction'
@@ -26,8 +26,74 @@ function store(key: string, value: string | null) {
   } catch { /* Storage can be disabled; unread counts then reset on reload. */ }
 }
 
+const POS_KEY = 'qeshta:chat-pos'
+const EDGE = 8
+const DRAG_THRESHOLD = 6
+
 /**
- * Room chat: a floating button with an unread count and a bottom sheet.
+ * The chat button sits at its usual spot until the player drags it somewhere else.
+ * The move is kept as an offset from that spot (per phone) and clamped to the screen.
+ */
+function useDraggable() {
+  const ref = useRef<HTMLButtonElement>(null)
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const drag = useRef<{ px: number; py: number; ox: number; oy: number; rect: DOMRect; moved: boolean } | null>(null)
+  const justDragged = useRef(false)
+
+  const clamp = useCallback((nx: number, ny: number, rect: DOMRect, ox: number, oy: number) => ({
+    x: Math.min(Math.max(nx, EDGE - (rect.left - ox)), window.innerWidth - EDGE - (rect.right - ox)),
+    y: Math.min(Math.max(ny, EDGE - (rect.top - oy)), window.innerHeight - EDGE - (rect.bottom - oy)),
+  }), [])
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(stored(POS_KEY) ?? 'null') as { x: number; y: number } | null
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) { x.set(saved.x); y.set(saved.y) }
+    } catch { /* Bad saved value: stay at the default spot. */ }
+    const fit = () => {
+      const el = ref.current
+      if (!el) return
+      const c = clamp(x.get(), y.get(), el.getBoundingClientRect(), x.get(), y.get())
+      x.set(c.x); y.set(c.y)
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [x, y, clamp])
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return
+    drag.current = { px: e.clientX, py: e.clientY, ox: x.get(), oy: y.get(), rect: e.currentTarget.getBoundingClientRect(), moved: false }
+  }
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.px, dy = e.clientY - d.py
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+      d.moved = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    const c = clamp(d.ox + dx, d.oy + dy, d.rect, d.ox, d.oy)
+    x.set(c.x); y.set(c.y)
+  }
+  const end = () => {
+    const d = drag.current
+    drag.current = null
+    if (d?.moved) {
+      justDragged.current = true
+      setTimeout(() => { justDragged.current = false }, 0)
+      store(POS_KEY, JSON.stringify({ x: x.get(), y: y.get() }))
+    }
+  }
+  /** Returns true when the tap was really the end of a drag, so it must not open the chat. */
+  const wasDrag = () => justDragged.current
+  return { ref, x, y, onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, wasDrag }
+}
+
+/**
+ * Room chat: a floating (draggable) button with an unread count and a bottom sheet.
  * Shown only in the lobby, on the reveal/scoreboard and after the game, so it never covers
  * a question or the timer. Muting here is local to this phone (no badge); the host's mute is server-side.
  */
@@ -57,15 +123,18 @@ export function RoomChat({ snap }: { snap: RoomSnapshot }) {
 
   const unread = chat && !open ? chat.messages.filter(m => m.id > seen && m.player_id !== me.player_id).length : 0
   const badge = quiet ? 0 : unread
+  const dragger = useDraggable()
 
   if (!visible) return null
   return (
     <>
-      <motion.button type="button" onClick={() => show(true)}
+      <motion.button type="button" ref={dragger.ref} onClick={() => { if (!dragger.wasDrag()) show(true) }}
+        onPointerDown={dragger.onPointerDown} onPointerMove={dragger.onPointerMove}
+        onPointerUp={dragger.onPointerUp} onPointerCancel={dragger.onPointerCancel}
         data-testid="chat-button"
         aria-label={badge ? `الشات، ${formatNumber(badge)} رسالة جديدة` : 'الشات'}
-        className="fixed z-30 grid size-14 place-items-center rounded-full bg-ink text-white shadow-lg end-[max(1rem,calc(50vw-14rem+1rem))]"
-        style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 1rem) + 7.5rem)' }}
+        className="fixed z-30 grid size-14 place-items-center rounded-full bg-ink text-white shadow-lg touch-none select-none end-[max(1rem,calc(50vw-14rem+1rem))]"
+        style={{ x: dragger.x, y: dragger.y, bottom: 'calc(max(env(safe-area-inset-bottom), 1rem) + 7.5rem)' }}
         whileTap={{ scale: 0.92 }}>
         <MessageCircle className="size-6" aria-hidden />
         <AnimatePresence>
