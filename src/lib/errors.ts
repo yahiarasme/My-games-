@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   room_full: 'الأوضة مليانة يا صاحبي، كملنا ٢٠ لاعب.',
   not_a_member: 'إنت لسه مدخلتش الأوضة دي.',
   host_only: 'دي بتاعة كبير القعدة بس.',
+  admin_only: 'دي للأدمن والمختبرين بس.',
   cannot_remove_self: 'مينفعش تشيل نفسك من الأوضة.',
   player_not_found: 'اللاعب ده مبقاش في الأوضة.',
   invalid_phase: 'اللعبة اتغيّرت، حدّثنالك الشاشة.',
