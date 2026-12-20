@@ -18,7 +18,7 @@ for t in identity game resilience admin unique wager keyboard profile chat autos
 - `keyboard.py` checks question visibility, scrolling to pick 20, preserving the draft and focus, and Enter submission at three reduced viewport sizes. Run after resetting the local test database.
 - `resilience.py`: browser fully closed and reopened, back via home + code, weak 3G, offline through a deadline, late answer.
 - `unique.py`: المتكرر غلط with 3 phones (alias duplicate, unknown answer, host accepts, overrides and reverts a verdict).
-- `majority.py`: امشي مع الأغلبية with 3 phones (same option order, draft survives refresh, no live answers, vote bars, «خالف تُعرف», no host review, everyone alone). Opens the game for the e2e database only; the testers-only switch is tested in SQL.
+- `majority.py`: امشي مع الأغلبية with 3 phones (same option order, draft survives refresh, live answers after choosing, vote bars, «خالف تُعرف», no host review, everyone alone). Opens the game for the e2e database only; the testers-only switch is tested in SQL.
 - `profile.py`: 2 phones open each other's profile from the lobby and the final standings (seeded history, empty state, own-profile link, close, no overflow, no auth id in the page).
 - `autosubmit.py`: a typed but unsent answer is sent at the deadline with the lowest value (not the selected one); empty and invalid drafts are not sent.
 - `chat.py`: 2 phones chat in the lobby (badge, reply, markup as text, 200-character limit), host deletes, mutes/unmutes and closes the chat, local badge mute, no chat during a question, chat back on the reveal.

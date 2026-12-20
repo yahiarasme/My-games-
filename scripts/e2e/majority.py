@@ -1,4 +1,4 @@
-"""End-to-end run of امشي مع الأغلبية: 3 phones, choices, refresh, no live answers, vote bars, everyone alone."""
+"""End-to-end run of امشي مع الأغلبية: 3 phones, choices, refresh, live answers after choosing, vote bars, everyone alone."""
 import os
 import re
 import subprocess
@@ -86,16 +86,16 @@ with sync_playwright() as p:
     host.get_by_role("button", name="قيمة 2", exact=True).click()
     host.screenshot(path=f"{OUT}/majority-01-question.png")
     host.get_by_role("button", name="ثبّت اختياري").click()
-    expect(host.get_by_text("اخترت")).to_be_visible(timeout=10_000)
-    expect(host.get_by_text("اختيارات الباقيين هتبان مع النتيجة")).to_be_visible()
+    expect(host.get_by_role("region", name="الإجابات لحد دلوقتي").get_by_text("هند")).to_be_visible(timeout=10_000)
     g1.get_by_role("radio", name="سحلب").click()
     g1.get_by_role("radio", name="شاي").click()
     g1.get_by_role("button", name="ثبّت اختياري").click()
-    expect(g1.get_by_text("اخترت")).to_be_visible(timeout=10_000)
-    expect(g1.get_by_text("2/3")).to_be_visible(timeout=10_000)
-    expect(g1.get_by_text("هند")).to_have_count(0)
+    live = g1.get_by_role("region", name="الإجابات لحد دلوقتي")
+    expect(live.get_by_text("2/3")).to_be_visible(timeout=10_000)
+    expect(live.get_by_text("هند")).to_be_visible()
+    expect(g2.get_by_text("هند")).to_have_count(0)
     host.screenshot(path=f"{OUT}/majority-02-waiting.png")
-    ok("after sending: own choice and the count only, nobody else's choice")
+    ok("after sending: live choices of everyone who answered; players still choosing see none")
 
     g2.get_by_role("button", name="ثبّت اختياري").click()
     for pg in (host, g1, g2):

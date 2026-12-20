@@ -14,7 +14,6 @@ import { ClosestInput } from '@/games/closest/ClosestInput'
 import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
 import { MajorityInput } from '@/games/majority/MajorityInput'
-import { MajorityWaiting } from '@/games/majority/MajorityWaiting'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/cn'
@@ -165,8 +164,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       )}
 
       {snap.me.is_host && <HostAlerts incidents={round.incidents} players={snap.players} />}
-      {showLive && majority && <MajorityWaiting stamp={canStamp} waiting={waiting} round={round} />}
-      {showLive && !majority && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
+      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}
