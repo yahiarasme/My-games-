@@ -30,7 +30,7 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
   }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(oauthCallbackError
-    ? 'الدخول مكمّلش بحساب Google. لو كنت بتربط حساب ضيف، بياناتك لسه موجودة.' : null)
+    ? 'الدخول مكمّلش بحساب Google. لو الإيميل ده عندك حساب بيه بالفعل، اضغط «عندي حساب بالفعل». بياناتك لسه موجودة.' : null)
 
   async function save() {
     if (!name.trim() || busy) return
@@ -39,7 +39,7 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     catch (e) { setError(errorMessage(e)); setBusy(false) }
   }
 
-  async function google() {
+  async function google(signInInstead = false) {
     if (busy) return
     setBusy(true); setError(null)
     try {
@@ -48,11 +48,13 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
       if (profile && (name.trim() !== profile.display_name || avatar !== profile.avatar)) {
         await api.saveProfile(name.trim(), avatar)
       }
-      await authenticateGoogle(!!profile)
+      // Linking a guest fails when the Google email already belongs to another account
+      // (e.g. the admin's), so "sign in instead" switches to that account without linking.
+      await authenticateGoogle(!!profile && !signInInstead)
     }
     catch {
       setError(profile
-        ? 'معرفناش نربط حساب Google. لو الحساب مرتبط بلاعب تاني، جرّب حساب تاني. بياناتك محفوظة.'
+        ? 'معرفناش نربط حساب Google. لو الحساب مرتبط بلاعب تاني، استخدم «عندي حساب بالفعل». بياناتك محفوظة.'
         : 'معرفناش ندخّلك بحساب Google. تقدر تكمل كضيف.')
       setBusy(false)
     }
@@ -87,10 +89,11 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     {error && <p role="alert" className="rounded-xl bg-error/10 p-3 text-sm">{error}</p>}
     {isGuest ? <Card className="flex flex-col gap-3">
       {profile && <div><h2 className="font-bold">حساب ضيف</h2><p className="mt-1 text-sm text-ink-soft">اربط حسابك عشان تحتفظ بشخصيتك ونتايجك على أي جهاز.</p></div>}
-      <Button block variant="secondary" onClick={google} disabled={busy || (!!profile && !name.trim())}>
+      <Button block variant="secondary" onClick={() => void google()} disabled={busy || (!!profile && !name.trim())}>
         <img src={`${import.meta.env.BASE_URL}google-logo.png`} alt="" className="size-5 shrink-0 object-contain" />
         {profile ? (name.trim() !== profile.display_name || avatar !== profile.avatar ? 'احفظ واربط Google' : 'اربط حساب Google') : 'دخول بـ Google'}
       </Button>
+      {profile && <Button block variant="ghost" onClick={() => void google(true)} disabled={busy}>عندي حساب بالفعل؟ سجّل دخول بـ Google</Button>}
       {!profile && <p className="text-center text-xs text-ink-soft">اختياري — تقدر تلعب من غير تسجيل.</p>}
     </Card> : <Card className="flex flex-col gap-2">
       <p className="flex items-center gap-2 text-sm font-semibold"><Check className="text-success" size={18}/> حساب مسجّل</p>
