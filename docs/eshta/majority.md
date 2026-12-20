@@ -1,7 +1,7 @@
 # امشي مع الأغلبية — slice 3 plan
 
 > Third Qeshta game. Replaces the working name «الأغلبية تكسب» (owner, 2026-12-19). Game id stays `majority`.
-> Status: **plan, not built.** Rules confirmed by the owner on 2026-12-20 (see §9).
+> Status: **built, testers only** (migration 034, 2026-12-20). Rules confirmed by the owner on 2026-12-20 (see §9). GAME_RULES.md has the rules as built.
 
 ## 1. The game in one line
 
@@ -24,7 +24,7 @@ Everything in GAME_RULES.md "Shared rules" applies unchanged (frozen eligible pl
 | Counted votes | Only accepted submissions from eligible players. Timeouts and spectators don't count toward any option. |
 | Award | Winners earn their own pick via `app_private.regular_award(rd, player, chosen, won)`. Losers spend their pick and earn 0. |
 | Live answers | **None.** No per-option counts and no other players' choices before reveal — only the existing "X of Y answered". Seeing the crowd would let players copy it. The waiting-screen exception for `unique_answer`/`closest` does **not** apply. |
-| Host review | **None** in this game: the result is pure arithmetic, there's no verdict to judge. No pencil on scores. *(owner, 2026-12-20 — exception to the shared host-toggle rule)* |
+| Host review | **None** in this game: the result is pure arithmetic, there's no verdict to judge. No pencil on scores; `review_player_answer` refuses it (`invalid_request`). *(owner, 2026-12-20 — exception to the shared host-toggle rule)* |
 | Reactions | On the reveal only (on each player's row), same three stickers. None on the waiting screen. |
 | Option order | Shuffled **once per round** on the server and frozen in `question_snapshot`; everyone sees the same order. Reduces first-option bias, keeps "pick the second one" discussion possible. |
 
@@ -53,20 +53,17 @@ The final wager draws by stored difficulty only (no answer-count bands like ال
 7. Unanimous → banner **«الشلة كلها على قلب واحد 🎉»** + bounded confetti (via `useFirstSeen`, no replay on reconnect).
 8. Reduced motion: no reorder/fill animation, static final state.
 
-## 4. Engineering (follow docs/eshta/scoring.md "Adding a game")
+## 4. Engineering (as built, migration 034)
 
-Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
-
-- **Snapshot:** when a `majority` round starts, write `question_snapshot.options` as the shuffled list of `{ "id": <original index>, "text": … }`. Editing the question later never changes the round.
-- **`submit_answer`:** for `majority`, accept `p_answer` = option id as text. Validate it exists in the round's snapshot. Store `canonical_answer` = id, `raw_answer` = option text. Existing idempotency, pick validation and deadline rules unchanged.
-- **`app_private.score_majority(round_id)`:** count accepted eligible submissions per option id; `max_count`; winners = submitters whose option has `count = max_count` and `max_count >= 2`. Call `regular_award` for **every** eligible player (non-submitters with `won = false`). Final round → settle via `final_wagers` like the other games.
-- **`finalize_round`:** add the `majority` branch.
-- **`get_room_snapshot`:** before `REVEAL`, never expose options' counts or anyone's choice (own choice allowed to the caller only, as today). At `REVEAL`: `option_counts[]`, `winning_option_ids[]`, per-player `option_id`, `outcome` (`majority` | `minority` | `alone` | `no_answer`), and `round_kind` (`normal` | `unanimous` | `all_alone`).
-- **Host toggle RPC:** reject with `app_private.fail('review_not_supported')` for `majority`; add the Arabic message in `src/lib/errors.ts`.
-- **Question selection:** reuse fresh-first ordering and the prompt-word "related questions" rule (the non-`unique_answer` branch). No unit grouping.
-- **Validation:** keep `validate_question` at 2–6 options; the editor shows a soft hint when count isn't 3–5. Add a check that options are unique after Arabic normalization.
-- **Frontend:** `src/games/majority/ChoiceInput.tsx` (large 44px+ option cards, single select, RTL, keyboard/focus states) and `MajorityReveal.tsx`. Wire into `Question.tsx` + `useAnswerSubmission`. Flip `available: true` in `src/games/registry.ts` only when §6 gate passes. Update the registry tagline to match the new name.
-- Use `app_private.bump(room_id)` on every state change, `lock_round` before round writes. New RPCs (if any): revoke from `public, anon`, grant `authenticated`, test in `engine.test.sql`.
+- `start_round` freezes the round's options in a shuffled order (`question_snapshot.options`, same for everyone).
+- `submit_answer` accepts the option's text and refuses anything not in the round's options (`invalid_choice`). Stored as `normalized_answer`.
+- `app_private.score_majority`: counts accepted eligible votes per option; winners have the top count and ≥ 2. Every eligible player goes through `regular_award`; `detail` keeps `votes` and `outcome` (`majority` | `minority` | `alone` | `no_answer`). The final wager settles ±stake like the other games.
+- `finalize_round`, `next_round`, `start_wager` and the snapshot's `next_is_final` include `majority`.
+- `get_room_snapshot`: no live answers for this game. At `REVEAL`: `reveal.options` (every option in round order with its votes) and per-player `votes`, `outcome`.
+- Testing switch: `game_types.is_testing`, `app_private.game_testers`, `app_private.is_tester()`. `library_cards.is_enabled` is true for testers on a testing game, so listing, hosting and the lobby card keep their checks; `update_room_settings` allows a testing game for testers or a room that already has it (host failover). Cards carry `is_testing` for the «تجريبية» label.
+- The migration adds the published pack «امشي مع الأغلبية – الدفعة الأولى» and the library card linked to it. Importing `supabase/seed/majority_starter.csv` fills the pack with drafts.
+- Frontend: `src/games/majority/` (`MajorityInput`, `MajorityWaiting`, `MajorityReveal`, `majority.ts`). Question and Reveal screens branch on the game; no review button for this game.
+- Not done from the earlier plan: options are matched by exact text (duplicate options are already refused by the editor, but not after Arabic normalization).
 
 ## 5. Copy (Egyptian, short)
 
@@ -76,17 +73,16 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 | Tagline | مش المهم إنت شايف إيه… المهم الشلة هتختار إيه. |
 | Input hint | اختار اللي تتوقع أغلب الشلة هتختاره |
 | Submit | ثبّت اختياري |
-| Waiting | مستنيين الباقي يختاروا… |
 | Winning label | الأغلبية |
 | Alone tag | خالف تُعرف 😎 |
+| After sending | اختيارات الباقيين هتبان مع النتيجة |
 | All alone | كل واحد في حتة! محدش كسب المرة دي |
 | Unanimous | الشلة كلها على قلب واحد 🎉 |
 | Lobby rule summary | اختار الإجابة اللي هتختارها أغلب الشلة. لو طلعت مع الأغلبية تكسب نقطك. |
-| `review_not_supported` | النتيجة هنا بالأصوات، مفيش مراجعة |
 
 ## 6. Tests and gate
 
-**Not public at first (owner, 2026-12-20).** Built behind a test switch: the game shows in the game picker only for admin accounts (checked on the server in the create/start RPC, not just hidden in the UI). Regular players never see it.
+**Not public at first (owner, 2026-12-20).** Built behind a test switch (`game_types.is_testing`): the card shows (labelled «تجريبية») and can be hosted only by testers — a player signed in with Google whose email is an admin's email or is listed in `app_private.game_testers`. Checked on the server; guests never see it. Friends join a tester's room by code.
 
 Steps to open it:
 1. All tests below pass.
@@ -104,7 +100,7 @@ DB (`npm run test:db`):
 - Spectator / mid-round joiner not counted.
 - Unsent draft at deadline counts with tapped value.
 - No counts or choices in snapshot before `REVEAL`, including for host and for players who already submitted.
-- Host toggle rejected with `review_not_supported`.
+- Host toggle rejected.
 - Non-admin creating or starting a `majority` game while it's in testing → rejected.
 - Final wager: stake 20 win/lose/no answer; stake 0 vote counts in totals.
 - Finalize exactly once under concurrent calls.
