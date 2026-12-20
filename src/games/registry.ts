@@ -23,7 +23,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'unique_answer',
     name: 'المتكرر غلط',
-    tagline: 'جاوب صح بحاجة محدش غيرك قالها.',
+    tagline: 'المتكرر غلط (ديني، تاريخي، معلومات عامة). فيه أسئلة صعبة وسهلة. هتستمتع بيها جدًا.',
     accent: 'var(--color-purple)',
     emoji: '🦄',
     available: true,
