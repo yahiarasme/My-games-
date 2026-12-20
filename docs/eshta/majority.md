@@ -48,9 +48,10 @@ The final wager draws by stored difficulty only (no answer-count bands like ال
 2. Bars fill with a counter (350–600 ms) and stacked player avatars on each bar.
 3. Winning option(s): gold `reward` accent + label **«الأغلبية»**. Not color alone: label + icon.
 4. Each player row below (existing layout): avatar, name, chosen option, spent pick in green (win) or red (loss).
-5. Everyone alone → banner **«كل واحد في حتة! محدش كسب المرة دي»**.
-6. Unanimous → banner **«الشلة كلها على قلب واحد 🎉»** + bounded confetti (via `useFirstSeen`, no replay on reconnect).
-7. Reduced motion: no reorder/fill animation, static final state.
+5. A player whose option nobody else picked, while another option got 2+ votes, gets a playful tag **«خالف تُعرف 😎»** under their name. Cosmetic only, no score effect. Not shown when everyone is alone.
+6. Everyone alone → banner **«كل واحد في حتة! محدش كسب المرة دي»**.
+7. Unanimous → banner **«الشلة كلها على قلب واحد 🎉»** + bounded confetti (via `useFirstSeen`, no replay on reconnect).
+8. Reduced motion: no reorder/fill animation, static final state.
 
 ## 4. Engineering (follow docs/eshta/scoring.md "Adding a game")
 
@@ -60,7 +61,7 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 - **`submit_answer`:** for `majority`, accept `p_answer` = option id as text. Validate it exists in the round's snapshot. Store `canonical_answer` = id, `raw_answer` = option text. Existing idempotency, pick validation and deadline rules unchanged.
 - **`app_private.score_majority(round_id)`:** count accepted eligible submissions per option id; `max_count`; winners = submitters whose option has `count = max_count` and `max_count >= 2`. Call `regular_award` for **every** eligible player (non-submitters with `won = false`). Final round → settle via `final_wagers` like the other games.
 - **`finalize_round`:** add the `majority` branch.
-- **`get_room_snapshot`:** before `REVEAL`, never expose options' counts or anyone's choice (own choice allowed to the caller only, as today). At `REVEAL`: `option_counts[]`, `winning_option_ids[]`, per-player `option_id`, `outcome` (`majority` | `minority` | `no_answer`), and `round_kind` (`normal` | `unanimous` | `all_alone`).
+- **`get_room_snapshot`:** before `REVEAL`, never expose options' counts or anyone's choice (own choice allowed to the caller only, as today). At `REVEAL`: `option_counts[]`, `winning_option_ids[]`, per-player `option_id`, `outcome` (`majority` | `minority` | `alone` | `no_answer`), and `round_kind` (`normal` | `unanimous` | `all_alone`).
 - **Host toggle RPC:** reject with `app_private.fail('review_not_supported')` for `majority`; add the Arabic message in `src/lib/errors.ts`.
 - **Question selection:** reuse fresh-first ordering and the prompt-word "related questions" rule (the non-`unique_answer` branch). No unit grouping.
 - **Validation:** keep `validate_question` at 2–6 options; the editor shows a soft hint when count isn't 3–5. Add a check that options are unique after Arabic normalization.
@@ -77,6 +78,7 @@ Deep-tier change per AGENTS.md. New migration `034_majority_game.sql`:
 | Submit | ثبّت اختياري |
 | Waiting | مستنيين الباقي يختاروا… |
 | Winning label | الأغلبية |
+| Alone tag | خالف تُعرف 😎 |
 | All alone | كل واحد في حتة! محدش كسب المرة دي |
 | Unanimous | الشلة كلها على قلب واحد 🎉 |
 | Lobby rule summary | اختار الإجابة اللي هتختارها أغلب الشلة. لو طلعت مع الأغلبية تكسب نقطك. |
@@ -118,7 +120,6 @@ Frontend + browser: `npm test`, `npm run build`, new `majority.py` e2e (3 browse
 
 ## 8. Later (not in this slice)
 
-- A playful tag for a player who picked an option nobody else picked (dropped from the MVP, owner 2026-12-20).
 - Free-text answers (needs normalization + host grouping; hard in Arabic).
 - Calibrate difficulty from real split data (entropy of past rounds per question).
 - Minority bonus round («الأقلية تكسب») as a twist.
@@ -129,5 +130,5 @@ Frontend + browser: `npm test`, `npm run build`, new `majority.py` e2e (3 browse
 1. Ties: every leading option wins when it has more than 1 vote.
 2. An option needs at least 2 votes to win; everyone alone → nobody wins.
 3. No host review in this game.
-4. No «alone» tag in the MVP.
+4. A player alone on an option gets the cosmetic tag «خالف تُعرف 😎» (no score effect).
 5. Not public until tested: admin-only test switch first, then open after playtests.
