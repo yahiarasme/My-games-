@@ -63,5 +63,17 @@ Plan and reasoning: [docs/eshta/majority.md](docs/eshta/majority.md). Owner deci
 - Testing switch (owner decision 2026-12-20): `game_types.is_testing`. The game, its library card and its room settings are available only to testers: a signed-in (not guest) player whose email is an admin's email or is listed in `app_private.game_testers`, or an admin session. Friends join a tester's room by code as usual. Going public = set `is_enabled` true.
 - Rule module: `app_private.score_majority`.
 
+## طلّع المشترك — find what the words share 🧪 built, testers only (slice 4)
+
+Owner request 2026-12-21; the details below are the builder's reading, easy to change.
+
+- Each round shows **4–5 words** (the same list, in the same order, for everyone) and a text box. The player types the one thing they all share (1–60 characters).
+- Judging is exactly المتكرر غلط's: accepted answers and aliases per question, the same normalization, unknown answers wait for the host, who can change any verdict (the question bank does not change).
+- Score: every eligible player with an accepted answer earns their own chosen value. **Duplicates do not matter**: two players writing the same answer both win. Wrong or missing answers earn 0 and spend the value as usual.
+- Live answers, reactions and host review work as in المتكرر غلط; the reveal shows the words and the accepted answers.
+- Final wager: same vote and 0-or-20 stake, drawn by stored difficulty only (no answer-count bands). Stake 20 pays **+20** for an accepted answer and **−20** otherwise.
+- Testing switch: same as امشي مع الأغلبية (`game_types.is_testing`; testers only until `is_enabled` is set).
+- Rule module: `app_private.score_common`.
+
 ### Host answer toggle
 Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.

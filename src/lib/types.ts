@@ -1,6 +1,6 @@
 export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'WAGER' | 'FINISHED' | 'EXPIRED'
 export type Difficulty = 'easy' | 'medium' | 'hard'
-export type GameTypeId = 'closest' | 'unique_answer' | 'majority'
+export type GameTypeId = 'closest' | 'unique_answer' | 'majority' | 'common'
 
 export interface RoomSettings {
   library_id?: string

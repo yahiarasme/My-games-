@@ -35,7 +35,7 @@ select tests.expect_error($$select public.admin_overview()$$, 'admin_only');
 
 select tests.as_user(:admin, false, 'owner@example.com');
 select tests.ok((public.admin_whoami() ->> 'is_admin')::boolean, 'allowlisted real user is admin');
-select tests.ok(jsonb_array_length(public.admin_overview() -> 'games') = 3, 'overview lists the 3 games');
+select tests.ok(jsonb_array_length(public.admin_overview() -> 'games') = 4, 'overview lists the 4 games');
 
 -- Editor validation ---------------------------------------------------------------
 select public.admin_upsert_question('{"game_type":"closest","prompt":"x","difficulty":"nope"}') as r \gset

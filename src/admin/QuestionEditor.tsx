@@ -95,8 +95,8 @@ export function QuestionEditor({
         numeric_target: d.game_type === 'closest' ? d.numeric_target : undefined,
         numeric_unit: d.game_type === 'closest' ? d.numeric_unit : undefined,
         accepted_answers:
-          d.game_type === 'unique_answer' ? d.answers.filter((a) => a.answer.trim() || a.aliases.length) : undefined,
-        options: d.game_type === 'majority' ? d.options : undefined,
+          (d.game_type === 'unique_answer' || d.game_type === 'common') ? d.answers.filter((a) => a.answer.trim() || a.aliases.length) : undefined,
+        options: d.game_type === 'majority' || d.game_type === 'common' ? d.options : undefined,
       })
       if (res.ok) onSaved()
       else setErrors(res.errors)
@@ -203,7 +203,12 @@ export function QuestionEditor({
               </div>
             )}
 
-            {d.game_type === 'unique_answer' && (
+            {d.game_type === 'common' && (
+              <OptionsEditor options={d.options} onChange={(o) => set('options', o)} error={errorFor('options')}
+                title="الكلمات (٤ إلى ٥) — والإجابات المقبولة تحتها هي المشترك بينهم" min={4} max={5} />
+            )}
+
+            {(d.game_type === 'unique_answer' || d.game_type === 'common') && (
               <AnswersEditor
                 answers={d.answers}
                 onChange={(a) => set('answers', a)}
@@ -332,32 +337,41 @@ function ChipsInput({ values, onChange, placeholder }: { values: string[]; onCha
   )
 }
 
-function OptionsEditor({ options, onChange, error }: { options: string[]; onChange: (o: string[]) => void; error?: string }) {
+function OptionsEditor({ options, onChange, error, title, min = 2, max = 6 }: {
+  options: string[]
+  onChange: (o: string[]) => void
+  error?: string
+  title?: string
+  min?: number
+  max?: number
+}) {
+  const rows = [...options, ...Array.from({ length: Math.max(0, min - options.length) }, () => '')]
+  const word = title ? 'الكلمة' : 'الخيار'
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium text-ink-soft">الخيارات (من ٢ إلى ٦) — لا توجد إجابة صحيحة</legend>
-      {options.map((o, i) => (
+      <legend className="mb-1 text-sm font-medium text-ink-soft">{title ?? 'الخيارات (من ٢ إلى ٦) — لا توجد إجابة صحيحة'}</legend>
+      {rows.map((o, i) => (
         <div key={i} className="flex gap-2">
           <TextInput
-            aria-label={`الخيار ${i + 1}`}
+            aria-label={`${word} ${i + 1}`}
             value={o}
             maxLength={60}
-            onChange={(e) => onChange(options.map((x, j) => (j === i ? e.target.value : x)))}
+            onChange={(e) => onChange(rows.map((x, j) => (j === i ? e.target.value : x)))}
           />
           <Button
             variant="ghost"
             size="icon"
-            aria-label="حذف الخيار"
-            disabled={options.length <= 2}
-            onClick={() => onChange(options.filter((_, j) => j !== i))}
+            aria-label={`حذف ${word}`}
+            disabled={rows.length <= min}
+            onClick={() => onChange(rows.filter((_, j) => j !== i))}
           >
             <Trash2 className="size-4" aria-hidden />
           </Button>
         </div>
       ))}
-      {options.length < 6 && (
-        <Button size="sm" variant="secondary" className="self-start" onClick={() => onChange([...options, ''])}>
-          <Plus className="size-4" aria-hidden /> خيار آخر
+      {rows.length < max && (
+        <Button size="sm" variant="secondary" className="self-start" onClick={() => onChange([...rows, ''])}>
+          <Plus className="size-4" aria-hidden /> {title ? 'كلمة أخرى' : 'خيار آخر'}
         </Button>
       )}
       {error && (
@@ -390,8 +404,15 @@ function Preview({ d, accent }: { d: Draft; accent: string }) {
             <p className="num text-2xl font-bold text-ink-soft/40">0</p>
           </div>
         )}
-        {d.game_type === 'unique_answer' && (
+        {(d.game_type === 'unique_answer' || d.game_type === 'common') && (
           <div className="rounded-2xl bg-surface p-3 text-center text-sm text-ink-soft/60 ring-1 ring-line">اكتب إجابتك…</div>
+        )}
+        {d.game_type === 'common' && (
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {(options.length ? options : ['كلمة', 'كلمة', 'كلمة', 'كلمة']).map((o, i) => (
+              <span key={i} className="rounded-xl bg-primary/25 px-3 py-1.5 text-sm font-bold ring-1 ring-line">{o}</span>
+            ))}
+          </div>
         )}
         {d.game_type === 'majority' && (
           <div className="flex flex-col gap-1.5">

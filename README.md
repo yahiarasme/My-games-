@@ -10,6 +10,7 @@ Arabic-first, mobile-first party games for friends and family. One person create
 |---|---|---|
 | الأقرب صح | Live | Give the closest number to the target. Tied players can all win. |
 | المتكرر غلط | Live | Give a valid answer that nobody else submitted. Alternate spellings of the same answer count as duplicates. |
+| طلّع المشترك | Built, testers only | Four or five words are shown; type the one thing they share. Every accepted answer wins its value; host judges unknown answers. |
 | امشي مع الأغلبية | Built, testers only | The most-chosen option wins (needs 2+ votes; ties all win). Hidden from everyone but testers until playtested. |
 
 ## Player identity — Phase 1
