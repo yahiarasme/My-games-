@@ -82,7 +82,7 @@ function Importer({ onDone }: { onDone: () => void }) {
       </div>
       <ul className="list-disc space-y-1 ps-5 text-sm text-ink-soft">
         <li>
-          عمود <code className="rounded bg-bg px-1 font-sans text-ink">game_type</code>: closest أو unique_answer أو majority (أو الاسم العربي للعبة).
+          عمود <code className="rounded bg-bg px-1 font-sans text-ink">game_type</code>: closest أو unique_answer أو majority أو common (أو الاسم العربي للعبة).
         </li>
         <li>
           القوائم تُفصل بـ <code className="rounded bg-bg px-1 font-sans text-ink">|</code>: الإجابات المقبولة والخيارات. الصيغ البديلة: <code className="rounded bg-bg px-1 font-sans text-ink">مصر=جمهورية مصر;أم الدنيا|السعودية=المملكة</code>

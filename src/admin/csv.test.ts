@@ -22,14 +22,15 @@ describe('csvToQuestions', () => {
   it('maps the template rows, including aliases and options', () => {
     const { rows, missing } = csvToQuestions(TEMPLATE_CSV)
     expect(missing).toEqual([])
-    expect(rows).toHaveLength(3)
+    expect(rows).toHaveLength(4)
     expect(rows[0]).toMatchObject({ game_type: 'closest', numeric_target: '114', numeric_unit: 'سورة', status: 'published' })
     expect(rows[1].accepted_answers).toEqual([
       { answer: 'مصر', aliases: ['جمهورية مصر العربية'] },
       { answer: 'السعودية', aliases: ['المملكة العربية السعودية', 'المملكة'] },
       { answer: 'الأردن', aliases: [] },
     ])
-    expect(rows[2]).toMatchObject({ options: ['الفطار', 'الغدا', 'العشا'], pack: 'أسئلة خفيفة' })
+    expect(rows[2]).toMatchObject({ game_type: 'common', options: ['تفاح', 'موز', 'برتقال', 'عنب'], accepted_answers: [{ answer: 'فاكهة', aliases: [] }] })
+    expect(rows[3]).toMatchObject({ options: ['الفطار', 'الغدا', 'العشا'], pack: 'أسئلة خفيفة' })
   })
 
   it('reports missing required columns', () => {

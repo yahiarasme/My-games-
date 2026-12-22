@@ -20,7 +20,7 @@ export function Reveal({ snap, round, refresh }: { snap: RoomSnapshot; round: Ro
   const { busy, error, run } = useAction(refresh)
   const isLast = round.is_final || (round.round_number >= round.total_rounds && !round.next_is_final)
   const [standings, setStandings] = useState(false)
-  const unique = round.game_type === 'unique_answer'
+  const unique = round.game_type === 'unique_answer' || round.game_type === 'common'
   const pending = round.reveal?.results.filter(r => r.status === 'unknown') ?? []
   const majority = round.game_type === 'majority'
   // No host review in امشي مع الأغلبية: the result is a vote count.

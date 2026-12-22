@@ -36,6 +36,14 @@ export const GAMES: GameMeta[] = [
     emoji: '🗳️',
     available: true,
   },
+  {
+    id: 'common',
+    name: 'طلّع المشترك',
+    tagline: 'طلّع المشترك: كام كلمة قدامك، والمطلوب تلاقي الحاجة اللي بينهم كلهم. اللي يلحقها يكسب.',
+    accent: 'var(--color-success)',
+    emoji: '🧩',
+    available: true,
+  },
 ]
 
 export const gameMeta = (id: GameTypeId) => GAMES.find((g) => g.id === id) ?? GAMES[0]

@@ -14,6 +14,7 @@ import { ClosestInput } from '@/games/closest/ClosestInput'
 import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
 import { MajorityInput } from '@/games/majority/MajorityInput'
+import { CommonWords } from '@/games/common/CommonWords'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
 import { cn } from '@/lib/cn'
@@ -35,6 +36,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
   const majority = round.game_type === 'majority'
+  const common = round.game_type === 'common'
   const showLive = round.my_submission !== null
   const values = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
   const lowest = values.find(value => !round.my_used_picks.includes(value))
@@ -57,7 +59,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   return (
     <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : showPicks ? 'question-layout' : undefined}>
       <Card className="flex shrink-0 flex-col gap-3 p-4">
-        {(numeric || majority) && !round.is_final && (
+        {(numeric || majority || common) && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
             <span className="font-bold">السؤال {round.round_number} من {round.total_rounds} · {DIFFICULTY[round.question.difficulty]}</span>
             <span aria-live="polite">جاوبوا <bdi dir="ltr" className="num">{round.submitted_count}/{round.eligible_count}</bdi></span>
@@ -70,6 +72,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
           </div>
           <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
         </div>
+        {common && <CommonWords words={round.question.options ?? []} />}
         {round.i_am_eligible && !showLive && (
           <form onPaste={reportPaste} onSubmit={event => {
             event.preventDefault()

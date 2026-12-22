@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { AnswerRow } from '@/components/AnswerRow'
 import { Card } from '@/components/ui/card'
+import { CommonWords } from '@/games/common/CommonWords'
 import type { Incident, PlayerView, RoundView } from '@/lib/types'
 
 export function UniqueReveal({ round, players, meId, animateIn, busy, onReview, flags }: {
@@ -21,6 +22,9 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview, 
     <>
       <Card className="wrap-anywhere">
         <p className="text-lg font-bold">{round.question.prompt}</p>
+        {round.game_type === 'common' && (
+          <div className="mt-2"><CommonWords words={round.question.options ?? []} /></div>
+        )}
         {answers.length > 0 && (
           <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
             <div className="min-w-0 flex-1 self-center">

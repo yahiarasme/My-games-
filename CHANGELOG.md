@@ -316,3 +316,9 @@ Verified locally: `scripts/test-db.sh` with the new `majority.test.sql` (testers
 
 Testers (admin email or `game_testers`) can add 1–10 bots to a lobby from room settings, up to 20 players. `bots_play` makes each bot answer, vote and stake through the normal RPCs; the host's tab calls it 1.5–4 s after each state change. Bots keep a stale `last_seen_at` so host failover never picks one. Separately, a guest whose Google email already belongs to another account (the admin's password account) can use «عندي حساب بالفعل؟ سجّل دخول بـ Google», which signs in instead of linking, and replaces the guest session.
 Verified locally: `scripts/test-db.sh` with new `test_bots.test.sql`, typecheck, unit tests. Migration applied live. Not verified: browser run, real devices, production.
+
+### طلّع المشترك, testers only (migration 037, 2026-12-21)
+- Fourth game, game id `common`: 4–5 words and the one thing they share. Judged like المتكرر غلط (answer key, aliases, host verdicts and the same normalization) but **every accepted answer wins**, duplicates included. `app_private.score_common`; submit, finalize, wager, reviews, reactions, live answers and the snapshot accept the new game.
+- Same testers-only switch as امشي مع الأغلبية (`game_types.is_testing`); card and starter pack «طلّع المشترك – الدفعة الأولى» created, questions arrive as drafts from `supabase/seed/common_starter.csv` (30 drafts).
+- Words are stored in the question's `options`, the shared answers in the usual key. Admin editor, CSV import/export and `validate_question` (4–5 words, at least one accepted answer) cover it.
+- Verified: `scripts/test-db.sh` (new `supabase/tests/common.test.sql`), `npm test`, `npm run typecheck`, `npm run build`, `scripts/e2e/common.py` (3 phones). Not applied to production yet.
