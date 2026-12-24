@@ -67,7 +67,7 @@ Plan and reasoning: [docs/eshta/majority.md](docs/eshta/majority.md). Owner deci
 
 Owner request 2026-12-21; the details below are the builder's reading, easy to change.
 
-- Each round shows **4–5 words** (the same list, in the same order, for everyone) and a text box. The player types the one thing they all share (1–60 characters).
+- Each round shows **4–5 words** and nothing else (the question sentence is hidden, owner 2026-12-24) (the same list, in the same order, for everyone) and a text box. The player types the one thing they all share (1–60 characters).
 - Judging is exactly المتكرر غلط's: accepted answers and aliases per question, the same normalization, unknown answers wait for the host, who can change any verdict (the question bank does not change).
 - Score: every eligible player with an accepted answer earns their own chosen value. **Duplicates do not matter**: two players writing the same answer both win. Wrong or missing answers earn 0 and spend the value as usual.
 - Live answers, reactions and host review work as in المتكرر غلط; the reveal shows the words and the accepted answers.

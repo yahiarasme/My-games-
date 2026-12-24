@@ -21,9 +21,10 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview, 
   return (
     <>
       <Card className="wrap-anywhere">
-        <p className="text-lg font-bold">{round.question.prompt}</p>
-        {round.game_type === 'common' && (
-          <div className="mt-2"><CommonWords words={round.question.options ?? []} /></div>
+        {round.game_type === 'common' ? (
+          <CommonWords words={round.question.options ?? []} />
+        ) : (
+          <p className="text-lg font-bold">{round.question.prompt}</p>
         )}
         {answers.length > 0 && (
           <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
