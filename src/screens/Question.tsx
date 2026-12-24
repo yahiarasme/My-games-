@@ -68,11 +68,12 @@ function RoundQuestion({ snap, round, refresh }: Props) {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 self-center">
             {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥</span>}
-            <h1 className="question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere">{round.question.prompt}</h1>
+            {/* طلّع المشترك shows only the words; the sentence stays for screen readers. */}
+            <h1 className={common ? 'sr-only' : 'question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere'}>{round.question.prompt}</h1>
+            {common && <CommonWords words={round.question.options ?? []} />}
           </div>
           <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
         </div>
-        {common && <CommonWords words={round.question.options ?? []} />}
         {round.i_am_eligible && !showLive && (
           <form onPaste={reportPaste} onSubmit={event => {
             event.preventDefault()
