@@ -21,8 +21,9 @@ import {
 import { navigate } from '@/lib/router'
 
 /** Own profile: match count, stats and badges. Editing lives at /profile/edit. There is no match list. */
-export function ProfileHub({ profile, isGuest }: { profile: PlayerProfile; isGuest: boolean }) {
+export function ProfileHub({ profile, isGuest, details }: { details: boolean; profile: PlayerProfile; isGuest: boolean }) {
   const [stats, setStats] = useState<ProfileStats | null>(null)
+  const [covers, setCovers] = useState<Map<string, string>>(new Map())
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [fresh, setFresh] = useState<string[]>([])
@@ -30,15 +31,47 @@ export function ProfileHub({ profile, isGuest }: { profile: PlayerProfile; isGue
 
   useEffect(() => {
     let alive = true
+    // Fetch independently so a library failure never hides the player's stats.
+    if (details) api.library('', 0).then(({ rows }) => {
+      if (!alive) return
+      const images = new Map<string, string>()
+      for (const { game_type, cover } of rows) {
+        if (cover && !images.has(game_type)) images.set(game_type, cover)
+      }
+      setCovers(images)
+    }).catch(() => { /* Keep the local icons when offline. */ })
     api.profileStats()
       .then(s => {
         if (!alive) return
         setStats(s); setFailed(false)
-        setFresh(takeNewBadges(profile.id, earnedBadges(evaluateTracks(s))))
+        if (!details) setFresh(takeNewBadges(profile.id, earnedBadges(evaluateTracks(s))))
       })
       .catch(() => { if (alive) setFailed(true) })
     return () => { alive = false }
-  }, [attempt, profile.id])
+  }, [attempt, profile.id, details])
+
+  const loading = <>
+    {failed && <div role="alert" className="chunky flex items-center justify-between gap-3 bg-surface p-4">
+      <p className="text-sm">معرفناش نحمّل إحصائياتك.</p>
+      <Button variant="secondary" size="sm" onClick={() => { setFailed(false); setAttempt(a => a + 1) }}>جرّب تاني</Button>
+    </div>}
+    {!stats && !failed && <div aria-busy="true" className="h-64 animate-pulse rounded-3xl bg-surface"><span className="sr-only">بنحمّل إحصائياتك…</span></div>}
+  </>
+
+  if (details) return <Screen brand="profile">
+    <header className="flex items-center gap-3 pt-2">
+      <Button variant="ghost" size="icon" aria-label="رجوع للبروفايل" onClick={() => navigate('/profile', { replace: true })}>
+        <ArrowRight size={18} />
+      </Button>
+      <h1 className="text-xl font-bold">تفاصيل الألعاب</h1>
+    </header>
+    {loading}
+    {stats && <ul className="flex flex-col gap-3 pb-6">
+      {gameBreakdown(stats, GAMES).map(row => <li key={row.id}>
+        <GameCard row={row} cover={covers.get(row.id)} />
+      </li>)}
+    </ul>}
+  </Screen>
 
   const tracks = stats ? evaluateTracks(stats) : null
   const earned = tracks ? earnedBadges(tracks).length : 0
@@ -76,11 +109,7 @@ export function ProfileHub({ profile, isGuest }: { profile: PlayerProfile; isGue
       </div>
     </section>
 
-    {failed && <div role="alert" className="chunky flex items-center justify-between gap-3 bg-surface p-4">
-      <p className="text-sm">معرفناش نحمّل إحصائياتك.</p>
-      <Button variant="secondary" size="sm" onClick={() => { setFailed(false); setAttempt(a => a + 1) }}>جرّب تاني</Button>
-    </div>}
-    {!stats && !failed && <div aria-busy="true" className="h-64 animate-pulse rounded-3xl bg-surface"><span className="sr-only">بنحمّل إحصائياتك…</span></div>}
+    {loading}
 
     {stats && tracks && <>
       {isGuest && stats.matches > 0 && <button onClick={() => navigate('/profile/edit')}
@@ -93,18 +122,16 @@ export function ProfileHub({ profile, isGuest }: { profile: PlayerProfile; isGue
       {next && <NextUp track={next} onOpen={() => setOpen(next)} />}
 
       <section aria-labelledby="stats-title" className="flex flex-col gap-3">
-        <h2 id="stats-title" className="text-lg font-bold">إحصائياتك</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="stats-title" className="text-lg font-bold">إجمالي إحصائياتك</h2>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/profile/games')}>
+            تفاصيل الألعاب <ChevronLeft size={16} aria-hidden />
+          </Button>
+        </div>
         {stats.matches === 0
           ? <p className="chunky bg-surface p-4 text-center text-sm text-ink-soft">لسه ملعبتش ولا ماتش. أول ماتش تخلّصه هيبدأ يملّى الأرقام دي.</p>
           : <StatsGrid stats={stats} />}
       </section>
-
-      {stats.matches > 0 && <section aria-labelledby="games-title" className="flex flex-col gap-3">
-        <h2 id="games-title" className="text-lg font-bold">حسب اللعبة</h2>
-        <ul className="flex flex-col gap-3">
-          {gameBreakdown(stats, GAMES).map(row => <li key={row.id}><GameCard row={row} /></li>)}
-        </ul>
-      </section>}
 
       <section aria-labelledby="badges-title" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
@@ -154,12 +181,16 @@ function StatsGrid({ stats }: { stats: ProfileStats }) {
   </div>
 }
 
-function GameCard({ row }: { row: GameRow }) {
+function GameCard({ row, cover }: { row: GameRow; cover?: string }) {
   const game = gameMeta(row.id as GameTypeId)
+  const [broken, setBroken] = useState<string>()
   const g = row.stats
   const head = <div className="flex items-center gap-3">
-    <span className="grid size-11 shrink-0 place-items-center rounded-2xl text-2xl"
-      style={{ background: `color-mix(in oklab, ${game.accent} 22%, transparent)` }} aria-hidden>{game.emoji}</span>
+    {cover && broken !== cover
+      ? <img src={cover} alt="" width={44} height={44} className="size-11 shrink-0 rounded-2xl object-cover"
+          onError={() => setBroken(cover)} />
+      : <span className="grid size-11 shrink-0 place-items-center rounded-2xl text-2xl"
+          style={{ background: `color-mix(in oklab, ${game.accent} 22%, transparent)` }} aria-hidden>{game.emoji}</span>}
     <div className="min-w-0 flex-1">
       <h3 className="font-bold">{game.name}</h3>
       <p className="text-xs text-ink-soft">{g ? matchCount(g.matches) : game.tagline}</p>
@@ -243,7 +274,7 @@ function BadgeSheet({ track, onClose }: { track: TrackState; onClose: () => void
           const current = track.tier + 1 === tier
           return <li key={tier} className={cn('flex items-center gap-3 rounded-2xl p-2 ring-1',
             done ? 'bg-success/5 ring-success/40' : current ? 'bg-reward/20 ring-ink' : 'ring-line')}>
-            <BadgeMedal track={track.id} tier={done ? tier : 0} size={44} />
+            <BadgeMedal track={track.id} tier={done ? tier : 0} size={44} className={tier === track.tier ? "badge-play" : undefined} />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{TIER_NAMES[tier]}</p>
               <p className="text-sm text-ink-soft">{goal}</p>
@@ -277,7 +308,7 @@ function Celebration({ ids, tracks, onClose }: { ids: string[]; tracks: TrackSta
       <span className="party-rays" aria-hidden />
       <motion.span initial={reduce ? false : { scale: 0, rotate: -25 }} animate={{ scale: 1, rotate: 0 }}
         transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }} className="relative">
-        <BadgeMedal track={track.id} tier={tier} size={112} />
+        <BadgeMedal track={track.id} tier={tier} size={112} className="badge-play" />
       </motion.span>
       <p className="relative text-sm font-bold text-(--orange)">شارة جديدة!</p>
       <h2 id="party-title" className="relative text-2xl font-bold">{track.title} · {TIER_NAMES[tier]}</h2>

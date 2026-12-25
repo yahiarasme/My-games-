@@ -46,6 +46,7 @@ async function thumbnail(file: File) {
 
 export function Games({ onOpen }: { onOpen: (filters: QuestionFilters) => void }) {
   const [form, setForm] = useState<GameForm | null>(null)
+  const [linkedPacks, setLinkedPacks] = useState<string | null>(null)
   const [packs, setPacks] = useState<PackRow[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -60,6 +61,7 @@ export function Games({ onOpen }: { onOpen: (filters: QuestionFilters) => void }
   function edit(game?: LibraryGame) {
     setError('')
     setNotice('')
+    setLinkedPacks(game?.has_extra_packs ? game.pack_name : null)
     if (!game) setForm(empty)
     else {
       const { id, name, author, description, cover, status, game_type, pack_id } = game
@@ -131,30 +133,36 @@ export function Games({ onOpen }: { onOpen: (filters: QuestionFilters) => void }
             />
           </Field>
           <Field label="طريقة اللعب">
-            <Select value={form.game_type} onChange={(e) => setForm({ ...form, game_type: e.target.value as GameTypeId })}>
+            <Select disabled={!!linkedPacks} value={form.game_type} onChange={(e) => setForm({ ...form, game_type: e.target.value as GameTypeId })}>
               {GAMES.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
-                  {g.id === 'who_am_i' ? ' · للأدمن بس' : g.available ? '' : ' · قيد التطوير'}
+                  {g.available ? '' : ' · قيد التطوير'}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field
-            label="مصدر الأسئلة"
-            hint="تظهر الأسئلة المنشورة من طريقة اللعب المختارة فقط. الحزمة الجديدة تُنشر تلقائيًا وتبقى اللعبة حسب حالتها."
-          >
-            <Select value={form.pack_id ?? ''} onChange={(e) => setForm({ ...form, pack_id: e.target.value || null })}>
-              <option value="new">إنشاء حزمة بنفس اسم اللعبة</option>
-              <option value="">الأسئلة بدون حزمة</option>
-              {packs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {p.status !== 'published' ? ' · غير منشورة' : ''}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          {linkedPacks ? (
+            <Field label="حزم الأسئلة" hint="اللعبة بتسحب الأسئلة المنشورة من الحزمتين مع بعض.">
+              <p className="text-sm">{linkedPacks}</p>
+            </Field>
+          ) : (
+            <Field
+              label="مصدر الأسئلة"
+              hint="تظهر الأسئلة المنشورة من طريقة اللعب المختارة فقط. الحزمة الجديدة تُنشر تلقائيًا وتبقى اللعبة حسب حالتها."
+            >
+              <Select value={form.pack_id ?? ''} onChange={(e) => setForm({ ...form, pack_id: e.target.value || null })}>
+                <option value="new">إنشاء حزمة بنفس اسم اللعبة</option>
+                <option value="">الأسئلة بدون حزمة</option>
+                {packs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.status !== 'published' ? ' · غير منشورة' : ''}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           <Segmented
             label="حالة اللعبة"
             value={form.status}
@@ -224,7 +232,9 @@ export function Games({ onOpen }: { onOpen: (filters: QuestionFilters) => void }
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => onOpen({ game_type: game.game_type, pack_id: game.pack_id ?? 'none' })}
+                onClick={() => onOpen(game.has_extra_packs
+                  ? { game_type: game.game_type }
+                  : { game_type: game.game_type, pack_id: game.pack_id ?? 'none' })}
               >
                 إدارة الأسئلة
               </Button>

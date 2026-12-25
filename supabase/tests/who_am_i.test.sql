@@ -8,17 +8,20 @@ begin
   insert into app_private.admins(user_id,email) values (u,'who-test@example.org');
   perform tests.login(u);
   perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=1,'admin card');
-  created:=public.host_library_game((select id from app_private.library_games where game_type='who_am_i'),'يحيى','🦊');
+  perform tests.ok((public.list_library('أنا مين؟',0,true)->>'total')::int=1,'one editor card');
+  perform tests.ok((public.list_library('أنا مين؟',0,true)#>>'{rows,0,has_extra_packs}')::boolean,'linked packs');
+  created:=public.host_library_game((select id from app_private.library_games where game_type='who_am_i' and status='published'),'يحيى','🦊');
   rid:=(created->>'room_id')::uuid;
   code:=created->>'code';
   perform tests.login(guest);
-  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=0,'guest hidden');
-  insert into app_private.game_testers(email) values ('named@example.org');
-  perform set_config('request.jwt.claims','{"email":"named@example.org","is_anonymous":false}',true);
-  perform tests.ok(app_private.is_tester() and (public.list_library('أنا مين؟')->>'total')::int=0,'tester hidden');
-  perform tests.expect_error(format('select public.join_room(%L,''ضيف'',''🐼'')',code),'room_not_found');
-  perform tests.expect_error(format('select public.get_room_snapshot(%L)',code),'room_not_found');
-  perform tests.expect_error(format('select public.host_library_game(%L,''ضيف'',''🐼'')',(select id from app_private.library_games where game_type='who_am_i')),'game_unavailable');
+  perform set_config('request.jwt.claims','{"is_anonymous":true}',true);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=1,'guest can discover');
+  perform tests.expect_error('select public.list_library(null,0,true)','admin_only');
+  perform tests.expect_error(format('select public.get_room_snapshot(%L)',code),'not_a_member');
+  perform public.join_room(code,'ضيف','🐼');
+  perform tests.ok(public.get_room_snapshot(code) is not null,'guest joined by code');
+  perform tests.expect_error(format('select public.start_game(%L)',rid),'host_only');
+  perform set_config('request.jwt.claims','{}',true);
   perform tests.login(u);
   perform public.add_test_bots(rid,2);
   perform public.start_game(rid);
@@ -26,6 +29,7 @@ begin
   update public.questions set status='draft' where game_type='who_am_i';
   for i in 1..8 loop
     q := app_private.validate_question(jsonb_build_object(
+      'pack',case when i%2=0 then 'أنا مين؟ · عبر التاريخ' else 'أنا مين؟ · شخصيات إسلامية' end,
       'game_type','who_am_i','prompt','معلومة أولى '||i,'difficulty','medium','status','published',
       'options',jsonb_build_array('تصنيف '||(i%3),'ثانية','ثالثة','رابعة','خامسة','سادسة','سابعة','ثامنة','تاسعة'),
       'accepted_answers',jsonb_build_array('اسم '||i)));
@@ -33,16 +37,28 @@ begin
     perform app_private.save_question(q->'q',null);
   end loop;
   perform tests.login(u);
-  created:=public.create_room('يحيى','🦊');
+  perform tests.ok((public.list_library('أنا مين؟')#>>'{rows,0,questions}')::int=8,'combined total');
+  update public.question_packs set status='draft' where name='أنا مين؟ · عبر التاريخ';
+  perform tests.ok((public.list_library('أنا مين؟')#>>'{rows,0,questions}')::int=4,'draft pack excluded');
+  update public.question_packs set status='published' where name='أنا مين؟ · عبر التاريخ';
+  u:=gen_random_uuid();
+  perform tests.login(u);
+  perform set_config('request.jwt.claims','{"is_anonymous":true}',true);
+  created:=public.host_library_game((select game_id from app_private.library_extra_packs limit 1),'يحيى','🦊');
   rid:=(created->>'room_id')::uuid;
   code:=created->>'code';
   perform tests.login(guest);
+  perform set_config('request.jwt.claims','{"is_anonymous":false}',true);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=1,'signed-in player sees card');
   perform public.join_room(code,'عمر','🐼');
   perform tests.login(u);
-  perform tests.expect_error(format('select public.update_room_settings(%L,''who_am_i'',5,45)',rid),'who_admin_room');
-  insert into app_private.admins(user_id,email) values(guest,'named@example.org');
-  perform public.update_room_settings(rid,'who_am_i',5,45,'{}'::text[]);
+  perform set_config('request.jwt.claims','{"is_anonymous":true}',true);
+  perform tests.expect_error(format('select public.add_test_bots(%L,2)',rid),'admin_only');
+  perform public.update_room_settings(rid,'who_am_i',5,45);
+  perform public.change_room_game(rid,(select game_id from app_private.library_extra_packs limit 1),5,45);
   perform public.start_game(rid);
+  perform tests.ok((select count(distinct qn.pack_id)=2 from public.rooms rm
+    join public.questions qn on qn.id=any(rm.question_ids) where rm.id=rid),'both packs drawn');
   for i in 1..5 loop
     select * into rd from public.rounds where room_id=rid and round_number=i;
     key:=rd.answer_snapshot#>>'{accepted_answers,0,answer}';

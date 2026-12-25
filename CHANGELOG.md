@@ -332,3 +332,15 @@ Tester-only game UI, admin editor and CSV, 23-person starter pack, isolated SQL 
 ## 2026-12-25 · أنا مين؟
 
 Migration 038 restricts the 23-person trial to admins, including room codes and game switching. Test bots supported.
+
+## 2026-12-25 · One أنا مين؟ card
+
+Migration 039 links the history and Islamic packs. Questions keep their original IDs and packs.
+
+## 2026-12-25 · أنا مين؟ question layout
+
+Group the next clue and its cost with the clue text. Label the separate name field and send button. Keep the latest clue readable when the keyboard resizes the available space.
+
+## 2026-12-25 · أنا مين؟ public launch
+
+Guests and signed-in players can discover, host, join, play and switch to the combined game. Migration 040 preserves the privacy of trial results.

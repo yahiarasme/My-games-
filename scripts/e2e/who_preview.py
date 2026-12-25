@@ -12,7 +12,7 @@ def now(dt=0):
     return datetime.fromtimestamp(time.time()+dt, timezone.utc).isoformat()
 bank = list(csv.DictReader(open('supabase/seed/who_am_i.csv',encoding='utf-8-sig')))
 games = [dict(id=str(i),name=name,author='قِشطة',description=desc,cover=None,game_type=g,
-              plays=0,questions=len(bank) if i==0 else 25,updated_at=now(),is_testing=i==0,is_enabled=i!=0)
+              plays=0,questions=len(bank) if i==0 else 25,updated_at=now(),is_testing=False,is_enabled=True)
          for i,(name,g,desc) in enumerate([
         ('أنا مين؟','who_am_i','شخصيات إسلامية · اعرف الشخصية من أقل عدد تلميحات. كل تلميح بيقلّل قيمة السؤال نقطة، وفي الآخر سؤال حسم بـ٥ نقاط.'),
         ('المتكرر غلط','unique_answer','جاوب صح واختار إجابة محدش غيرك يفكّر فيها.'),
@@ -120,6 +120,7 @@ with sync_playwright() as playwright:
         shot('00-home')
         page.get_by_text('لمّ الشلة').first.tap()
         page.wait_for_selector('.game-choice')
+        assert not page.get_by_text('للأدمن بس').count()
         shot('01-library')
         page.get_by_role('button',name='أنا مين؟').tap()
         shot('02-setup')
@@ -129,17 +130,31 @@ with sync_playwright() as playwright:
         for i in range(1,7):
             page.locator('#answer').wait_for()
             if i==1:
+                assert page.get_by_label('إجابتك',exact=True).count()==1
+                assert page.get_by_role('button',name='ابعت').is_disabled()
+                assert not page.get_by_text('التلميح التالت').count()
                 shot('04-first')
                 page.fill('#answer','أسماء')
+                assert page.get_by_role('button',name='ابعت').is_enabled()
+                original=page.viewport_size
+                page.set_viewport_size(dict(width=360,height=390))
+                def check_keyboard():
+                    field=page.locator('#answer').bounding_box()
+                    assert field['y']+field['height']<=390 and field['width']>=145, field
+                    assert page.locator('.who-hints').bounding_box()['height']>60
+                check_keyboard()
                 for j in [2,3]:
-                    page.get_by_text('اكشف التلميح').first.tap()
+                    page.get_by_role('button',name='اكشف التلميح').tap()
                     shot('0'+str(j+3)+'-clue')
                     assert page.input_value('#answer')=='أسماء'
+                    check_keyboard()
+                page.set_viewport_size(original)
+                assert not page.locator('.who-next').count()
             if i==6:
                 assert page.get_by_text('مخاطرة · ±٥').count() == 1
                 assert page.get_by_text('تلميح واحد بس').count() == 1
                 shot('13-final')
-                assert not page.get_by_text('اكشف التلميح').count()
+                assert not page.locator('.who-next').count()
             page.fill('#answer',key)
             if i==1:shot('07-typed')
             page.locator('#answer').press('Enter')

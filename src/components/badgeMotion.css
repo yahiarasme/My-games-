@@ -1,0 +1,58 @@
+@media (prefers-reduced-motion: no-preference) {
+  .badge-wins { --gesture: cup-salute }
+  .badge-matches { --gesture: chair-rock }
+  .badge-streak { --gesture: flame-flicker }
+  .badge-podiums { --gesture: podium-hop }
+  .badge-crowd { --gesture: crowd-sway }
+
+  .badge-play > .badge-art {
+    transform-origin: 50% 84%;
+    animation: var(--gesture) 850ms ease-in-out 320ms;
+  }
+  .badge-play > svg {
+    animation: stars-pop 440ms ease-out 850ms;
+  }
+  .badge-wins.badge-play::after {
+    content: '';
+    position: absolute;
+    width: 25%;
+    aspect-ratio: 1;
+    left: 61%;
+    top: 19%;
+    background: white;
+    clip-path: polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    animation: glasses-glint 510ms ease-out 930ms both;
+  }
+}
+@keyframes cup-salute {
+  25% { transform: rotate(-12deg) }
+  52% { transform: translateY(-8%) rotate(9deg) }
+  75% { transform: rotate(-3deg) }
+}
+@keyframes chair-rock {
+  24% { transform: rotate(10deg) }
+  52% { transform: rotate(-7deg) }
+  78% { transform: rotate(3deg) }
+}
+@keyframes flame-flicker {
+  15%, 55% { transform: scale(.9,1.12) skewX(6deg) }
+  35%, 75% { transform: scale(1.05,.96) skewX(-5deg) }
+}
+@keyframes podium-hop {
+  18%, 65% { transform: scale(1.08,.89) }
+  40% { transform: translateY(-19%) scale(.96,1.07) }
+  80% { transform: translateY(-5%) }
+}
+@keyframes crowd-sway {
+  20% { transform: translate(-7%,-5%) rotate(-7deg) }
+  40%, 80% { transform: scale(1.06,.93) }
+  60% { transform: translate(7%,-5%) rotate(7deg) }
+}
+@keyframes stars-pop {
+  35% { transform: scale(1.16) }
+  72% { transform: scale(.95) }
+}
+@keyframes glasses-glint {
+  0%, 100% { transform: scale(0) rotate(-30deg) }
+  45% { transform: scale(1) rotate(20deg) }
+}

@@ -78,7 +78,7 @@ Owner request 2026-12-21; the details below are the builder's reading, easy to c
 ### Host answer toggle
 Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.
 
-## أنا مين؟ (who_am_i, admin-only trial)
+## أنا مين؟ (who_am_i, public)
 
 The host selects 5, 10 or 20 regular questions (45 seconds by default). Freeze one
 random clue per tier and show the category immediately. Each player independently
@@ -92,3 +92,5 @@ Reserve one candidate in each of up to three categories. The final uses a shared
 of 0 or 5, and a single 30-second question with one medium clue. A correct
 answer wins the stake. A wrong or missing answer loses it. No automatic final
 submission. Skip the final if the bank has no unused candidate.
+
+Guests and signed-in players can host, join and switch games in the lobby. The single أنا مين؟ card draws both regular questions and final candidates from the published Islamic and history packs.
