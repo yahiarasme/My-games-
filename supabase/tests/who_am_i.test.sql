@@ -6,6 +6,23 @@ declare
   rid uuid; code text; created jsonb; rd public.rounds; snap jsonb; q jsonb; key text;
 begin
   insert into app_private.admins(user_id,email) values (u,'who-test@example.org');
+  perform tests.login(u);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=1,'admin card');
+  created:=public.host_library_game((select id from app_private.library_games where game_type='who_am_i'),'يحيى','🦊');
+  rid:=(created->>'room_id')::uuid;
+  code:=created->>'code';
+  perform tests.login(guest);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=0,'guest hidden');
+  insert into app_private.game_testers(email) values ('named@example.org');
+  perform set_config('request.jwt.claims','{"email":"named@example.org","is_anonymous":false}',true);
+  perform tests.ok(app_private.is_tester() and (public.list_library('أنا مين؟')->>'total')::int=0,'tester hidden');
+  perform tests.expect_error(format('select public.join_room(%L,''ضيف'',''🐼'')',code),'room_not_found');
+  perform tests.expect_error(format('select public.get_room_snapshot(%L)',code),'room_not_found');
+  perform tests.expect_error(format('select public.host_library_game(%L,''ضيف'',''🐼'')',(select id from app_private.library_games where game_type='who_am_i')),'game_unavailable');
+  perform tests.login(u);
+  perform public.add_test_bots(rid,2);
+  perform public.start_game(rid);
+  perform tests.ok(public.bots_play(rid)=2,'admin bot match');
   update public.questions set status='draft' where game_type='who_am_i';
   for i in 1..8 loop
     q := app_private.validate_question(jsonb_build_object(
@@ -22,6 +39,8 @@ begin
   perform tests.login(guest);
   perform public.join_room(code,'عمر','🐼');
   perform tests.login(u);
+  perform tests.expect_error(format('select public.update_room_settings(%L,''who_am_i'',5,45)',rid),'who_admin_room');
+  insert into app_private.admins(user_id,email) values(guest,'named@example.org');
   perform public.update_room_settings(rid,'who_am_i',5,45,'{}'::text[]);
   perform public.start_game(rid);
   for i in 1..5 loop

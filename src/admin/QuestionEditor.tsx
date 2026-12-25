@@ -148,7 +148,7 @@ export function QuestionEditor({
                 options={GAMES.map((g) => ({ value: g.id, label: `${g.emoji} ${g.name}` }))}
               />
             </Field>
-            {game && !game.available && (
+            {game?.id === 'who_am_i' ? <Banner>اللعبة متاحة للأدمن بس.</Banner> : game && !game.available && (
               <Banner>هذه اللعبة لم تُفعّل للعب بعد. احفظ أسئلتها من الآن وستظهر عند إطلاقها.</Banner>
             )}
 

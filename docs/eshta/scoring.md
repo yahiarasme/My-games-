@@ -18,10 +18,11 @@
 5. For shared scoring changes run `npm run test:db`, `npm test`, `npm run build` and the `game.py`, `unique.py` and `wager.py` browser tests. Reset the local test database between browser suites. See `scripts/e2e/README.md`.
 
 
-## Who am I (review branch only)
+## Who am I (admin only)
 
-The proposed rules in supabase/proposals/who_am_i.sql are outside automatic
-migrations. The bank is supabase/seed/who_am_i.csv. Both remain unapplied.
+Migration 038 includes the validated starter bank from supabase/seed/who_am_i.csv.
+Only app_private.is_admin() can discover, host or join. Mixed rooms cannot switch
+to this game. Admins can use test bots. Public profiles omit private matches.
 The pack contains 23 people so that 20 regular questions can leave three
 categories. For smaller packs the engine reserves final slots first, so
 the regular count can be lower. The admin prompt is the first hard clue.
@@ -36,5 +37,5 @@ game only. The private finalist IDs never enter the room snapshot.
 To check the built UI without credentials, run npm run build and then
 python scripts/e2e/who_preview.py with Playwright installed. CHROME optionally
 selects a browser executable. This script intercepts requests and uses fixtures.
-The conditional PostgreSQL test in engine.test.sql needs the proposal in
+The PostgreSQL test in engine.test.sql runs in
 a disposable database. No database change is part of the frontend build.

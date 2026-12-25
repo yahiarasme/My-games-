@@ -1,6 +1,5 @@
--- Review only. Outside the migration runner. Baseline 21bb4ca.
--- No client has access to the private answer snapshot. Depth is keyed by membership.
-begin;
+-- Admin-only أنا مين؟
+
 insert into public.game_types(id,name_ar,input_type,is_enabled,is_testing)
 values ('who_am_i','أنا مين؟','text',false,true)
 on conflict (id) do nothing;
@@ -272,6 +271,7 @@ begin
   if me.id is null then perform app_private.fail('not_a_member'); end if;
   select * into r from public.rooms where id = p_room_id for update;
   if r.host_player_id is distinct from me.id then perform app_private.fail('host_only'); end if;
+  if r.game_type='who_am_i' then perform app_private.require_admin(); end if;
   if r.phase not in ('LOBBY') then perform app_private.fail('invalid_phase'); end if;
 
   if r.settings ? 'library_id' then
@@ -686,7 +686,7 @@ declare
 begin
   perform app_private.require_uid();
   select * into r from public.rooms where code = upper(btrim(coalesce(p_code, '')));
-  if r.id is null then perform app_private.fail('room_not_found'); end if;
+  if r.id is null or (r.game_type='who_am_i' and not app_private.is_admin()) then perform app_private.fail('room_not_found'); end if;
   me := app_private.current_player(r.id);
   if me.id is null then
     if exists (select 1 from public.players p
@@ -1135,4 +1135,725 @@ begin
 end;
 $$;
 
-commit;
+
+-- Restrict the library, host and change-room RPCs, including named testers.
+create or replace view app_private.library_cards as
+select g.id, g.name, g.author, g.description, g.cover, g.game_type, g.pack_id, g.status, g.plays, g.updated_at,
+  (t.is_enabled or (t.is_testing and app_private.is_tester())) as is_enabled,
+  p.name as pack_name, p.status as pack_status,
+  (select count(*) from public.questions q join public.private_answer_keys k on k.question_id=q.id
+   where q.game_type=g.game_type and q.status='published'
+     and q.pack_id is not distinct from g.pack_id
+     and (g.pack_id is null or p.status='published')) as questions,
+  (t.is_testing and not t.is_enabled) as is_testing
+from app_private.library_games g join public.game_types t on t.id=g.game_type
+left join public.question_packs p on p.id=g.pack_id
+where t.id <> 'who_am_i' or app_private.is_admin();
+revoke all on app_private.library_cards from public, anon, authenticated;
+
+-- Serialize capacity checks for new and returning players. Preserve round eligibility.
+CREATE OR REPLACE FUNCTION public.join_room(p_code text, p_display_name text, p_avatar text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := app_private.require_uid();
+  v_code text := upper(btrim(coalesce(p_code, '')));
+  r public.rooms;
+  p public.players;
+  v_name text;
+begin
+  if (select count(*) from public.join_attempts a
+       where a.auth_user_id = v_uid and a.attempted_at > now() - interval '1 minute') >= 20 then
+    perform app_private.fail('rate_limited');
+  end if;
+  insert into public.join_attempts (auth_user_id) values (v_uid);
+
+  select * into r from public.rooms where code = v_code for update;
+  if r.id is null or (r.game_type='who_am_i' and not app_private.is_admin()) or r.phase = 'EXPIRED' or r.expires_at < now() then
+    perform app_private.fail('room_not_found');
+  end if;
+
+  select * into p from public.players where room_id = r.id and auth_user_id = v_uid;
+  if p.id is not null then
+    if p.status = 'removed' then
+      if r.phase = 'FINISHED' then perform app_private.fail('game_finished'); end if;
+      if (select count(*) from public.players x where x.room_id = r.id and x.status = 'active') >= 20 then
+        perform app_private.fail('room_full');
+      end if;
+      update public.players set status = 'active', last_seen_at = clock_timestamp()
+       where id = p.id and auth_user_id = v_uid;
+      perform app_private.bump(r.id);
+    end if;
+    return jsonb_build_object('room_id', r.id, 'code', r.code, 'player_id', p.id, 'rejoined', true);
+  end if;
+
+  v_name := app_private.validate_identity(p_display_name, p_avatar);
+  if r.phase = 'FINISHED' then perform app_private.fail('game_finished'); end if;
+  if (select count(*) from public.players x where x.room_id = r.id and x.status = 'active') >= 20 then
+    perform app_private.fail('room_full');
+  end if;
+
+  insert into public.players (room_id, auth_user_id, display_name, avatar)
+  values (r.id, v_uid, v_name, p_avatar) returning * into p;
+  perform app_private.bump(r.id);
+  return jsonb_build_object('room_id', r.id, 'code', r.code, 'player_id', p.id, 'rejoined', false);
+end;
+$function$;
+-- Both change_room_game and update_room_settings can switch an existing room.
+create function app_private.guard_who_room() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform app_private.require_admin();
+  if exists (select 1 from public.players p where p.room_id=new.id and p.status='active'
+             and not p.is_bot and not exists (select from app_private.admins a where a.user_id=p.auth_user_id)) then
+    perform app_private.fail('who_admin_room');
+  end if;
+  return new;
+end;
+$$;
+revoke all on function app_private.guard_who_room() from public, anon, authenticated;
+create trigger guard_who_room before insert or update of game_type on public.rooms
+for each row when (new.game_type='who_am_i') execute function app_private.guard_who_room();
+
+-- Keep private trial matches out of public profile aggregates.
+do $patch$
+declare
+  original text := pg_get_functiondef('app_private.profile_stats(uuid)'::regprocedure);
+  needle text := 'where m.player_id = p_uid';
+begin
+  if strpos(original,needle)=0 then raise exception 'Unexpected profile_stats format'; end if;
+  execute replace(original,needle,needle || ' and (m.game_type <> ''who_am_i'' or app_private.is_admin())');
+end;
+$patch$;
+
+-- Snapshot of supabase/seed/who_am_i.csv, validated through the editor path.
+do $seed$
+declare row_data jsonb; checked jsonb;
+begin
+  for row_data in select value from jsonb_array_elements($bank$
+[
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "أسماء بنت أبي بكر",
+    "aliases": [
+     "أسماء",
+     "أسماء بنت أبو بكر",
+     "ذات النطاقين"
+    ]
+   }
+  ],
+  "options": [
+   "صحابية",
+   "كنت بعجن وجاراتي من الأنصار بيخبزوا لي.",
+   "أبويا بعت لي خادم فارتحت من رعاية الفرس.",
+   "ولدت ابني في قباء وأنا جاية مهاجرة من مكة.",
+   "جوزي الزبير بن العوام كان عنده فرس بعلفه بنفسي.",
+   "ابني أول مولود للمهاجرين في المدينة بعد الهجرة.",
+   "شقّيت نطاقي عشان أربط سفرة الهجرة.",
+   "جهزت زاد الهجرة للنبي ﷺ وأبويا الصدّيق.",
+   "لقبي ذات النطاقين."
+  ],
+  "source": "البخاري 3907، 3909، 5224",
+  "prompt": "كنت بشيل النوى على راسي من أرض جوزي لحد البيت."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "زيد بن ثابت",
+    "aliases": [
+     "زيد ابن ثابت",
+     "زيد بن ثابت الأنصاري"
+    ]
+   }
+  ],
+  "options": [
+   "صحابي",
+   "لقيت آخر آيتين من التوبة مكتوبتين عند أبي خزيمة الأنصاري.",
+   "قلت إن نقل جبل أهون عليّ من المهمة اللي اتطلبت مني بعد اليمامة.",
+   "كنت بقرأ للنبي ﷺ رسايل اليهود وبكتب ردوده.",
+   "كنت مع ابن الزبير وسعيد بن العاص في لجنة نسخ المصاحف.",
+   "جمعت المكتوب على جريد النخل والحجارة الرقيقة من آيات القرآن.",
+   "أنا كاتب وحي اختارني أبو بكر لجمع القرآن.",
+   "كلفني الصدّيق بجمع القرآن بعد معركة اليمامة.",
+   "جمعت القرآن في عهد أبي بكر وشاركت في نسخه في عهد عثمان."
+  ],
+  "source": "البخاري 4986، 4987 والترمذي 2715",
+  "prompt": "اتعلمت كتابة اليهود في أقل من نص شهر."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "سلمان الفارسي",
+    "aliases": [
+     "سلمان",
+     "سلمان الخير"
+    ]
+   }
+  ],
+  "options": [
+   "صحابي",
+   "قبل إسلامي كنت مسؤول عن نار المجوس عشان ما تطفاش.",
+   "كان من شروط عتقي إني أغرس ٣٠٠ نخلة.",
+   "النبي ﷺ آخى بيني وبين أبي الدرداء.",
+   "كنت بدوّر على نبي يقبل الهدية وما ياكلش من الصدقة.",
+   "نصحت أبا الدرداء إنه يدي لنفسه وأهله حقهم وأقرّني النبي ﷺ.",
+   "جيت من بلاد فارس أدور على الدين الحق.",
+   "اقترحت وسيلة للدفاع عن المدينة كان أهل فارس بيستخدموها.",
+   "أنا صاحب فكرة حفر الخندق في غزوة الأحزاب."
+  ],
+  "source": "البخاري 1968 ومسند أحمد 23737 وسيرة ابن هشام، الخندق",
+  "prompt": "في رحلتي بحثًا عن الحق عشت فترة في عمّورية."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "مصعب بن عمير",
+    "aliases": [
+     "مصعب",
+     "مصعب ابن عمير"
+    ]
+   }
+  ],
+  "options": [
+   "صحابي",
+   "غطّوا رجليّ بنبات الإذخر يوم استشهادي.",
+   "كنت بعلّم الناس القرآن في المدينة مع ابن أم مكتوم قبل وصول النبي ﷺ.",
+   "أسلم على إيدي أُسيد بن حضير وسعد بن معاذ.",
+   "حملت لواء المسلمين يوم أُحد واستشهدت فيها.",
+   "النبي بعتني ﷺ لأهل يثرب بعد بيعة العقبة الأولى.",
+   "كنت شاب منعّم في مكة وسِبت النعيم عشان الإسلام وبقيت سفير في يثرب.",
+   "استشهدت في أُحد وكفني ما كانش مكفّي راسي ورجليّ مع بعض.",
+   "اشتهرت بأني أول سفير في الإسلام."
+  ],
+  "source": "البخاري 1276، 3925 وسيرة ابن هشام، بيعة العقبة الأولى وأحد",
+  "prompt": "نزلت في يثرب عند أسعد بن زرارة."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "أبو عبيدة بن الجراح",
+    "aliases": [
+     "أبو عبيدة",
+     "عامر بن عبد الله بن الجراح",
+     "أبو عبيده بن الجراح"
+    ]
+   }
+  ],
+  "options": [
+   "صحابي",
+   "قدت جيش الخبط اللي أكل من حوت اسمه العنبر.",
+   "اسمي عامر بن عبد الله واشتهرت بكنيتي.",
+   "اختارني النبي ﷺ أروح مع وفد نجران لما طلبوا رجل أمين.",
+   "توليت قيادة جيوش الشام بعد خالد بن الوليد.",
+   "توفيت في طاعون عمواس وأنا قائد للمسلمين في الشام.",
+   "أنا من العشرة المبشّرين بالجنة ولقبي مرتبط بالأمانة.",
+   "قال النبي ﷺ إن لكل أمة أمين وأنا أمين الأمة دي.",
+   "لقبي أمين هذه الأمة."
+  ],
+  "source": "البخاري 4362، 4380، 3744 وسير أعلام النبلاء، أبو عبيدة",
+  "prompt": "نصبت عظمة من حوت فعدّى من تحتها راجل راكب."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "أبو بكر الصديق",
+    "aliases": [
+     "أبو بكر",
+     "أبوبكر",
+     "أبوبكر الصديق",
+     "عبد الله بن أبي قحافة",
+     "الصديق"
+    ]
+   }
+  ],
+  "options": [
+   "صحابي",
+   "أمر النبي ﷺ إن الأبواب اللي بتفتح على المسجد تتسد إلا بابي.",
+   "حصل بيني وبين عمر خلاف، فروحت للنبي ﷺ وأنا رافع طرف ثوبي.",
+   "كلّفت زيد بن ثابت بجمع القرآن بعد اليمامة.",
+   "جادلت عمر في قتال اللي فرّقوا بين الصلاة والزكاة.",
+   "خفت في الغار إن واحد من اللي بيدوروا علينا يبص تحت رجليه فيشوفنا.",
+   "كنت صاحب النبي ﷺ في غار ثور وقت الهجرة.",
+   "أنا أول الخلفاء الراشدين.",
+   "لقبي الصدّيق وبنتي عائشة أم المؤمنين."
+  ],
+  "source": "البخاري 3653، 3654، 3661، 1399، 4986 والتوبة 40",
+  "prompt": "بكيت لما سمعت عن عبد خيّره ربنا بين الدنيا وما عنده وفهمت المقصود."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "خديجة بنت خويلد",
+    "aliases": [
+     "خديجة",
+     "السيدة خديجة",
+     "خديجة الكبرى"
+    ]
+   }
+  ],
+  "options": [
+   "صحابية",
+   "من بعد وفاتي كان النبي ﷺ يبعت من الذبيحة لصديقاتي.",
+   "ابن عمي كان بيكتب من الإنجيل وفقد بصره في آخر عمره.",
+   "بشّرني جبريل ببيت في الجنة مفيهوش صخب ولا تعب.",
+   "خدت النبي ﷺ لابن عمي ورقة بن نوفل.",
+   "طمّنت النبي ﷺ لما رجع من حراء وذكّرته إنه بيصل رحمه ويعين المحتاج.",
+   "أنا زوجة النبي ﷺ اللي رجع لها بعد أول نزول للوحي.",
+   "أنا أول زوجات النبي ﷺ وأم فاطمة.",
+   "أنا أم المؤمنين اللي وقفت جنب النبي ﷺ من أول يوم نزل فيه الوحي."
+  ],
+  "source": "البخاري 3، 3818، 3820",
+  "prompt": "كنت جاية بإناء فيه طعام أو شراب لما جبريل بشّرني ببيت في الجنة."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "أم سلمة",
+    "aliases": [
+     "أم سلمه",
+     "هند بنت أبي أمية",
+     "هند بنت أبي أمية المخزومية"
+    ]
+   }
+  ],
+  "options": [
+   "صحابية",
+   "رويت مع عائشة حكم صيام اللي يطلع عليه الفجر وهو جُنُب من أهله.",
+   "شهدت النبي ﷺ بيغمّض عين زوجي بعد وفاته ودعا له برفعة درجته.",
+   "لما مات زوجي قلت دعاء المصيبة فكان عوضي الزواج بالنبي ﷺ.",
+   "نصحت النبي ﷺ في الحديبية يبدأ بالنحر والحلق قدّام أصحابه.",
+   "اسمي هند بنت أبي أمية المخزومية واشتهرت بكنيتي.",
+   "أنا أم المؤمنين صاحبة المشورة يوم الحديبية.",
+   "كنت زوجة أبي سلمة قبل زواجي بالنبي ﷺ.",
+   "أنا أم المؤمنين اللي كنيتي على اسم ابني سلمة."
+  ],
+  "source": "البخاري 2731–2732 ومسلم 918، 920، 1109 والترمذي 3205",
+  "prompt": "سألت النبي ﷺ عن ذكر الرجال في القرآن والنساء، ورويت آية المسلمين والمسلمات."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "آدم",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "تلقّيت من ربّي كلمات فتاب عليّ.",
+   "حاول الشيطان يغريني بشجرة الخلد ومُلك لا يبلى.",
+   "شبّه القرآن خلقي عند الله بخلق عيسى من غير أب.",
+   "أنا وزوجتي غطّينا نفسنا بورق الجنة لما أكلنا من الشجرة.",
+   "أمر الله الملائكة بالسجود لي فرفض إبليس.",
+   "ربنا خلقني من تراب من غير أب ولا أم.",
+   "سكنت الجنة مع زوجتي ونهانا ربنا عن شجرة واحدة.",
+   "أنا أبو البشر."
+  ],
+  "source": "البقرة 30–39، الأعراف 11–25، طه 115–123، آل عمران 59",
+  "prompt": "ربنا علّمني الأسماء كلها وبعدين عرض أصحابها على الملائكة."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "نوح",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "من أسماء أصنام قومي ودّ وسواع ويغوث ويعوق ونسر.",
+   "دعوت ربنا بالمغفرة لوالديّ وللي دخل بيتي مؤمنًا.",
+   "كانت علامة بداية الحدث الكبير إن التنّور يفور.",
+   "ابني افتكر إن الجبل هيحميه من الميه.",
+   "استقرّت وسيلة نجاتي على جبل الجودي.",
+   "لبثت في قومي ألف سنة إلا خمسين عامًا.",
+   "أمرني ربنا أحمل في السفينة من كل زوجين اتنين.",
+   "صنعت السفينة بأمر الله قبل الطوفان."
+  ],
+  "source": "هود 25–49، نوح 1–28، العنكبوت 14",
+  "prompt": "دعوت قومي بالليل والنهار، في السر وفي العلن، وحطوا صوابعهم في ودانهم."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "هود",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "قلت لقومي إن الاستغفار والتوبة يزوّدوهم قوة فوق قوتهم.",
+   "اتهمني قومي إن بعض آلهتهم أصابني بسوء.",
+   "أنكرت على قومي إنهم يبنوا على كل مكان مرتفع آية للعبث.",
+   "قومي شافوا سحابة داخلة على وديانهم وافتكروها مطر.",
+   "أنذرت قومي بالأحقاف فهلكوا بريح شديدة.",
+   "أنا رسول الله إلى قوم عاد.",
+   "أُرسلت لعاد اللي افتخروا بقوتهم.",
+   "السورة اللي باسمي رقم ١١ وبتيجي بعد سورة يونس."
+  ],
+  "source": "الأعراف 65–72، هود 50–60، الشعراء 123–140، الأحقاف 21–25",
+  "prompt": "ذكّرت قومي إن ربنا جعلهم خلفاء بعد قوم نوح وزادهم في الخلق بسطة."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "صالح",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "قال لي قومي إنهم كانوا بيرجوا فيّ الخير قبل ما أدعوهم.",
+   "طلبت من قومي يستغفروا ربنا بدل ما يستعجلوا السيئة قبل الحسنة.",
+   "قومي كانوا بينحتوا بيوت في الجبال وبيبنوا قصور في السهول.",
+   "أنذرت قومي إن قدامهم تلات أيام في ديارهم بعد فعلتهم.",
+   "ربنا قسّم الميه بين قومي ودابة لكل طرف يوم.",
+   "أنا نبي قوم ثمود.",
+   "معجزتي ناقة كان لها يوم شرب معلوم.",
+   "عقر قومي الناقة اللي ربنا جعلها آية لهم."
+  ],
+  "source": "الأعراف 73–79، هود 61–68، النمل 45–53، القمر 23–31",
+  "prompt": "كان في مدينة قومي تسعة رهط اتفقوا يبيتوني أنا وأهلي."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "إبراهيم",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "حاججت ملكًا وطلبت منه يجيب الشمس من المغرب.",
+   "حاججت قومي بالكوكب والقمر والشمس وبيّنت لهم إني ما بحبش الآفلين.",
+   "رفعت قواعد البيت مع ابني إسماعيل.",
+   "كسرت أصنام قومي وسيبت كبيرهم.",
+   "دعوت ربنا يبعث في ذرية ابني رسولًا منهم بعد بناء البيت.",
+   "ربنا جعل النار بردًا وسلامًا عليّ.",
+   "أنا والد إسماعيل وإسحاق.",
+   "لقبي خليل الله."
+  ],
+  "source": "البقرة 124–132 و258–260، الأنعام 74–79، الأنبياء 51–70، النساء 125",
+  "prompt": "سألت ربنا يريني إزاي بيحيي الموتى فأمرني آخد أربعة من الطير."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "لوط",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "قلت لضيوفي لما ضاق صدري إن ده يوم عصيب.",
+   "تمنيت يكون لي قوة على قومي أو ألجأ لركن شديد.",
+   "أمرتني الملائكة أمشي آخر أهلي بالليل ومحدش يلتفت.",
+   "جالي ضيوف من الملائكة بعد ما زاروا إبراهيم وبشّروه.",
+   "هددني قومي بالطرد لأني أنكرت عليهم الفاحشة.",
+   "نجا أهلي إلا زوجتي وأمطر الله على قومي حجارة من سجّيل.",
+   "أنكرت على قومي إتيان الرجال شهوة من دون النساء.",
+   "قلب الله قرى قومي وأمطر عليهم حجارة وزوجتي كانت من الغابرين."
+  ],
+  "source": "هود 77–83، الحجر 61–77، العنكبوت 26–35، الشعراء 160–175",
+  "prompt": "دعوت ربنا ينجّيني وأهلي مما يعمله قومي."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "يوسف",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "حطيت بضاعة إخواتي في رحالهم عشان يرجعوا تاني.",
+   "واحد من صاحبيّ في السجن شاف في منامه إنه بيعصر خمر.",
+   "طلبت من الملك يخلّيني على خزائن الأرض.",
+   "فسّرت رؤيا سبع بقرات سمان بياكلهم سبع عجاف.",
+   "قميصي اتقطع من ورا وكان ده دليل براءتي.",
+   "شفت في المنام أحد عشر كوكب والشمس والقمر بيسجدوا لي.",
+   "إخواتي رموني في الجب وقالوا لأبويا إن الذئب أكلني.",
+   "رجع بصر أبويا يعقوب لما حطّوا قميصي على وشّه."
+  ],
+  "source": "يوسف 4–101",
+  "prompt": "اشترطت قبل خروجي إن الملك يسأل عن النساء اللي قطّعوا إيديهم."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "يعقوب",
+    "aliases": [
+     "إسرائيل"
+    ]
+   }
+  ],
+  "options": [
+   "نبي",
+   "طلبت من أولادي يدخلوا من أبواب متفرقة بدل باب واحد.",
+   "أخدت ميثاق من أولادي إنهم يرجّعوا لي أخوهم إلا لو اتغلبوا على أمرهم.",
+   "قلت لأولادي إني بشكو بثّي وحزني لله وحده.",
+   "شمّيت ريحة ابني قبل ما يوصل البشير بالقميص.",
+   "نصحت ابني ما يحكيش رؤياه لإخواته عشان ما يكيدوش له.",
+   "ابيضّت عيناي من الحزن على يوسف.",
+   "أنا والد يوسف وابن إسحاق.",
+   "رجع لي بصري بقميص ابني يوسف."
+  ],
+  "source": "يوسف 5–18 و63–100، البقرة 132–133، آل عمران 93",
+  "prompt": "سألت أولادي وأنا على فراش الموت هيعبدوا إيه من بعدي."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "شعيب",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "استنكر قومي إن صلاتي تأمرني إنهم يغيّروا تصرّفهم في أموالهم.",
+   "حذّرت قومي إن خلافي معاهم ما يخلّيهمش يصيبهم زي اللي أصاب قوم نوح وقلت إن قوم لوط مش بعيد عنهم.",
+   "قلت لقومي إني عايز الإصلاح على قد استطاعتي وأنا بأنصحهم في التجارة.",
+   "نهيت قومي عن القعود في كل طريق لتهديد الناس وصدّهم عن سبيل الله.",
+   "أنذرت قومي يوم شفتهم في خير ومع كده بينقصوا المكيال والميزان.",
+   "أنا النبي اللي أُرسل لأهل مدين.",
+   "دعوت أهل مدين إنهم يوفوا الكيل والميزان بالعدل.",
+   "قومي أهل مدين ونهيتهم عن بخس الناس حاجاتهم."
+  ],
+  "source": "الأعراف 85–93، هود 84–95",
+  "prompt": "قال لي قومي إنهم لولا رهطي كانوا رجموني."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "موسى",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "لقيت بنتين بيمنعوا غنمهم عن الميه فسقيت لهم ورحت للظل.",
+   "خيّرني والد الفتاتين بين إتمام تمان سنين أو عشرة في خدمته.",
+   "طلبت من ربنا يجعل أخويا هارون وزير لي.",
+   "أمي حطّتني في تابوت في اليم وأنا رضيع فالتقطني آل فرعون.",
+   "لما رجعت لقومي لقيت السامري أضلّهم بعجل.",
+   "انشق البحر لما ضربته بعصايا.",
+   "وقفت قدام فرعون وسحرته وعصايا ابتلعت سحرهم.",
+   "كلّمني الله تكليمًا وأنزل عليّ التوراة."
+  ],
+  "source": "طه 9–98، القصص 7–35، الكهف 60–82، الشعراء 60–68",
+  "prompt": "كانت علامة وصولي لمكان لقاء العبد الصالح إني أفقد الحوت."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "داود",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "سمعت خصومة بين اتنين واحد عنده ٩٩ نعجة والتاني عنده واحدة.",
+   "ربنا أمرني أعمل دروع واسعة وأقدّر في نسج حلقاتها.",
+   "حكمت مع ابني في قضية غنم دخلت زرع قوم بالليل.",
+   "ربنا سخّر الجبال والطير يسبّحوا معايا.",
+   "ربنا ألان لي الحديد.",
+   "أنا اللي قتلت جالوت.",
+   "أنزل الله عليّ الزبور.",
+   "أنا النبي الملك والد سليمان."
+  ],
+  "source": "البقرة 251، الأنبياء 78–80، سبأ 10–11، ص 17–26، النساء 163",
+  "prompt": "دخل عليّ خصمان بعد ما تسوّروا المحراب ففزعت منهم."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "سليمان",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "أسال الله لي عينًا من النحاس المذاب.",
+   "أمرنا بتغيير شكل العرش عشان نشوف صاحبته هتعرفه ولا لأ.",
+   "ابتداء رحلة الريح المسخّرة لي شهر ورجوعها شهر.",
+   "ما عرفش الجن بموتي إلا لما دابة الأرض أكلت عصايا.",
+   "أُعطيت فهم قضية الحرث اللي حكمت فيها مع أبويا داود.",
+   "تبسّمت لما سمعت نملة بتحذّر قومها من جيشي.",
+   "الهدهد جاب لي خبر ملكة سبأ.",
+   "أنا ابن داود اللي اتعلّم لغة الطير وسُخّر له الجن."
+  ],
+  "source": "النمل 15–44، سبأ 12–14، ص 30–40",
+  "prompt": "طلبت من ربنا مُلك لا يكون لحد من بعدي."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "يونس",
+    "aliases": [
+     "ذو النون",
+     "يونس بن متى"
+    ]
+   }
+  ],
+  "options": [
+   "نبي",
+   "أُرسلت إلى مية ألف أو أكتر.",
+   "أنبت ربنا عليّ شجرة من يقطين وأنا مريض.",
+   "اترمِيت بالعراء وأنا سقيم بعد خروجي من محنتي.",
+   "ذكر القرآن إن إيمان قومي نفعهم فكشف الله عنهم عذاب الخزي.",
+   "وُصفت في القرآن بذي النون.",
+   "ناديت ربنا من الظلمات واعترفت إني كنت من الظالمين.",
+   "لقبي صاحب الحوت.",
+   "ابتلعني الحوت ونجّاني ربنا من بطنه."
+  ],
+  "source": "الصافات 139–148، الأنبياء 87–88، القلم 48، يونس 98",
+  "prompt": "ركبت سفينة مليانة ودخلت قرعة فكنت من الخاسرين."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "زكريا",
+    "aliases": []
+   }
+  ],
+  "options": [
+   "نبي",
+   "خرجت من المحراب وأشرت لقومي يسبّحوا بُكرة وعشيًّا.",
+   "كانت علامتي إني ما أكلمش الناس تلات ليال وأنا سليم.",
+   "كنت كل ما أدخل المحراب على مريم ألاقي عندها رزق.",
+   "ناديت ربي نداء خفيّ وشكوت له ضعف عظمي واشتعال الشيب في راسي.",
+   "بشّرتني الملائكة بابن وأنا قائم بصلّي في المحراب.",
+   "كفلت مريم بنت عمران.",
+   "أنا والد النبي يحيى.",
+   "ربنا رزقني بيحيى على كبر وزوجتي كانت عاقر."
+  ],
+  "source": "آل عمران 37–41، مريم 2–11، الأنبياء 89–90",
+  "prompt": "خفت من الموالي من بعدي وطلبت وليّ يرثني ويرث من آل يعقوب."
+ },
+ {
+  "game_type": "who_am_i",
+  "difficulty": "medium",
+  "status": "published",
+  "pack": "أنا مين؟ · شخصيات إسلامية",
+  "accepted_answers": [
+   {
+    "answer": "عيسى",
+    "aliases": [
+     "عيسى بن مريم",
+     "المسيح"
+    ]
+   }
+  ],
+  "options": [
+   "نبي",
+   "سألت ربنا ينزّل علينا مائدة تكون عيد لأولنا وآخرنا.",
+   "بشّرت بني إسرائيل برسول ييجي بعدي اسمه أحمد.",
+   "صنعت من الطين شكل طائر ونفخت فيه فبقى طير بإذن الله.",
+   "كنت أبرئ الأكمه والأبرص بإذن الله.",
+   "سألت مين أنصاري إلى الله فأجاب الحواريون.",
+   "اتكلمت في المهد دفاعًا عن أمي مريم.",
+   "ربنا آتاني الإنجيل.",
+   "أنا ابن مريم اتولدت من غير أب."
+  ],
+  "source": "آل عمران 45–51، مريم 16–36، المائدة 110–118، الصف 6",
+  "prompt": "كنت أُخبر الناس باللي بياكلوه واللي بيدّخروه في بيوتهم."
+ }
+]
+$bank$::jsonb) loop
+    checked := app_private.validate_question(row_data);
+    if checked->'errors' <> '[]'::jsonb then raise exception 'Invalid seed: %',checked->'errors'; end if;
+    perform app_private.save_question(checked->'q',null);
+  end loop;
+end;
+$seed$;

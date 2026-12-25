@@ -957,8 +957,4 @@ select tests.expect_error(format('select public.submit_answer(%L, %L, gen_random
 reset role;
 \echo 'ALL AUTO-SUBMIT TESTS PASSED'
 
--- Optional until the reviewed who_am_i proposal is installed on the test instance.
-select to_regprocedure('public.reveal_clue(uuid,integer)') is not null as has_who \gset
-\if :has_who
-  \ir who_am_i.test.sql
-\endif
+\ir who_am_i.test.sql

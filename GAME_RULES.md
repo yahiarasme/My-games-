@@ -78,7 +78,7 @@ Owner request 2026-12-21; the details below are the builder's reading, easy to c
 ### Host answer toggle
 Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.
 
-## أنا مين؟ (who_am_i, pending database review)
+## أنا مين؟ (who_am_i, admin-only trial)
 
 The host selects 5, 10 or 20 regular questions (45 seconds by default). Freeze one
 random clue per tier and show the category immediately. Each player independently
