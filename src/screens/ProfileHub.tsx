@@ -243,7 +243,7 @@ function BadgeSheet({ track, onClose }: { track: TrackState; onClose: () => void
           const current = track.tier + 1 === tier
           return <li key={tier} className={cn('flex items-center gap-3 rounded-2xl p-2 ring-1',
             done ? 'bg-success/5 ring-success/40' : current ? 'bg-reward/20 ring-ink' : 'ring-line')}>
-            <BadgeMedal track={track.id} tier={done ? tier : 0} size={44} />
+            <BadgeMedal track={track.id} tier={done ? tier : 0} size={44} className={tier === track.tier ? "badge-play" : undefined} />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{TIER_NAMES[tier]}</p>
               <p className="text-sm text-ink-soft">{goal}</p>
@@ -277,7 +277,7 @@ function Celebration({ ids, tracks, onClose }: { ids: string[]; tracks: TrackSta
       <span className="party-rays" aria-hidden />
       <motion.span initial={reduce ? false : { scale: 0, rotate: -25 }} animate={{ scale: 1, rotate: 0 }}
         transition={{ delay: 0.15, type: 'spring', stiffness: 300, damping: 12 }} className="relative">
-        <BadgeMedal track={track.id} tier={tier} size={112} />
+        <BadgeMedal track={track.id} tier={tier} size={112} className="badge-play" />
       </motion.span>
       <p className="relative text-sm font-bold text-(--orange)">شارة جديدة!</p>
       <h2 id="party-title" className="relative text-2xl font-bold">{track.title} · {TIER_NAMES[tier]}</h2>
