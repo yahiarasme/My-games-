@@ -12,7 +12,7 @@ def now(dt=0):
     return datetime.fromtimestamp(time.time()+dt, timezone.utc).isoformat()
 bank = list(csv.DictReader(open('supabase/seed/who_am_i.csv',encoding='utf-8-sig')))
 games = [dict(id=str(i),name=name,author='قِشطة',description=desc,cover=None,game_type=g,
-              plays=0,questions=len(bank) if i==0 else 25,updated_at=now(),is_testing=i==0,is_enabled=i!=0)
+              plays=0,questions=len(bank) if i==0 else 25,updated_at=now(),is_testing=False,is_enabled=True)
          for i,(name,g,desc) in enumerate([
         ('أنا مين؟','who_am_i','شخصيات إسلامية · اعرف الشخصية من أقل عدد تلميحات. كل تلميح بيقلّل قيمة السؤال نقطة، وفي الآخر سؤال حسم بـ٥ نقاط.'),
         ('المتكرر غلط','unique_answer','جاوب صح واختار إجابة محدش غيرك يفكّر فيها.'),
@@ -120,6 +120,7 @@ with sync_playwright() as playwright:
         shot('00-home')
         page.get_by_text('لمّ الشلة').first.tap()
         page.wait_for_selector('.game-choice')
+        assert not page.get_by_text('للأدمن بس').count()
         shot('01-library')
         page.get_by_role('button',name='أنا مين؟').tap()
         shot('02-setup')

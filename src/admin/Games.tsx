@@ -137,7 +137,7 @@ export function Games({ onOpen }: { onOpen: (filters: QuestionFilters) => void }
               {GAMES.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
-                  {g.id === 'who_am_i' ? ' · للأدمن بس' : g.available ? '' : ' · قيد التطوير'}
+                  {g.available ? '' : ' · قيد التطوير'}
                 </option>
               ))}
             </Select>
