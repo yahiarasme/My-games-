@@ -12,12 +12,12 @@ begin
   for i in 1..8 loop
     perform app_private.save_question(app_private.validate_question(jsonb_build_object(
       'game_type','majority','status','published','prompt','سؤال أغلبية عادي ' || i,'difficulty','easy',
-      'options', '["شاي","قهوة","عصير","مية"]'::jsonb)) -> 'q', null);
+      'options', '["شاي","قهوة","🔥","مية"]'::jsonb)) -> 'q', null);
   end loop;
   foreach d in array array['medium','hard'] loop
     perform app_private.save_question(app_private.validate_question(jsonb_build_object(
       'game_type','majority','status','published','prompt','سؤال أغلبية أخير ' || d,'difficulty',d,
-      'options', '["شاي","قهوة","عصير","مية"]'::jsonb)) -> 'q', null);
+      'options', '["شاي","قهوة","🔥","مية"]'::jsonb)) -> 'q', null);
   end loop;
 end;
 $$;
@@ -147,13 +147,13 @@ begin
 
   -- Options are the question's, in a frozen order; editing the question doesn't change the round.
   opts := rd.question_snapshot -> 'options';
-  perform tests.ok(jsonb_array_length(opts) = 4 and opts @> '["شاي","قهوة","عصير","مية"]', 'majority: round freezes all options');
+  perform tests.ok(jsonb_array_length(opts) = 4 and opts @> '["شاي","قهوة","🔥","مية"]', 'majority: round freezes all options');
   reset role;
   update public.questions set options = '["أ","ب"]' where id = rd.question_id;
   set role authenticated;
   perform tests.ok((tests.maj_round(rid, 0)).question_snapshot -> 'options' = opts, 'majority: editing the question keeps the round');
   reset role;
-  update public.questions set options = '["شاي","قهوة","عصير","مية"]' where id = rd.question_id;
+  update public.questions set options = '["شاي","قهوة","🔥","مية"]' where id = rd.question_id;
   set role authenticated;
 
   perform tests.maj_login(2);
@@ -172,7 +172,7 @@ begin
   perform tests.maj_login(1); perform public.submit_answer(rd.id, 'شاي', gen_random_uuid(), 2);
   perform tests.maj_login(3); perform public.submit_answer(rd.id, 'شاي', gen_random_uuid());
   perform tests.maj_login(4); perform public.submit_answer(rd.id, 'قهوة', gen_random_uuid());
-  perform tests.maj_login(5); perform public.submit_answer(rd.id, 'عصير', gen_random_uuid());
+  perform tests.maj_login(5); perform public.submit_answer(rd.id, '🔥', gen_random_uuid());
   perform tests.maj_login(1);
   snap := public.get_room_snapshot(rcode);
   pts := tests.maj_results(snap);
@@ -199,11 +199,11 @@ $$;
 do $$
 declare snap jsonb; pts jsonb;
 begin
-  pts := tests.maj_results(tests.maj_play(tests.maj_room(5, 1), array['شاي','شاي','قهوة','قهوة','عصير']));
+  pts := tests.maj_results(tests.maj_play(tests.maj_room(5, 1), array['شاي','شاي','قهوة','قهوة','🔥']));
   perform tests.ok((pts -> tests.maj_pid(1)::text ->> 'points')::int = 1 and (pts -> tests.maj_pid(4)::text ->> 'points')::int = 1
                    and (pts -> tests.maj_pid(5)::text ->> 'points')::int = 0, 'majority: 2–2–1, both tied leaders win');
 
-  pts := tests.maj_results(tests.maj_play(tests.maj_room(4, 1), array['شاي','قهوة','عصير','مية']));
+  pts := tests.maj_results(tests.maj_play(tests.maj_room(4, 1), array['شاي','قهوة','🔥','مية']));
   perform tests.ok(not exists (select 1 from jsonb_each(pts) e where (e.value ->> 'points')::int <> 0)
                    and pts -> tests.maj_pid(1)::text ->> 'outcome' = 'minority', 'majority: everyone alone, nobody wins');
 
@@ -231,7 +231,7 @@ declare rcode text; rid uuid; snap jsonb; pts jsonb; rd public.rounds;
 begin
   rcode := tests.maj_room(4, 1);
   select id into rid from public.rooms where code = rcode;
-  perform tests.maj_play(rcode, array['شاي','شاي','قهوة','عصير']);
+  perform tests.maj_play(rcode, array['شاي','شاي','قهوة','🔥']);
   perform tests.maj_login(1);
   snap := public.get_room_snapshot(rcode);
   perform tests.ok((snap #>> '{round,next_is_final}')::boolean, 'majority: last regular round announces the final');
@@ -252,7 +252,7 @@ begin
   perform tests.ok((snap #>> '{round,is_final}')::boolean and snap #>> '{round,question,difficulty}' = 'hard', 'majority: the voted final starts');
 
   -- p1 and p4 (stake 0) pick water: water has 2 votes and wins. p2, p3 lose their stake.
-  snap := tests.maj_play(rcode, array['مية','قهوة','عصير','مية']);
+  snap := tests.maj_play(rcode, array['مية','قهوة','🔥','مية']);
   pts := tests.maj_results(snap);
   perform tests.ok((pts -> tests.maj_pid(1)::text ->> 'points')::int = 20 and (pts -> tests.maj_pid(2)::text ->> 'points')::int = -20
                    and (pts -> tests.maj_pid(3)::text ->> 'points')::int = -20 and (pts -> tests.maj_pid(4)::text ->> 'points')::int = 0
