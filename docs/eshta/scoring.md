@@ -39,3 +39,5 @@ python scripts/e2e/who_preview.py with Playwright installed. CHROME optionally
 selects a browser executable. This script intercepts requests and uses fixtures.
 The PostgreSQL test in engine.test.sql runs in
 a disposable database. No database change is part of the frontend build.
+
+Migration 039 uses app_private.in_library_pack for counts, reservations and draws. The history card is archived and its pack remains independently editable.

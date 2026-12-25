@@ -332,3 +332,7 @@ Tester-only game UI, admin editor and CSV, 23-person starter pack, isolated SQL 
 ## 2026-12-25 · أنا مين؟
 
 Migration 038 restricts the 23-person trial to admins, including room codes and game switching. Test bots supported.
+
+## 2026-12-25 · One أنا مين؟ card
+
+Migration 039 links the history and Islamic packs. Questions keep their original IDs and packs.
