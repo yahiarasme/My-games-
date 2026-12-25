@@ -129,17 +129,31 @@ with sync_playwright() as playwright:
         for i in range(1,7):
             page.locator('#answer').wait_for()
             if i==1:
+                assert page.get_by_label('إجابتك',exact=True).count()==1
+                assert page.get_by_role('button',name='ابعت').is_disabled()
+                assert not page.get_by_text('التلميح التالت').count()
                 shot('04-first')
                 page.fill('#answer','أسماء')
+                assert page.get_by_role('button',name='ابعت').is_enabled()
+                original=page.viewport_size
+                page.set_viewport_size(dict(width=360,height=390))
+                def check_keyboard():
+                    field=page.locator('#answer').bounding_box()
+                    assert field['y']+field['height']<=390 and field['width']>=145, field
+                    assert page.locator('.who-hints').bounding_box()['height']>60
+                check_keyboard()
                 for j in [2,3]:
-                    page.get_by_text('اكشف التلميح').first.tap()
+                    page.get_by_role('button',name='اكشف التلميح').tap()
                     shot('0'+str(j+3)+'-clue')
                     assert page.input_value('#answer')=='أسماء'
+                    check_keyboard()
+                page.set_viewport_size(original)
+                assert not page.locator('.who-next').count()
             if i==6:
                 assert page.get_by_text('مخاطرة · ±٥').count() == 1
                 assert page.get_by_text('تلميح واحد بس').count() == 1
                 shot('13-final')
-                assert not page.get_by_text('اكشف التلميح').count()
+                assert not page.locator('.who-next').count()
             page.fill('#answer',key)
             if i==1:shot('07-typed')
             page.locator('#answer').press('Enter')
