@@ -35,6 +35,10 @@ export function Clues({ round, editable, refresh, setOpening }: Props) {
         className={i === n-1 ? 'rounded-2xl bg-[#fff6e5] p-4' : 'border-b border-line px-2 pb-3'}>
         <div className="mb-2 flex items-center gap-1 text-sm font-semibold text-ink-soft">
           <Lightbulb className="size-4" aria-hidden />{round.is_final ? 'تلميح واحد بس' : 'التلميح ' + labels[i]}
+          {round.is_final && round.my_final_stake != null &&
+            <span className="ms-auto rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">
+              {round.my_final_stake === 5 ? 'مخاطرة · ±٥' : 'في السليم · ٠'}
+            </span>}
           {!round.is_final && i === n-1 && <span className="ms-auto rounded-full bg-[#f9e900] px-3 py-1 font-bold text-ink">{values[i]}</span>}
         </div>
         <p className={i === n-1 ? 'text-xl leading-relaxed font-bold wrap-anywhere' : 'text-base wrap-anywhere'}>{text}</p>
@@ -49,6 +53,9 @@ export function Clues({ round, editable, refresh, setOpening }: Props) {
       <div className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-control px-3 text-sm text-ink-soft">
         <LockKeyhole aria-hidden className="size-4" />التلميح التالت<span className="ms-auto text-xs">نقطة واحدة</span>
       </div>}
+    {round.is_final && editable && <p className="text-center text-sm text-ink-soft">
+      {round.my_final_stake === 5 ? 'ثبّت إجابتك قبل الوقت ما يخلص عشان متخسرش ٥ نقاط.' : 'ثبّت إجابتك قبل الوقت ما يخلص. رصيدك مش هيتغيّر.'}
+    </p>}
     {error && <p role="alert" className="text-sm text-error">{error}</p>}
   </div>
 }

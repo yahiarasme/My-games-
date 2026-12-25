@@ -325,4 +325,6 @@ Verified locally: `scripts/test-db.sh` with new `test_bots.test.sql`, typecheck,
 
 ## أنا مين؟ · preview
 
+The final clue shows only your own stake and reminds you to confirm before time runs out.
+
 Tester-only game UI, admin editor and CSV, 23-person starter pack, isolated SQL proposal and browser checks. No deployment or database changes.

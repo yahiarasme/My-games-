@@ -57,6 +57,15 @@ begin
   select * into rd from public.rounds where room_id=rid and is_final;
   perform tests.ok(rd.question_snapshot->>'prompt'=snap#>>'{wager,categories,easy}','winning category');
   perform tests.ok(jsonb_array_length(rd.answer_snapshot->'hints')=1,'one final hint');
+  snap:=public.get_room_snapshot(code);
+  perform tests.ok(snap#>>'{round,my_final_stake}'='5','my private final stake');
+  perform tests.ok((rd.deadline_at-rd.started_at) between interval '29 seconds' and interval '31 seconds','30 seconds');
+  perform tests.ok(exists(select 1 from public.questions q where q.id=rd.question_id
+    and rd.answer_snapshot#>>'{hints,0}' in (q.options->>3,q.options->>4,q.options->>5)), 'medium only');
+  perform tests.expect_error(format('select public.reveal_clue(%L,1)',rd.id),'round_closed');
+  perform tests.login(guest);
+  perform tests.ok(public.get_room_snapshot(code)#>'{round,question}'=snap#>'{round,question}', 'one identical question');
+  perform tests.login(u);
   perform public.submit_answer(rd.id,rd.answer_snapshot#>>'{accepted_answers,0,answer}',gen_random_uuid(),null);
   perform app_private.finalize_round(rd.id);
   perform tests.ok((select min(points)=-5 and max(points)=5 from public.round_scores where round_id=rd.id),'wager and timeout');

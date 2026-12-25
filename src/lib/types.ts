@@ -69,6 +69,8 @@ export interface RoundView {
   total_rounds: number
   /** the last wager question, played after the regular rounds */
   is_final: boolean
+  /** Current member only. Missing or null for spectators and other rounds. */
+  my_final_stake?: 0 | 5 | null
   /** the next step after this reveal is the final wager (المتكرر غلط) */
   next_is_final: boolean
   game_type: GameTypeId

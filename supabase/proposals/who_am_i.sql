@@ -737,6 +737,9 @@ begin
                         and rd.game_type in ('unique_answer', 'closest', 'majority', 'common','who_am_i')),
       'game_type', rd.game_type,
       'state', rd.state,
+      'my_final_stake', case when rd.game_type='who_am_i' and rd.is_final and me.id=any(rd.eligible_player_ids)
+        then coalesce((select w.stake from public.final_wagers w
+          where w.room_id=rd.room_id and w.session_number=rd.session_number and w.player_id=me.id),0) end,
       'question', rd.question_snapshot || case when rd.game_type='who_am_i' then jsonb_build_object(
         'clues', (select coalesce(jsonb_agg(h order by n),'[]'::jsonb)
            from jsonb_array_elements(rd.answer_snapshot->'hints') with ordinality clues(h,n)

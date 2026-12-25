@@ -53,9 +53,9 @@ function Stage({ snap, wager, refresh }: Props) {
           <div className={who ? 'reel !w-fit min-w-28 px-4' : 'reel'} aria-label={level ? (wager.categories?.[level] ?? levels[level][0]) : ''}>
             <div className={first ? 'spin' : ''} aria-hidden>{reel.map((d,i) => <div key={i}>{wager.categories?.[d] ?? levels[d][0]}</div>)}</div>
           </div>}
-        <h2>{who ? (voting ? 'نلعب في أنهي تصنيف؟' : 'هتخاطر بخمس نقاط؟') : voting ? 'هتصعّبها قد إيه؟' : level === 'hard' ? 'إنتوا اللي جبتوه لنفسكم!' : 'قلبك جامد؟'}</h2>
+        <h2>{who ? (voting ? 'نلعب في أنهي تصنيف؟' : 'هتخاطر بـ٥ نقاط؟') : voting ? 'هتصعّبها قد إيه؟' : level === 'hard' ? 'إنتوا اللي جبتوه لنفسكم!' : 'قلبك جامد؟'}</h2>
       </div>
-      {who && <p className="text-center text-sm">{voting ? 'السؤال واحد للكل. لو اتعادلت الأصوات هنختار بالقرعة.' : 'تلميح واحد. لو خاطرت وغلطت أو مجاوبتش هتخسر ٥ نقاط.'}</p>}
+      {who && <p className="text-center text-sm">{voting ? 'السؤال واحد للكل. لو اتعادلت الأصوات هنختار بالقرعة.' : 'تلميح واحد متوسط للكل. لو خاطرت، الصح يكسبك ٥ والغلط أو فوات الوقت يخسّرك ٥.'}</p>}
       {!wager.i_am_eligible ? <p className="text-center">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</p> :
         <fieldset disabled={busy || remaining <= 0} className="duel-options">
           <legend className="sr-only">{voting ? who ? 'تصنيف سؤال الحسم' : 'صعوبة سؤال الحسم' : 'هتعملها ريسك؟'}</legend>

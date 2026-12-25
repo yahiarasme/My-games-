@@ -33,7 +33,7 @@ def ask(i):
     hints=[opt[3]] if final else [obj['question'],opt[3],opt[8]]
     key=obj['accepted_answers']
     snap.update(wager=None,round=dict(id='who-'+str(i),game_type='who_am_i',round_number=i,total_rounds=5,
-        is_final=final,next_is_final=i==5,state='ANSWERING',question=dict(prompt=opt[0],difficulty='medium',clues=hints[:1]),
+        is_final=final,my_final_stake=5 if final else None,next_is_final=i==5,state='ANSWERING',question=dict(prompt=opt[0],difficulty='medium',clues=hints[:1]),
         started_at=now(),deadline_at=now(30 if final else 45),eligible_count=4,submitted_count=2,i_am_eligible=True,
         my_used_picks=[],my_submission=None,incidents=[],showing_scores=False))
     room['phase']='ANSWERING'
@@ -136,6 +136,8 @@ with sync_playwright() as playwright:
                     shot('0'+str(j+3)+'-clue')
                     assert page.input_value('#answer')=='أسماء'
             if i==6:
+                assert page.get_by_text('مخاطرة · ±٥').count() == 1
+                assert page.get_by_text('تلميح واحد بس').count() == 1
                 shot('13-final')
                 assert not page.get_by_text('اكشف التلميح').count()
             page.fill('#answer',key)
