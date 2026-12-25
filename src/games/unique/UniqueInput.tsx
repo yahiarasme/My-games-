@@ -1,5 +1,6 @@
-export function UniqueInput({ value, onChange, editable, autoFocus = true }: {
+export function UniqueInput({ value, onChange, editable, autoFocus = true, placeholder = 'اكتب إجابتك' }: {
   autoFocus?: boolean
+  placeholder?: string
   value: string
   onChange: (v: string) => void
   editable: boolean
@@ -17,7 +18,7 @@ export function UniqueInput({ value, onChange, editable, autoFocus = true }: {
       value={value}
       disabled={!editable}
       onChange={event => onChange(event.target.value)}
-      placeholder="اكتب إجابتك"
+      placeholder={placeholder}
       className="min-h-11 min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none placeholder:text-base placeholder:font-normal placeholder:text-ink-soft"
     />
   )

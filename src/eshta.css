@@ -211,19 +211,66 @@ body:has(.admin-shell) {
 
 
 
+/* Use the visible area on keyboards that overlay the layout viewport. */
+.question-layout:has(> .who-card) { container: who / size }
 @media (max-height:715px) {
   .who-brand { display:none }
 }
-@media (max-height:525px) {
-  .who-clues > div.border-dashed { display:none }
-  .who-clues { gap:6px }
-  [data-eshta=question]:has(.who-clues) .shrink-0.flex-col { gap:6px;padding:8px }
+/* The hint action lives inside the reading panel. Only the answer has a field outline. */
+.who-clues {
+  background: #fff6e5;
+  border-radius: 16px;
+  padding: 16px;
+}
+.who-next {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px;
+  border-top:1px solid #ebddbf;
+  padding-top:10px;
+  margin-top:12px;
+  & button { background:#ffe490; color:var(--navy) }
+  & button:active { background:#ffda69 }
+}
+.who-answer {
+  flex:none;
+  margin-top:6px;
+  & input {
+    background:white;
+    border:1.5px solid var(--control-border);
+    border-radius:12px;
+    padding-inline:12px;
+    min-height:52px;
+  }
+  & input:focus { border-color:var(--focus); box-shadow:0 0 0 2px #c6dfff }
+  & button:enabled:active { background:var(--action-pressed) }
+}
+@media (max-width:360px) {
+  .who-card { padding:12px }
+  .who-clues { padding:12px }
+  .who-next button { padding-inline:8px; font-size:13px }
+  .who-next > span { text-align:end }
+  .who-answer button { padding-inline:10px }
+}
+@media (max-width:345px) {
+  .who-next > span { max-width:80px }
+}
+@container who (max-height:630px) {
+  .who-brand { display:none }
+}
+@container who (max-height:455px) {
+  [data-eshta=question] .who-card { gap:6px; padding:8px }
+  .who-clues { padding:8px 12px }
+  .who-answer input { min-height:44px }
+  .who-answer button { min-height:44px }
+  .who-next { padding-top:4px; margin-top:4px }
+  .who-answer { margin:0 }
+  .who-answer label { margin-bottom:4px }
+  .who-clues .text-xl { font-size:1rem }
 }
 @media (prefers-reduced-motion:no-preference) {
   .who-brand span { animation:who-tilt .42s ease-out }
   @keyframes who-tilt { from { transform:rotate(9deg) scale(.85) } }
-}
-@media (max-height:440px) {
-  .who-clues > div:first-child { max-height: max(70px, calc(var(--visible-height, 100dvh) - 272px)) }
-  .who-clues .text-xl {font-size:1rem}
 }

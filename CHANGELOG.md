@@ -336,3 +336,7 @@ Migration 038 restricts the 23-person trial to admins, including room codes and 
 ## 2026-12-25 · One أنا مين؟ card
 
 Migration 039 links the history and Islamic packs. Questions keep their original IDs and packs.
+
+## 2026-12-25 · أنا مين؟ question layout
+
+Group the next clue and its cost with the clue text. Label the separate name field and send button. Keep the latest clue readable when the keyboard resizes the available space.
