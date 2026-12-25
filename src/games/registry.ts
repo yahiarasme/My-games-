@@ -50,7 +50,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'اعرف الشخصية من أقل عدد تلميحات. كل تلميح بتفتحه بيقلّل قيمة السؤال، وفي الآخر سؤال حسم بـ٥ نقاط.',
     accent: 'var(--color-reward)',
     emoji: '🕵️',
-    available: false,
+    available: true,
   },
 ]
 

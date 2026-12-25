@@ -340,3 +340,7 @@ Migration 039 links the history and Islamic packs. Questions keep their original
 ## 2026-12-25 · أنا مين؟ question layout
 
 Group the next clue and its cost with the clue text. Label the separate name field and send button. Keep the latest clue readable when the keyboard resizes the available space.
+
+## 2026-12-25 · أنا مين؟ public launch
+
+Guests and signed-in players can discover, host, join, play and switch to the combined game. Migration 040 preserves the privacy of trial results.

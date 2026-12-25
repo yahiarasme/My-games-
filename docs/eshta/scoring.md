@@ -18,11 +18,10 @@
 5. For shared scoring changes run `npm run test:db`, `npm test`, `npm run build` and the `game.py`, `unique.py` and `wager.py` browser tests. Reset the local test database between browser suites. See `scripts/e2e/README.md`.
 
 
-## Who am I (admin only)
+## Who am I
 
 Migration 038 includes the validated starter bank from supabase/seed/who_am_i.csv.
-Only app_private.is_admin() can discover, host or join. Mixed rooms cannot switch
-to this game. Admins can use test bots. Public profiles omit private matches.
+Migration 040 opens play to guests and registered players. Tester-only bots and admin-only editing stay restricted. Pre-launch results stay out of public profiles.
 The pack contains 23 people so that 20 regular questions can leave three
 categories. For smaller packs the engine reserves final slots first, so
 the regular count can be lower. The admin prompt is the first hard clue.
