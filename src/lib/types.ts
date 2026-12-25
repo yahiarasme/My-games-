@@ -175,6 +175,7 @@ export interface LibraryGame {
   game_type: GameTypeId
   pack_id: string | null
   pack_name: string | null
+  has_extra_packs?: boolean
   pack_status: 'draft' | 'published' | 'archived' | null
   status: 'draft' | 'published' | 'archived'
   updated_at: string

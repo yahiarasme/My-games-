@@ -92,3 +92,5 @@ Reserve one candidate in each of up to three categories. The final uses a shared
 of 0 or 5, and a single 30-second question with one medium clue. A correct
 answer wins the stake. A wrong or missing answer loses it. No automatic final
 submission. Skip the final if the bank has no unused candidate.
+
+The single admin-only أنا مين؟ card draws both regular questions and final candidates from the published Islamic and history packs.
