@@ -121,7 +121,7 @@ body:has(.admin-shell) {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-eshta="profile"] .party-rays { animation: rays-spin 14s linear infinite; }
-  [data-eshta="profile"] .next-medal { animation: medal-bob 2.4s ease-in-out infinite; }
+  [data-eshta="profile"] .next-medal { animation: medal-bob 1.2s ease-in-out 1; }
 }
 @keyframes rays-spin { to { rotate: 360deg } }
 @keyframes medal-bob { 50% { translate: 0 -4px; rotate: -4deg } }
