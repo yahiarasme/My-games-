@@ -35,8 +35,8 @@ export default function App() {
         <RoomPage key={route.code} code={route.code} />
       ) : (
         <ProfileGate key={route.name} edit={route.name === 'profile-edit'} onEditSaved={() => navigate('/profile')}>
-          {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-edit'
-            ? <ProfileHub profile={profile} isGuest={isGuest}/>
+          {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
+            ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
             : <Home mode={route.name} profile={profile}/>}
         </ProfileGate>
       )}
