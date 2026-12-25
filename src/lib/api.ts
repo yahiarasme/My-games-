@@ -54,6 +54,9 @@ export const api = {
 
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 
+  revealClue: (roundId: string, expected: number) =>
+    rpc<void>('reveal_clue', { p_round_id: roundId, p_expected: expected }),
+
   submitAnswer: (roundId: string, answer: string, idempotencyKey: string, pick: number | null) =>
     rpc<SubmitReceipt>('submit_answer', {
       p_round_id: roundId,
@@ -69,7 +72,7 @@ export const api = {
   voteFinalDifficulty: (roomId: string, difficulty: Difficulty) =>
     rpc<void>('vote_final_difficulty', { p_room_id: roomId, p_difficulty: difficulty }),
 
-  setFinalStake: (roomId: string, stake: 0 | 20) => rpc<void>('set_final_stake', { p_room_id: roomId, p_stake: stake }),
+  setFinalStake: (roomId: string, stake: 0 | 5 | 20) => rpc<void>('set_final_stake', { p_room_id: roomId, p_stake: stake }),
 
   reactToAnswer: (roundId: string, target: string, kind: ReactionKind | null) =>
     rpc<void>('set_answer_reaction', { p_round_id: roundId, p_target_id: target, p_kind: kind }),

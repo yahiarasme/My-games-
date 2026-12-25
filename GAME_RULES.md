@@ -77,3 +77,18 @@ Owner request 2026-12-21; the details below are the builder's reading, easy to c
 
 ### Host answer toggle
 Only the host can toggle each submitted answer. شوف الترتيب marks remaining unknown answers wrong before opening standings. Returning to review allows corrections.
+
+## أنا مين؟ (who_am_i, pending database review)
+
+The host selects 5, 10 or 20 regular questions (45 seconds by default). Freeze one
+random clue per tier and show the category immediately. Each player independently
+opens up to two more clues. An accepted answer earns 3, 2 or 1. Wrong answers
+and timeouts earn zero. A regular draft can auto-submit. No reusable pick is spent.
+The same answer can win for everyone. Host review uses the original clue depth.
+No live answers. Spectators cannot reveal clues or submit.
+
+Reserve one candidate in each of up to three categories. The final uses a shared
+10-second category vote (random among tied leaders), a private 15-second choice
+of 0 or 5, and a single 30-second question with one medium clue. A correct
+answer wins the stake. A wrong or missing answer loses it. No automatic final
+submission. Skip the final if the bank has no unused candidate.

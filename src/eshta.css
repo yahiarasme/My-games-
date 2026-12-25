@@ -196,3 +196,34 @@ body:has(.admin-shell) {
 @keyframes showdown { 0%{scale:.8} 42%{scale:1.15} 70%{scale:.97} }
 @keyframes dusk { 0%,100%{background:transparent} 1%,99%{visibility:visible} 30%{background:rgb(20 35 67 / 22%)} }
 @keyframes spark-fly { 0%,100%{opacity:0;scale:0} 50%{opacity:1;scale:1.3;rotate:60deg} }
+
+/* A consistent badge across the library and the question. Free space for the keyboard first. */
+.who-brand {
+  display:flex; gap:24px; align-items:center; justify-content:center;
+  height:clamp(64px,calc(var(--visible-height,100dvh) - 695px),140px);
+  flex-shrink:0;
+  & span { display:grid; place-items:center; color:var(--yellow); background:var(--navy); border-radius:13px;
+    width:46px; height:60px; font-weight:900; font-size:36px; transform:rotate(-12deg);
+    box-shadow:7px 4px var(--orange), -7px -3px var(--sky); }
+  & strong { font-size:29px; font-weight:900; transform:rotate(-3deg) }
+}
+.who-final .who-brand { margin-top:6vh }
+
+
+
+@media (max-height:715px) {
+  .who-brand { display:none }
+}
+@media (max-height:525px) {
+  .who-clues > div.border-dashed { display:none }
+  .who-clues { gap:6px }
+  [data-eshta=question]:has(.who-clues) .shrink-0.flex-col { gap:6px;padding:8px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .who-brand span { animation:who-tilt .42s ease-out }
+  @keyframes who-tilt { from { transform:rotate(9deg) scale(.85) } }
+}
+@media (max-height:440px) {
+  .who-clues > div:first-child { max-height: max(70px, calc(var(--visible-height, 100dvh) - 272px)) }
+  .who-clues .text-xl {font-size:1rem}
+}

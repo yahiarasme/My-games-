@@ -13,6 +13,7 @@ const PAGE = 50
 
 function answerSummary(q: AdminQuestion): string {
   if (q.game_type === 'closest') return `${formatNumber(q.numeric_target)}${q.numeric_unit ? ` ${q.numeric_unit}` : ''}`
+  if (q.game_type === 'who_am_i') return [q.options?.[0], q.accepted_answers?.[0]?.answer].join(' · ')
   if (q.game_type === 'unique_answer' || q.game_type === 'common') return `${q.accepted_answers?.length ?? 0} إجابات مقبولة`
   return `${q.options?.length ?? 0} خيارات`
 }

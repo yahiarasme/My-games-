@@ -17,3 +17,24 @@
 4. Test a win with a value above 1, a loss, a timeout, an omitted pick, rejected reuse, ties where applicable, reconnect and replay. Cover rule-specific cases and verify the final wager stays separate.
 5. For shared scoring changes run `npm run test:db`, `npm test`, `npm run build` and the `game.py`, `unique.py` and `wager.py` browser tests. Reset the local test database between browser suites. See `scripts/e2e/README.md`.
 
+
+## Who am I (review branch only)
+
+The proposed rules in supabase/proposals/who_am_i.sql are outside automatic
+migrations. The bank is supabase/seed/who_am_i.csv. Both remain unapplied.
+The pack contains 23 people so that 20 regular questions can leave three
+categories. For smaller packs the engine reserves final slots first, so
+the regular count can be lower. The admin prompt is the first hard clue.
+Options are the category, two hard clues, three medium clues and three easy
+clues. The answer key stores one canonical name with aliases. Game clients
+receive a category as prompt and only the visible prefix of the frozen clues.
+
+The new reveal_clue RPC accepts the expected depth, so duplicate requests are
+idempotent. submit_answer ignores manual picks. score_who stores clues_used in
+the score detail. The established vote slots map to category labels for this
+game only. The private finalist IDs never enter the room snapshot.
+To check the built UI without credentials, run npm run build and then
+python scripts/e2e/who_preview.py with Playwright installed. CHROME optionally
+selects a browser executable. This script intercepts requests and uses fixtures.
+The conditional PostgreSQL test in engine.test.sql needs the proposal in
+a disposable database. No database change is part of the frontend build.

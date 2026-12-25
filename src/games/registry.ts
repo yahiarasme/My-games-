@@ -44,6 +44,14 @@ export const GAMES: GameMeta[] = [
     emoji: '🧩',
     available: true,
   },
+  {
+    id: 'who_am_i',
+    name: 'أنا مين؟',
+    tagline: 'اعرف الشخصية من أقل عدد تلميحات. كل تلميح بتفتحه بيقلّل قيمة السؤال، وفي الآخر سؤال حسم بـ٥ نقاط.',
+    accent: 'var(--color-reward)',
+    emoji: '🕵️',
+    available: false,
+  },
 ]
 
 export const gameMeta = (id: GameTypeId) => GAMES.find((g) => g.id === id) ?? GAMES[0]

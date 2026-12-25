@@ -1,4 +1,4 @@
-import { Check, Flame, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { BookOpen, ScrollText, Feather, Check, Flame, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { Character } from '@/components/Character'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { SoundButton } from '@/components/RoomSound'
@@ -26,6 +26,8 @@ function Stage({ snap, wager, refresh }: Props) {
   const { room, players } = snap
   const voting = wager.stage === 'vote'
   const first = useFirstSeen(`decider:${room.id}:${room.session_number}:${wager.stage}`)
+  const who = room.game_type === 'who_am_i'
+  const risk = who ? 5 : 20
   const level = wager.difficulty
   const safe = !voting && wager.my_stake === 0
   const locked = new Set(wager.locked_ids)
@@ -35,7 +37,7 @@ function Stage({ snap, wager, refresh }: Props) {
       <header className="flex items-center justify-between">
         <SoundButton />
         <h1 className={first && voting ? 'slam' : undefined}>سؤال الحسم 🔥</h1>
-        <Timer remainingMs={remaining} totalMs={(room.settings.wager_seconds ?? 20) * 1000} />
+        <Timer remainingMs={remaining} totalMs={(who ? voting ? 10 : 15 : room.settings.wager_seconds ?? 20) * 1000} />
       </header>
       <div className="duel-art" aria-hidden>
         <Character id="cream" play={first && voting} />
@@ -44,28 +46,31 @@ function Stage({ snap, wager, refresh }: Props) {
           <path stroke="#101b35" strokeWidth="4" d="M17 33h67"/>
           <path stroke="white" strokeWidth="2" d="m29 40 4-4m27 4 4-4"/>
         </svg>}
-        {!voting && wager.my_stake === 20 && <span className="heat"><Flame aria-hidden/></span>}
+        {!voting && wager.my_stake === risk && <span className="heat"><Flame aria-hidden/></span>}
       </div>
       <div className="text-center">
         {voting ? <p className="duel-caption">الجد جد بقى!</p> :
-          <div className="reel" aria-label={level ? levels[level][0] : ''}>
-            <div className={first ? 'spin' : ''} aria-hidden>{reel.map((d,i) => <div key={i}>{levels[d][0]}</div>)}</div>
+          <div className={who ? 'reel !w-fit min-w-28 px-4' : 'reel'} aria-label={level ? (wager.categories?.[level] ?? levels[level][0]) : ''}>
+            <div className={first ? 'spin' : ''} aria-hidden>{reel.map((d,i) => <div key={i}>{wager.categories?.[d] ?? levels[d][0]}</div>)}</div>
           </div>}
-        <h2>{voting ? 'هتصعّبها قد إيه؟' : level === 'hard' ? 'إنتوا اللي جبتوه لنفسكم!' : 'قلبك جامد؟'}</h2>
+        <h2>{who ? (voting ? 'نلعب في أنهي تصنيف؟' : 'هتخاطر بخمس نقاط؟') : voting ? 'هتصعّبها قد إيه؟' : level === 'hard' ? 'إنتوا اللي جبتوه لنفسكم!' : 'قلبك جامد؟'}</h2>
       </div>
+      {who && <p className="text-center text-sm">{voting ? 'السؤال واحد للكل. لو اتعادلت الأصوات هنختار بالقرعة.' : 'تلميح واحد. لو خاطرت وغلطت أو مجاوبتش هتخسر ٥ نقاط.'}</p>}
       {!wager.i_am_eligible ? <p className="text-center">لحقت سؤال الحسم! اتفرّج معانا وهتلعب الجيم الجاي.</p> :
         <fieldset disabled={busy || remaining <= 0} className="duel-options">
-          <legend className="sr-only">{voting ? 'صعوبة سؤال الحسم' : 'هتعملها ريسك؟'}</legend>
+          <legend className="sr-only">{voting ? who ? 'تصنيف سؤال الحسم' : 'صعوبة سؤال الحسم' : 'هتعملها ريسك؟'}</legend>
           {voting ? wager.available.map(d => (
             <button key={d} aria-pressed={wager.my_vote === d} onClick={() => run(() => api.voteFinalDifficulty(room.id,d))}>
-              <Character id={levels[d][1]} play={wager.my_vote === d} />
-              {levels[d][0]}
+              {who ? <span className="grid size-12 place-items-center rounded-full bg-[#ffda83]">
+                {d === 'easy' ? <ScrollText aria-hidden /> : d === 'medium' ? <BookOpen aria-hidden /> : <Feather aria-hidden />}
+              </span> : <Character id={levels[d][1]} play={wager.my_vote === d} />}
+              {wager.categories?.[d] ?? levels[d][0]}
               {wager.my_vote === d && <Check aria-hidden/>}
             </button>
-          )) : ([20,0] as const).map(n => (
+          )) : ([risk,0] as const).map(n => (
             <button key={n} aria-pressed={wager.my_stake === n} onClick={() => run(() => api.setFinalStake(room.id,n))}>
               <span aria-hidden className="risk-token" data-value={n}>{n ? <Flame/> : <ShieldCheck/>}</span>
-              <span>{n ? 'ريسك' : 'في السليم'}{' '}<small className="block text-[0.8em] opacity-75">{n ? '٢٠ نقطة' : '٠ نقطة'}</small></span>
+              <span>{n ? who ? 'أخاطر' : 'ريسك' : 'في السليم'}{' '}<small className="block text-[0.8em] opacity-75">{n ? who ? 'أكسب أو أخسر ٥' : '٢٠ نقطة' : '٠ نقطة'}</small></span>
               {wager.my_stake === n && <Check aria-hidden/>}
             </button>
           ))}

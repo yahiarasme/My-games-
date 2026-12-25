@@ -76,6 +76,21 @@ export class RoomAudio {
     } catch { /* The game remains playable without Web Audio. */ }
   }
 
+  clue() {
+    const ctx = this.context
+    if (!ctx || ctx.state !== 'running' || document.hidden) return
+    const tone = ctx.createOscillator()
+    const gain = ctx.createGain()
+    const t = ctx.currentTime
+    tone.frequency.setValueAtTime(460, t)
+    tone.frequency.exponentialRampToValueAtTime(760, t + .07)
+    gain.gain.setValueAtTime(.035, t)
+    gain.gain.exponentialRampToValueAtTime(.0001, t + .12)
+    tone.connect(gain).connect(ctx.destination)
+    tone.start(t)
+    tone.stop(t + .13)
+  }
+
   play(cue: Cue, offset = 0) {
     const buffer = this.buffers.get(cue)
     const ctx = this.context

@@ -95,8 +95,8 @@ export function QuestionEditor({
         numeric_target: d.game_type === 'closest' ? d.numeric_target : undefined,
         numeric_unit: d.game_type === 'closest' ? d.numeric_unit : undefined,
         accepted_answers:
-          (d.game_type === 'unique_answer' || d.game_type === 'common') ? d.answers.filter((a) => a.answer.trim() || a.aliases.length) : undefined,
-        options: d.game_type === 'majority' || d.game_type === 'common' ? d.options : undefined,
+          (d.game_type === 'who_am_i' || d.game_type === 'unique_answer' || d.game_type === 'common') ? d.answers.filter((a) => a.answer.trim() || a.aliases.length) : undefined,
+        options: d.game_type === 'who_am_i' || d.game_type === 'majority' || d.game_type === 'common' ? d.options : undefined,
       })
       if (res.ok) onSaved()
       else setErrors(res.errors)
@@ -152,10 +152,17 @@ export function QuestionEditor({
               <Banner>هذه اللعبة لم تُفعّل للعب بعد. احفظ أسئلتها من الآن وستظهر عند إطلاقها.</Banner>
             )}
 
-            <Field label="نص السؤال" error={errorFor('prompt')} hint={`${d.prompt.trim().length}/300`}>
+            <Field label={d.game_type === 'who_am_i' ? 'التلميح الصعب الأول' : 'نص السؤال'} error={errorFor('prompt')} hint={`${d.prompt.trim().length}/300`}>
               <TextArea value={d.prompt} maxLength={300} onChange={(e) => set('prompt', e.target.value)} autoFocus={!question} />
             </Field>
 
+            {d.game_type === 'who_am_i' && <div className="grid gap-3">
+              {['التصنيف', 'صعب ٢', 'صعب ٣', 'متوسط ١', 'متوسط ٢', 'متوسط ٣', 'سهل ١', 'سهل ٢', 'سهل ٣'].map((name, i) =>
+                <Field key={name} label={name} error={i === 0 ? errorFor('options') : undefined}>
+                  <TextInput required maxLength={i ? 200 : 32} value={d.options[i] ?? ''} onChange={e =>
+                    set('options', Array.from({ length: 9 }, (_, j) => j === i ? e.target.value : d.options[j] ?? ''))} />
+                </Field>)}
+            </div>}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="الحزمة" error={errorFor('pack')}>
                 <Select value={d.pack_id} onChange={(e) => set('pack_id', e.target.value)}>
@@ -208,8 +215,8 @@ export function QuestionEditor({
                 title="الكلمات (٤ إلى ٥) — والإجابات المقبولة تحتها هي المشترك بينهم" min={4} max={5} />
             )}
 
-            {(d.game_type === 'unique_answer' || d.game_type === 'common') && (
-              <AnswersEditor
+            {(d.game_type === 'who_am_i' || d.game_type === 'unique_answer' || d.game_type === 'common') && (
+              <AnswersEditor single={d.game_type === 'who_am_i'}
                 answers={d.answers}
                 onChange={(a) => set('answers', a)}
                 error={[errorFor('accepted_answers'), errorFor('aliases')].filter(Boolean).join(' · ') || undefined}
@@ -253,10 +260,12 @@ export function QuestionEditor({
 }
 
 function AnswersEditor({
+  single,
   answers,
   onChange,
   error,
 }: {
+  single?: boolean
   answers: AcceptedAnswer[]
   onChange: (a: AcceptedAnswer[]) => void
   error?: string
@@ -290,9 +299,9 @@ function AnswersEditor({
           <ChipsInput values={a.aliases} onChange={(aliases) => update(i, { aliases })} placeholder="صيغة بديلة…" />
         </div>
       ))}
-      <Button size="sm" variant="secondary" className="self-start" onClick={() => onChange([...answers, { answer: '', aliases: [] }])}>
+      {!single && <Button size="sm" variant="secondary" className="self-start" onClick={() => onChange([...answers, { answer: '', aliases: [] }])}>
         <Plus className="size-4" aria-hidden /> إجابة أخرى
-      </Button>
+      </Button>}
       {error && (
         <span role="alert" className="text-sm text-error">
           {error}
@@ -385,7 +394,22 @@ function OptionsEditor({ options, onChange, error, title, min = 2, max = 6 }: {
 
 /** How players will see the question (no answer shown). */
 function Preview({ d, accent }: { d: Draft; accent: string }) {
+  const [depth, setDepth] = useState(1)
+  const [sample, setSample] = useState(0)
   const options = useMemo(() => d.options.filter((o) => o.trim()), [d.options])
+  if (d.game_type === 'who_am_i') {
+    const pool = [d.prompt, ...d.options.slice(1)]
+    return <aside className="flex flex-col gap-3 rounded-2xl bg-bg p-4 lg:sticky lg:top-0 lg:self-start">
+      <span className="text-sm font-semibold">معاينة اللاعب</span>
+      <span className="self-start rounded-full bg-[#95d7ff] px-3 py-1">{d.options[0] || 'التصنيف'}</span>
+      {Array.from({length:depth}, (_,i) => <div key={i} className="rounded-xl bg-surface p-3">
+        <b className="text-xs">{['٣ نقاط','نقطتين','نقطة'][i]}</b>
+        <p className="wrap-anywhere">{pool[i*3 + sample] || 'التلميح لسه فاضي'}</p>
+      </div>)}
+      {depth < 3 && <Button type="button" variant="secondary" onClick={() => setDepth(depth+1)}>اكشف تلميح</Button>}
+      <Button type="button" variant="ghost" onClick={() => { setDepth(1); setSample((sample+1)%3) }}>جرّب مجموعة تانية</Button>
+    </aside>
+  }
   return (
     <aside className="flex flex-col gap-2">
       <span className="text-sm font-medium text-ink-soft">معاينة كما يراها اللاعب</span>
