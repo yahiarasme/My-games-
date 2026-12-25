@@ -24,6 +24,8 @@ export const AUTO_SUBMIT_LEAD_MS = 300
 export function answerProblem(gameType: RoundView['game_type'], answer: string): string | null {
   if (gameType === 'closest') return parseAnswerNumber(answer) === null ? 'invalid_number' : null
   const text = answer.trim()
+  // A majority answer is one of the round's own options, and an option can be just an emoji.
+  if (gameType === 'majority') return text ? null : 'invalid_answer'
   return text.length === 0 || text.length > 60 || !/[\p{L}\p{N}]/u.test(text) ? 'invalid_answer' : null
 }
 
