@@ -114,7 +114,7 @@ export function HostBar({ snap, refresh }: { snap: RoomSnapshot; refresh: () => 
               </header>
               <section className="flex flex-col gap-2">
                 <p className="break-words font-semibold">{settings.library_name}</p>
-                <GameOptionsForm count={settings.library_count ?? 10} disabled onChange={() => {}}
+                <GameOptionsForm who={snap.room.game_type === 'who_am_i'} count={settings.library_count ?? 10} disabled onChange={() => {}}
                   options={{ rounds: settings.rounds, seconds: settings.answer_seconds }} />
                 <p className="text-xs text-ink-soft">🔒 الأسئلة والوقت بيتغيروا قبل ما الجيم يبدأ بس.</p>
               </section>

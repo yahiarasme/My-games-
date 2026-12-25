@@ -21,12 +21,20 @@ export function UniqueReveal({ round, players, meId, animateIn, busy, onReview, 
   return (
     <>
       <Card className="wrap-anywhere">
-        {round.game_type === 'common' ? (
+        {round.game_type === 'who_am_i' ? (
+          <div className="text-center">
+            <span className="text-sm text-ink-soft">{round.question.prompt}</span>
+            <h2 className="text-2xl font-extrabold">{answers[0]}</h2>
+            <details className="mt-2 text-start text-sm"><summary className="cursor-pointer py-3 font-bold">شوف التلميحات</summary>
+              {round.question.clues?.map((clue, i) => <p key={clue} className="border-t border-line py-2">{i+1}. {clue}</p>)}
+            </details>
+          </div>
+        ) : round.game_type === 'common' ? (
           <CommonWords words={round.question.options ?? []} />
         ) : (
           <p className="text-lg font-bold">{round.question.prompt}</p>
         )}
-        {answers.length > 0 && (
+        {round.game_type !== 'who_am_i' && answers.length > 0 && (
           <div className="mt-2 flex items-start gap-2 border-t border-line pt-2 text-sm text-ink-soft">
             <div className="min-w-0 flex-1 self-center">
               <span className="font-semibold text-success">الإجابات الصح </span>

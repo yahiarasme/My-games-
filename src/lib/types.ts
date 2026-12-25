@@ -1,6 +1,6 @@
 export type Phase = 'LOBBY' | 'ANSWERING' | 'REVEAL' | 'WAGER' | 'FINISHED' | 'EXPIRED'
 export type Difficulty = 'easy' | 'medium' | 'hard'
-export type GameTypeId = 'closest' | 'unique_answer' | 'majority' | 'common'
+export type GameTypeId = 'closest' | 'unique_answer' | 'majority' | 'common' | 'who_am_i'
 
 export interface RoomSettings {
   library_id?: string
@@ -32,6 +32,7 @@ export type ReactionKind = "pro" | "laugh" | "doubt"
 export interface AnswerReaction { kind: ReactionKind; total: number; mine: boolean }
 
 export interface RevealResult {
+  clues_used?: number | null
   reactions?: AnswerReaction[]
   player_id: string
   point_pick: number | null
@@ -68,6 +69,8 @@ export interface RoundView {
   total_rounds: number
   /** the last wager question, played after the regular rounds */
   is_final: boolean
+  /** Current member only. Missing or null for spectators and other rounds. */
+  my_final_stake?: 0 | 5 | null
   /** the next step after this reveal is the final wager (المتكرر غلط) */
   next_is_final: boolean
   game_type: GameTypeId
@@ -76,6 +79,7 @@ export interface RoundView {
     prompt: string
     difficulty: 'easy' | 'medium' | 'hard'
     unit?: string
+    clues?: string[]
     options?: string[]
   }
   started_at: string
@@ -143,7 +147,8 @@ export interface WagerView {
   eligible_ids?: string[] | null
   locked_ids?: string[] | null
   my_vote: Difficulty | null
-  my_stake: 0 | 20 | null
+  categories?: Partial<Record<Difficulty, string>> | null
+  my_stake: 0 | 5 | 20 | null
 }
 
 export interface JoinResult {

@@ -133,7 +133,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
                 className="game-choice min-w-0 rounded-2xl bg-surface p-4"
                 onClick={() => {
                   setGame(item)
-                  setOptions({ rounds: Math.min(item.questions, 5), seconds: 30 })
+                  setOptions({ rounds: Math.min(item.questions, 5), seconds: item.game_type === 'who_am_i' ? 45 : 30 })
                   window.scrollTo(0, 0)
                 }}
               >
@@ -151,7 +151,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
               <GameInfo game={game} detail />
             </Card>
           )}
-          {game && <GameOptionsForm count={game.questions} options={options} onChange={setOptions} disabled={busy} />}
+          {game && <GameOptionsForm who={game.game_type === 'who_am_i'} count={game.questions} options={options} onChange={setOptions} disabled={busy} />}
           <Card className="flex flex-col gap-5">
             {mode === 'join' && (
               <label className="flex flex-col gap-2">

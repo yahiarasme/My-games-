@@ -23,7 +23,7 @@ export function RoomSettingsPage({ snap, refresh }: { snap: RoomSnapshot; refres
   const pick = (game: LibraryGame) =>
     run(async () => {
       if (game.id === settings.library_id) return setPicking(false)
-      const next = { rounds: Math.min(game.questions, 5), seconds: draft.seconds }
+      const next = { rounds: Math.min(game.questions, 5), seconds: game.game_type === 'who_am_i' ? 45 : draft.seconds }
       await api.changeGame(room.id, game.id, next.rounds, next.seconds)
       setDraft(next)
       await refresh()
@@ -101,7 +101,7 @@ export function RoomSettingsPage({ snap, refresh }: { snap: RoomSnapshot; refres
           غيّر اللعبة
         </Button>
       </Card>
-      <GameOptionsForm count={settings.library_count ?? 10} options={draft} onChange={setDraft} disabled={busy} />
+      <GameOptionsForm who={room.game_type === 'who_am_i'} count={settings.library_count ?? 10} options={draft} onChange={setDraft} disabled={busy} />
       <TestBots snap={snap} refresh={refresh} />
       <PlayersManager snap={snap} refresh={refresh} />
     </Screen>

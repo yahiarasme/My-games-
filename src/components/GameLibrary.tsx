@@ -11,7 +11,11 @@ export function GameInfo({ game, detail = false }: { game: GameCard; detail?: bo
   return (
     <div className="flex flex-col gap-3 text-start">
       <div className="flex items-center gap-3">
-        {game.cover ? (
+        {!game.cover && game.game_type === 'who_am_i' ? (
+          <div aria-hidden className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-3xl bg-[#92daff]">
+            <span className="relative grid h-14 w-11 -rotate-12 place-items-center rounded-xl border-2 border-ink bg-ink text-4xl font-black text-reward shadow-[6px_4px_0_#ff512d,-6px_-3px_0_white]">؟</span>
+          </div>
+        ) : game.cover ? (
           <img src={game.cover} alt={detail ? 'غلاف اللعبة' : ''} className="size-20 shrink-0 rounded-3xl object-cover" />
         ) : (
           <span
@@ -26,7 +30,7 @@ export function GameInfo({ game, detail = false }: { game: GameCard; detail?: bo
           <h2 className="text-lg leading-snug font-bold break-words">
             {game.name}
             {game.is_testing && (
-              <span className="ms-2 inline-block rounded-full bg-reward px-2 py-0.5 align-middle text-xs font-bold">تجريبية</span>
+              <span className="ms-2 inline-block rounded-full bg-reward px-2 py-0.5 align-middle text-xs font-bold">{game.game_type === 'who_am_i' ? 'للأدمن بس' : 'تجريبية'}</span>
             )}
           </h2>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">

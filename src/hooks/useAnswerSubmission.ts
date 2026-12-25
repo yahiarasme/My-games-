@@ -30,7 +30,8 @@ export function answerProblem(gameType: RoundView['game_type'], answer: string):
 export function useAnswerSubmission(round: RoundView, lowest: number | undefined, playerId: string, graceMs: number, onSettled: () => void) {
   const roundId = round.id
   const gameType = round.game_type
-  const needsPick = !round.is_final
+  const regular = !round.is_final
+  const needsPick = regular && gameType !== 'who_am_i'
   const deadline = Date.parse(round.deadline_at)
   const confirmedAnswer = round.my_submission?.answer ?? null
 
@@ -177,7 +178,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
   useEffect(() => { latest.current = { answer, status, selected } }, [answer, status, selected])
   const eligible = round.i_am_eligible
   useEffect(() => {
-    if (!needsPick || !eligible || confirmedRef.current) return
+    if (!regular || !eligible || confirmedRef.current) return
     const wait = deadline - AUTO_SUBMIT_LEAD_MS - serverNow()
     if (wait < -graceMs) return
     const timer = window.setTimeout(() => {
@@ -192,7 +193,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
       void send(value, key, chosen)
     }, Math.max(0, wait))
     return () => window.clearTimeout(timer)
-  }, [needsPick, eligible, deadline, graceMs, gameType, roundId, playerId, send])
+  }, [regular, eligible, deadline, graceMs, gameType, roundId, playerId, send])
 
   return { answer, setAnswer, needsPick, pick, setPick, submit, status, message, autoSent }
 }

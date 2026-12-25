@@ -234,3 +234,7 @@ Motion is a core MVP quality requirement, not a V2-only feature. Favor short, pu
 ## 19. Implementation log
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Who am I
+
+Feature branch for tester review. Live integration checks, applying the database proposal, importing the pack and publication remain separate from preview.

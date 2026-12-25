@@ -86,6 +86,7 @@ export function AnswerRow({ player, mine, answer, result, reactions, index, anim
             <bdi className={cn(answer === null && 'text-sm font-normal text-ink-soft', result?.status === 'rejected' && 'text-error line-through')}>
               {answer ?? 'مجاوبش'}
             </bdi>
+            {result?.clues_used && answer && <span className="block text-xs font-medium text-ink-soft">{['', 'من أول تلميح', 'من تاني تلميح', 'من تالت تلميح'][result.clues_used]}</span>}
             {verdict && <span className={duplicate && mine ? 'block text-xs font-semibold text-error' : 'sr-only'}>{verdict}</span>}
           </div>
         </div>

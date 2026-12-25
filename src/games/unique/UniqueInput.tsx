@@ -1,11 +1,12 @@
-export function UniqueInput({ value, onChange, editable }: {
+export function UniqueInput({ value, onChange, editable, autoFocus = true }: {
+  autoFocus?: boolean
   value: string
   onChange: (v: string) => void
   editable: boolean
 }) {
   return (
     <input
-      autoFocus
+      autoFocus={autoFocus}
       id="answer"
       aria-label="إجابتك"
       dir="auto"

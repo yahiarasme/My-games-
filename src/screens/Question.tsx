@@ -14,6 +14,7 @@ import { ClosestInput } from '@/games/closest/ClosestInput'
 import { LiveAnswers } from '@/games/unique/LiveAnswers'
 import { UniqueInput } from '@/games/unique/UniqueInput'
 import { MajorityInput } from '@/games/majority/MajorityInput'
+import { Clues } from '@/games/who/Clues'
 import { CommonWords } from '@/games/common/CommonWords'
 import { useAnswerSubmission } from '@/hooks/useAnswerSubmission'
 import { useCountdown } from '@/hooks/useCountdown'
@@ -36,6 +37,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
   const locked = remaining <= 0
   const numeric = round.game_type === 'closest'
   const majority = round.game_type === 'majority'
+  const who = round.game_type === 'who_am_i'
+  const [opening, setOpening] = useState(false)
   const common = round.game_type === 'common'
   const showLive = round.my_submission !== null
   const values = Array.from({ length: snap.room.settings.rounds }, (_, i) => i + 1)
@@ -49,7 +52,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
     ? waitingLine(round, snap.players, snap.room.id) : ''
   const editable = status === 'editing' && !locked
   const reportPaste = useIntegrity(round.id, round.i_am_eligible && editable && !round.my_submission)
-  const canSend = editable && (!needsPick || pick !== null) && !!answer.trim()
+  const canSend = !opening && editable && (!needsPick || pick !== null) && !!answer.trim()
   const showPicks = round.i_am_eligible && !showLive && needsPick && status === 'editing'
   const label = status === 'confirmed' ? 'قشطة، وصلت! ✓'
     : status === 'pending' ? 'بنبعت…'
@@ -57,23 +60,27 @@ function RoundQuestion({ snap, round, refresh }: Props) {
     : locked ? 'الوقت خلص!' : majority ? 'ثبّت اختياري' : 'ابعت'
 
   return (
-    <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : showPicks ? 'question-layout' : undefined}>
+    <Screen brand="question" screenKey={`q-${round.id}`} className={round.is_final ? cn('duel', who && 'who-final', flip && 'deal', remaining > 0 && remaining <= 5000 && 'pulse') : (who || showPicks) ? 'question-layout' : undefined}>
+      {who && !showLive && <div className="who-brand" aria-hidden="true">
+        <span>؟</span><strong>أنا مين؟</strong>
+      </div>}
       <Card className="flex shrink-0 flex-col gap-3 p-4">
-        {(numeric || majority || common) && !round.is_final && (
+        {(numeric || majority || common || who) && !round.is_final && (
           <header className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-soft">
-            <span className="font-bold">السؤال {round.round_number} من {round.total_rounds} · {DIFFICULTY[round.question.difficulty]}</span>
+            <span className="font-bold">السؤال {round.round_number} من {round.total_rounds}{!who && ' · ' + DIFFICULTY[round.question.difficulty]}</span>
             <span aria-live="polite">جاوبوا <bdi dir="ltr" className="num">{round.submitted_count}/{round.eligible_count}</bdi></span>
           </header>
         )}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1 self-center">
-            {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥</span>}
+            {round.is_final && <span className="text-sm font-semibold text-ink-soft">سؤال الحسم 🔥 </span>}
             {/* طلّع المشترك shows only the words; the sentence stays for screen readers. */}
-            <h1 className={common ? 'sr-only' : 'question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere'}>{round.question.prompt}</h1>
+            <h1 className={who ? 'question-prompt inline-block rounded-full bg-[#95d7ff] px-4 py-1.5 text-base font-bold' : common ? 'sr-only' : 'question-prompt text-lg leading-6 [@media(min-height:501px)]:text-xl [@media(min-height:501px)]:leading-7 font-bold wrap-anywhere'}>{round.question.prompt}</h1>
             {common && <CommonWords words={round.question.options ?? []} />}
           </div>
           <SoundButton><Timer remainingMs={remaining} totalMs={totalMs} /></SoundButton>
         </div>
+        {who && round.i_am_eligible && <Clues round={round} refresh={refresh} editable={editable && round.i_am_eligible && !showLive} setOpening={setOpening} />}
         {round.i_am_eligible && !showLive && (
           <form onPaste={reportPaste} onSubmit={event => {
             event.preventDefault()
@@ -97,7 +104,7 @@ function RoundQuestion({ snap, round, refresh }: Props) {
                 {numeric ? (
                   <ClosestInput value={answer} onChange={setAnswer} editable={editable} unit={round.question.unit} />
                 ) : (
-                  <UniqueInput value={answer} onChange={setAnswer} editable={editable} />
+                  <UniqueInput autoFocus={!who} value={answer} onChange={setAnswer} editable={editable} />
                 )}
                 <button
                   type="submit"
@@ -168,7 +175,8 @@ function RoundQuestion({ snap, round, refresh }: Props) {
       )}
 
       {snap.me.is_host && <HostAlerts incidents={round.incidents} players={snap.players} />}
-      {showLive && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
+      {showLive && who && <Card className="text-center"><Check className="mx-auto mb-2 text-success" aria-hidden />إجابتك اتثبّتت<p className="font-bold wrap-anywhere">{round.my_submission?.answer}</p><p className="text-sm text-ink-soft">{waiting}</p></Card>}
+      {showLive && !who && <LiveAnswers stamp={canStamp} waiting={waiting} round={round} players={snap.players} meId={snap.me.player_id} refresh={refresh} />}
       {!round.i_am_eligible && (
         <Card className="text-center text-ink-soft">دخلت في نص السؤال. هتلعب من السؤال الجاي.</Card>
       )}

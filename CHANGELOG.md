@@ -322,3 +322,13 @@ Verified locally: `scripts/test-db.sh` with new `test_bots.test.sql`, typecheck,
 - Same testers-only switch as امشي مع الأغلبية (`game_types.is_testing`); card and starter pack «طلّع المشترك – الدفعة الأولى» created, questions arrive as drafts from `supabase/seed/common_starter.csv` (30 drafts).
 - Words are stored in the question's `options`, the shared answers in the usual key. Admin editor, CSV import/export and `validate_question` (4–5 words, at least one accepted answer) cover it.
 - Verified: `scripts/test-db.sh` (new `supabase/tests/common.test.sql`), `npm test`, `npm run typecheck`, `npm run build`, `scripts/e2e/common.py` (3 phones). Not applied to production yet.
+
+## أنا مين؟ · preview
+
+The final clue shows only your own stake and reminds you to confirm before time runs out.
+
+Tester-only game UI, admin editor and CSV, 23-person starter pack, isolated SQL proposal and browser checks. No deployment or database changes.
+
+## 2026-12-25 · أنا مين؟
+
+Migration 038 restricts the 23-person trial to admins, including room codes and game switching. Test bots supported.

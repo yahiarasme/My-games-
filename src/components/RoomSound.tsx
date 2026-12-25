@@ -107,6 +107,15 @@ export function RoomSound({ snap, online, children }: {
     if (sound) audio.play(sound)
   }, [audio, event, results])
 
+  const clueCount = round?.question.clues?.length ?? 0
+  const priorClues = useRef({ event, clueCount })
+  useEffect(() => {
+    const prior = priorClues.current
+    if (enabled && online && visible && cue === 'question' && prior.event === event && clueCount > prior.clueCount)
+      audio.clue()
+    priorClues.current = { event, clueCount }
+  }, [event, clueCount, enabled, online, visible, audio, cue])
+
   function toggle() {
     if (enabled) audio.stop()
     else audio.unlock()

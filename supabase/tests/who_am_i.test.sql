@@ -1,0 +1,93 @@
+-- Uses the helpers in engine.test.sql on a disposable database.
+begin;
+do $$
+declare
+  u uuid := gen_random_uuid(); guest uuid := gen_random_uuid();
+  rid uuid; code text; created jsonb; rd public.rounds; snap jsonb; q jsonb; key text;
+begin
+  insert into app_private.admins(user_id,email) values (u,'who-test@example.org');
+  perform tests.login(u);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=1,'admin card');
+  created:=public.host_library_game((select id from app_private.library_games where game_type='who_am_i'),'يحيى','🦊');
+  rid:=(created->>'room_id')::uuid;
+  code:=created->>'code';
+  perform tests.login(guest);
+  perform tests.ok((public.list_library('أنا مين؟')->>'total')::int=0,'guest hidden');
+  insert into app_private.game_testers(email) values ('named@example.org');
+  perform set_config('request.jwt.claims','{"email":"named@example.org","is_anonymous":false}',true);
+  perform tests.ok(app_private.is_tester() and (public.list_library('أنا مين؟')->>'total')::int=0,'tester hidden');
+  perform tests.expect_error(format('select public.join_room(%L,''ضيف'',''🐼'')',code),'room_not_found');
+  perform tests.expect_error(format('select public.get_room_snapshot(%L)',code),'room_not_found');
+  perform tests.expect_error(format('select public.host_library_game(%L,''ضيف'',''🐼'')',(select id from app_private.library_games where game_type='who_am_i')),'game_unavailable');
+  perform tests.login(u);
+  perform public.add_test_bots(rid,2);
+  perform public.start_game(rid);
+  perform tests.ok(public.bots_play(rid)=2,'admin bot match');
+  update public.questions set status='draft' where game_type='who_am_i';
+  for i in 1..8 loop
+    q := app_private.validate_question(jsonb_build_object(
+      'game_type','who_am_i','prompt','معلومة أولى '||i,'difficulty','medium','status','published',
+      'options',jsonb_build_array('تصنيف '||(i%3),'ثانية','ثالثة','رابعة','خامسة','سادسة','سابعة','ثامنة','تاسعة'),
+      'accepted_answers',jsonb_build_array('اسم '||i)));
+    perform tests.ok(q->'errors'='[]'::jsonb,'valid who question');
+    perform app_private.save_question(q->'q',null);
+  end loop;
+  perform tests.login(u);
+  created:=public.create_room('يحيى','🦊');
+  rid:=(created->>'room_id')::uuid;
+  code:=created->>'code';
+  perform tests.login(guest);
+  perform public.join_room(code,'عمر','🐼');
+  perform tests.login(u);
+  perform tests.expect_error(format('select public.update_room_settings(%L,''who_am_i'',5,45)',rid),'who_admin_room');
+  insert into app_private.admins(user_id,email) values(guest,'named@example.org');
+  perform public.update_room_settings(rid,'who_am_i',5,45,'{}'::text[]);
+  perform public.start_game(rid);
+  for i in 1..5 loop
+    select * into rd from public.rounds where room_id=rid and round_number=i;
+    key:=rd.answer_snapshot#>>'{accepted_answers,0,answer}';
+    snap:=public.get_room_snapshot(code);
+    perform tests.ok(jsonb_array_length(snap#>'{round,question,clues}')=1 and
+      snap#>'{round,question,options}' is null and snap#>'{round,reveal}' is null,'first clue only');
+    perform public.reveal_clue(rd.id,1);
+    perform public.reveal_clue(rd.id,1);
+    perform tests.ok(jsonb_array_length(public.get_room_snapshot(code)#>'{round,question,clues}')=2,'retry does not spend a clue');
+    perform public.submit_answer(rd.id,key,gen_random_uuid(),20);
+    perform tests.expect_error(format('select public.reveal_clue(%L,2)',rd.id),'already_submitted');
+    perform tests.login(guest);
+    perform tests.ok(jsonb_array_length(public.get_room_snapshot(code)#>'{round,question,clues}')=1,'independent hints');
+    perform public.submit_answer(rd.id,key,gen_random_uuid(),null);
+    perform tests.login(u);
+    perform tests.ok((select sum(points)=5 from public.round_scores where round_id=rd.id),'same answer, different credits');
+    perform public.review_player_answer(rd.id,(created->>'player_id')::uuid,false);
+    perform public.review_player_answer(rd.id,(created->>'player_id')::uuid,true);
+    perform tests.ok((select sum(points)=5 from public.round_scores where round_id=rd.id),'review restores hint value');
+    perform public.next_round(rid);
+  end loop;
+  snap:=public.get_room_snapshot(code);
+  perform tests.ok(jsonb_array_length(snap#>'{wager,available}')=3,'reserved categories');
+  perform public.vote_final_difficulty(rid,'easy');
+  perform tests.login(guest);
+  perform public.vote_final_difficulty(rid,'easy');
+  perform public.set_final_stake(rid,5);
+  perform tests.login(u);
+  perform tests.expect_error(format('select public.set_final_stake(%L,20)',rid),'invalid_request');
+  perform public.set_final_stake(rid,5);
+  select * into rd from public.rounds where room_id=rid and is_final;
+  perform tests.ok(rd.question_snapshot->>'prompt'=snap#>>'{wager,categories,easy}','winning category');
+  perform tests.ok(jsonb_array_length(rd.answer_snapshot->'hints')=1,'one final hint');
+  snap:=public.get_room_snapshot(code);
+  perform tests.ok(snap#>>'{round,my_final_stake}'='5','my private final stake');
+  perform tests.ok((rd.deadline_at-rd.started_at) between interval '29 seconds' and interval '31 seconds','30 seconds');
+  perform tests.ok(exists(select 1 from public.questions q where q.id=rd.question_id
+    and rd.answer_snapshot#>>'{hints,0}' in (q.options->>3,q.options->>4,q.options->>5)), 'medium only');
+  perform tests.expect_error(format('select public.reveal_clue(%L,1)',rd.id),'round_closed');
+  perform tests.login(guest);
+  perform tests.ok(public.get_room_snapshot(code)#>'{round,question}'=snap#>'{round,question}', 'one identical question');
+  perform tests.login(u);
+  perform public.submit_answer(rd.id,rd.answer_snapshot#>>'{accepted_answers,0,answer}',gen_random_uuid(),null);
+  perform app_private.finalize_round(rd.id);
+  perform tests.ok((select min(points)=-5 and max(points)=5 from public.round_scores where round_id=rd.id),'wager and timeout');
+end;
+$$;
+rollback;

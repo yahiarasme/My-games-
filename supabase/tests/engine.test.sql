@@ -956,3 +956,5 @@ select tests.login(:as_p2);
 select tests.expect_error(format('select public.submit_answer(%L, %L, gen_random_uuid(), null)', :'as_round', '1960'), 'round_closed');
 reset role;
 \echo 'ALL AUTO-SUBMIT TESTS PASSED'
+
+\ir who_am_i.test.sql

@@ -45,18 +45,20 @@ function Chips({
 }
 
 export function GameOptionsForm({
+  who = false,
   count,
   options,
   onChange,
   disabled,
 }: {
+  who?: boolean
   count: number
   options: GameOptions
   onChange: (options: GameOptions) => void
   disabled: boolean
 }) {
   const available = Math.min(count, Math.max(...ROUND_OPTIONS))
-  const rounds = [...new Set([...ROUND_OPTIONS.filter((n) => n <= available), available, options.rounds])].sort(
+  const rounds = [...new Set([...ROUND_OPTIONS.filter((n) => n <= available && (!who || n >= 5)), available, options.rounds])].sort(
     (a, b) => a - b,
   )
   return (
@@ -71,14 +73,15 @@ export function GameOptionsForm({
       />
       <Chips
         label="وقت الإجابة"
-        options={SECOND_OPTIONS}
+        options={who ? SECOND_OPTIONS.slice(1) : SECOND_OPTIONS}
         value={options.seconds}
         suffix="ث"
         disabled={disabled}
         onPick={(seconds) => onChange({ ...options, seconds })}
       />
       <p className="text-xs leading-relaxed text-ink-soft">
-        معاك الأرقام من 1 لـ {options.rounds}. كل رقم مرة واحدة. لو ماختارتش أو مجاوبتش، هناخد أصغر رقم فاضلك.
+        {who ? 'كل لاعب بيكشف تلميحاته بنفسه. جاوب من الأول تكسب ٣، التاني نقطتين، التالت نقطة. في الحسم اختار تخاطر بـ٥ نقاط أو تلعب على صفر.' : <>
+        معاك الأرقام من 1 لـ {options.rounds}. كل رقم مرة واحدة. لو ماختارتش أو مجاوبتش، هناخد أصغر رقم فاضلك.</>}
       </p>
     </Card>
   )
