@@ -357,4 +357,4 @@ Verified locally: new `scripts/e2e/waiting.py` (5 games, regular and final, two 
 
 ### 2026-12-26 · Fakka A05 (#86)
 
-Added private FINISHED participation capture and retryable match delivery through A06. Earning and dispatch default to off. No scoring or client changes. See [delivery and recovery](docs/economy/contracts.md#a05-automatic-delivery-86).
+Added private FINISHED participation capture and retryable match delivery through A06. Guests and existing profiles qualify on the same Cairo calendar. A bot disqualifies the whole session. Earning and dispatch default to off. No scoring or client changes. See [delivery and recovery](docs/economy/contracts.md#a05-automatic-delivery-86).

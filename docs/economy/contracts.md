@@ -12,23 +12,23 @@
 - 01 and 38 distinguish membership from profile, enforce one submission per round/member and advance the session on a fresh start after replay. 22 can remove an ID from the current eligible array. 36 adds bots. 32 can delete rooms and their submission evidence. Results survive. Patches 39–41 leave capture intact.
 - Result `completed_at` defaults to PostgreSQL `now()` (transaction start). Results lack frozen participation, bot and rollout evidence. Existing owner RLS and the same-UUID test do not prove actual OAuth continuity or future wallet permissions.
 
-**A02 contract** below fixes technical semantics against the proposed V1 schedule. **Recommendations needing product approval** are the following defaults for reward implementation. None affects the #82 storage boundary.
+**A02 contract** below fixes technical semantics against the proposed V1 schedule. Product decisions on 2026-12-26 confirm guest and existing profile eligibility, exclusion of entire bot sessions and the Cairo calendar. Other proposed defaults remain unchanged. None affects the #82 storage boundary.
 
-| Decision | Recommended V1 default |
+| Decision | V1 rule |
 |---|---|
 | Guest and existing profiles | Same eligibility as Google profiles. Include existing profiles in the one-time welcome. No historical payouts. |
-| Minimum participation | One accepted regular or final submission. Count earlier accepted answers after explicit rejoin. Allow any engine-valid session, including solo if permitted and mixed bot rooms, with only humans paid. Review farming risk before enabling. |
+| Minimum participation | One accepted regular or final submission. Count earlier accepted answers after explicit rejoin. Exclude the entire session if any bot played or was present at round start, even without submitting. A human-only replay qualifies independently. Engine-valid solo play remains a proposed default. |
 | Calendar and ordering | Africa/Cairo, stored completion time for matches, reservation time for ads. Allocate scarce slots in serialized settlement order within each bucket. A late result cannot displace a posted receipt. |
 
 ## Match eligibility and durable delivery
 
 1. Require a committed result from an enabled earning interval, at or after the server launch cutoff. Freeze the applicable policy version and interval with the result. Prelaunch, disabled-period and legacy rows never earn, even after re-enabling. Pause new postings during an operational shutdown and resume previously eligible work with its original terms.
-2. Match the active finish member in that room by `players.auth_user_id = player_match_results.player_id = player_profiles.id`. Exclude `is_bot`. Require a persisted submission whose `player_id = players.id` and whose `round_id` joins a round in that exact room and session. Use eligibility **at acceptance**, enforced by submit_answer. Do not reconstruct it from a later mutable eligible array. A server-confirmed auto-submit counts. Wrong answers, overrides and nonpositive totals still qualify.
+2. Match the active finish member in that room by `players.auth_user_id = player_match_results.player_id = player_profiles.id`. Reject the whole session if any round started with an active bot or a bot is active at finish. Require a persisted submission whose `player_id = players.id` and whose `round_id` joins a round in that exact room and session. Use eligibility **at acceptance**, enforced by submit_answer. Do not reconstruct it from a later mutable eligible array. A server-confirmed auto-submit counts. Wrong answers, overrides and nonpositive totals still qualify.
 3. Watching, voting, staking, revealing clues, drafting, timing out or receiving an automatic point pick alone earn nothing. A late entrant can qualify in a later round. Network loss has no effect if still active with evidence. Removed at finish means excluded. A rejoined active member keeps qualifying submissions from this session. Post-finish changes cannot revise eligibility.
 4. Use stored rank after review. Every qualifying rank 1 in a tie gets its own win opportunity. Never promote another player if a spectator or bot leads. Abandonment or expiry without FINISHED produces nothing. Replay needs a new session and fresh evidence. Reconnect, refresh and repeated finalization reuse the original key.
 5. Authenticated guests own their UUID. Google `linkIdentity` preserves it, including balance, limits, welcome and inventory. Signing into another UUID does not transfer or combine anything. A lost guest session may strand funds. Never match on email, name or membership.
 
-**Delivery boundary for #86.** Freeze the qualifying facts above (including accepted participation and human status) as part of the existing immutable result capture, before replay or cleanup. Retain only necessary facts, never answer text. Use this enriched result as the durable event. Keep policy inputs locally available to capture, with no wallet lookup, grant, queue service or callback required to finish. Missing evidence stays unresolved for investigation, never inferred from rank. The current schema cannot support this yet.
+**Delivery boundary for #86.** Freeze the qualifying facts above (including accepted participation and human status) as part of the existing immutable result capture, before replay or cleanup. Retain only necessary facts, never answer text. Use this enriched result as the durable event. Keep policy inputs locally available to capture, with no wallet lookup, grant, queue service or callback required to finish. Missing evidence stays unresolved for investigation, never inferred from rank. Migration 46 implements this boundary.
 
 After commit, a private worker scans eligible results lacking a terminal decision by result key, including older dates. Notifications may accelerate discovery. No client award RPC. A crashed worker leaves discoverable work. Reconcile missing decisions and alert on unresolved evidence or repeated failures. Never acquire game locks from the worker. A wallet outage can delay delivery indefinitely without rolling back FINISHED, scores, history or replay.
 
@@ -96,7 +96,7 @@ Run `bash scripts/test-db.sh --fakka` against a disposable local PostgreSQL inst
 
 ### A05 automatic delivery (#86)
 
-Migration 46 implements the A06 source. The statement trigger on newly inserted FINISHED results freezes private facts in `app_private.match_participation`. No existing results are scanned for capture. The worker only reads that immutable evidence and settlement state. It never reads rooms or submissions. A replay needs a new result and submission.
+Migration 46 implements the A06 source. The statement trigger on newly inserted FINISHED results freezes private facts in `app_private.match_participation`. The server records bot presence when each round opens. Removing a bot never clears that fact. Unknown legacy rosters cannot earn. No existing results are scanned for capture. The worker only reads that immutable evidence and settlement state. It never reads rooms or submissions. A replay needs a new result and submission.
 
 Both switches in the private singleton `app_private.match_rollout` default to false. Only the database operator manages them. Opening earning generates a new server cutoff and interval UUID. Closing it stops capture. Dispatch controls new settlement attempts, independently of capture. Pause both for shutdown. An already dispatched transaction may finish. Resuming dispatch includes outstanding work from prior enabled intervals.
 

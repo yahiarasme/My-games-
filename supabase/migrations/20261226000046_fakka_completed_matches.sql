@@ -29,6 +29,24 @@ $$;
 create trigger rotate_match_interval before update on app_private.match_rollout
 for each row execute function app_private.rotate_match_interval();
 
+-- Freeze the roster before removal can rewrite eligible_player_ids. A bot
+-- disqualifies the whole session even if it never submits. Older rounds stay
+-- unknown. Each replay starts with fresh rounds.
+alter table public.rounds add column had_bot boolean;
+create function app_private.freeze_round_bots() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.had_bot := exists (
+    select from public.players p where p.room_id = new.room_id
+      and p.is_bot and p.status = 'active'
+  );
+  return new;
+end;
+$$;
+create trigger freeze_round_bots before insert on public.rounds
+  for each row execute function app_private.freeze_round_bots();
+revoke all on function app_private.freeze_round_bots() from public, anon, authenticated;
+
 -- Private extension of the immutable result. No room, membership or wallet FK.
 -- Null evidence means unresolved, never a positive inference from the rank.
 create table app_private.match_participation (
@@ -39,12 +57,13 @@ create table app_private.match_participation (
   rank bigint not null,
   policy_version text not null,
   interval_id uuid not null,
+  bot_free boolean,
   human boolean,
   submitted boolean,
   primary key (profile_id, room_id, session_number)
 );
 create index match_participation_order on app_private.match_participation
-  (profile_id, completed_at, room_id, session_number) where human and submitted;
+  (profile_id, completed_at, room_id, session_number) where bot_free and human and submitted;
 create trigger participation_immutable before update or delete or truncate
   on app_private.match_participation for each statement
   execute function app_private.wallet_ledger_immutable();
@@ -64,9 +83,14 @@ begin
   if not found then return null; end if;
 
   insert into app_private.match_participation (
-    profile_id, room_id, session_number, completed_at, rank, policy_version, interval_id, human, submitted)
+    profile_id, room_id, session_number, completed_at, rank, policy_version, interval_id, bot_free, human, submitted)
   select f.player_id, f.room_id, f.session_number, f.completed_at, f.rank,
-         'fakka-v1', rollout.interval_id, not p.is_bot,
+         'fakka-v1', rollout.interval_id,
+         (select bool_and(r.had_bot is false) from public.rounds r
+          where r.room_id = f.room_id and r.session_number = f.session_number)
+           and not exists (select from public.players b where b.room_id = f.room_id
+                           and b.is_bot and b.status = 'active'),
+         not p.is_bot,
          case when p.id is not null then exists (
            select from public.rounds r
            join public.submissions s on s.round_id = r.id and s.player_id = p.id
@@ -89,7 +113,7 @@ revoke all on function app_private.freeze_match_participation(),
 
 create or replace view app_private.eligible_match_rewards as
   select profile_id, room_id, session_number, completed_at, rank, policy_version, interval_id
-  from app_private.match_participation where human and submitted;
+  from app_private.match_participation where bot_free and human and submitted;
 
 -- Top-level CALL only. Transaction control requires SECURITY INVOKER without
 -- a procedure SET clause. Only the database operator can run this worker.
@@ -105,7 +129,7 @@ begin
   if current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'match_worker_requires_read_committed';
   end if;
-  if exists (select from app_private.match_participation where human is null or submitted is null)
+  if exists (select from app_private.match_participation where bot_free is null or human is null or submitted is null)
     then raise warning 'Fakka: unresolved match evidence'; end if;
   select min(completed_at) into oldest from app_private.pending_match_rewards;
   if oldest < clock_timestamp() - interval '5 minutes' then

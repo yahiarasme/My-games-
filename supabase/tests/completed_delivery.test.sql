@@ -58,7 +58,7 @@ call app_private.deliver_match_rewards();
 
 -- Known final reveal fixtures exercise the real next_round -> FINISHED trigger
 -- across all five games. Separate scorer suites cover how these totals arise.
-create function tests.finish_final(kind text, owner_id uuid, negative boolean)
+create function tests.finish_final(kind text, owner_id uuid, negative boolean, mixed boolean default false)
 returns uuid language plpgsql as $$
 declare
   game uuid;
@@ -70,8 +70,11 @@ begin
     current_round_number=1 where id=game;
   insert into public.players(room_id,auth_user_id,display_name,avatar,is_bot)
     values (game,gen_random_uuid(),'second','tea',false),
-           (game,gen_random_uuid(),'bot','tea',true),
            (game,gen_random_uuid(),'watch','tea',false);
+  if mixed then
+    insert into public.players(room_id,auth_user_id,display_name,avatar,is_bot)
+      values (game,gen_random_uuid(),'bot','tea',true);
+  end if;
   insert into public.rounds(room_id,session_number,round_number,question_id,game_type,
     question_snapshot,answer_snapshot,state,deadline_at,eligible_player_ids,is_final)
     select game,1,1,(select id from public.questions limit 1),kind,'{}','{}','REVEAL',now(),
@@ -102,7 +105,7 @@ select tests.ok((select count(*)=10 and count(distinct game_type)=5
     and count(*) filter(where e.rank=1)=8
     from app_private.pending_match_rewards e join public.player_match_results f
       on (f.room_id,f.session_number,f.player_id)=(e.room_id,e.session_number,e.profile_id))
-  and (select count(*) filter(where not human and submitted)=5
+  and (select count(*) filter(where not human and submitted)=0
     and count(*) filter(where human and not submitted)=5 from app_private.match_participation),
   'five games, final-only participants, tied humans, no spectator promotion or bot credit');
 select tests.expect_error('delete from app_private.match_participation','wallet_ledger_immutable');
@@ -126,7 +129,7 @@ select tests.ok((select count(*)=2 and count(distinct day)=2 and min(base)=20
   from app_private.match_reward_decisions where profile_id=:'owner_id')
   and (select count(*)=8 from app_private.match_reward_decisions
        where rank=1 and victory=10 and room_id in
-         (select room_id from app_private.match_participation where not human))
+         (select room_id from app_private.match_participation where human and not submitted))
   and not exists(select from app_private.pending_match_rewards)
   and not exists(select from app_private.reconcile_wallets()),
   'original Cairo days, tied wins and delayed settlement');
@@ -143,3 +146,35 @@ drop trigger conflict on app_private.match_reward_decisions;
 call app_private.deliver_match_rewards();
 select tests.ok(not exists(select from app_private.pending_match_rewards)
   and not exists(select from app_private.reconcile_wallets()),'recovered from unrelated conflict');
+
+-- No human or bot receives any component, even after cleanup. A bot removed
+-- before answering still counts, but its removed membership on replay does not.
+select gen_random_uuid() as newcomer \gset
+select tests.finish_final(kind,gen_random_uuid(),false,true)
+from unnest(array['closest','unique_answer','majority','common','who_am_i']) kind;
+select tests.login(:'newcomer');
+select public.create_room('هند','🦊')->>'room_id' as mixed_room \gset
+select public.update_room_settings(:'mixed_room','closest',1,60);
+insert into public.players(room_id,auth_user_id,display_name,avatar,is_bot)
+values (:'mixed_room',gen_random_uuid(),'bot','tea',true) returning id as bot_id \gset
+select public.start_game(:'mixed_room');
+select public.remove_player(:'mixed_room',:'bot_id');
+select public.submit_answer(id,'100',gen_random_uuid(),1) from public.rounds where room_id=:'mixed_room';
+update public.rooms set phase='FINISHED' where id=:'mixed_room';
+update public.rooms set expires_at=now()-interval '9 days'
+  where id in (select room_id from app_private.match_participation where not bot_free)
+    and id<>:'mixed_room';
+select app_private.cleanup_rooms();
+call app_private.deliver_match_rewards();
+select tests.ok((select count(distinct room_id)=6 from app_private.match_participation
+                 where human and submitted and not bot_free)
+  and not exists(select from app_private.eligible_match_rewards e join app_private.match_participation m
+                 using(room_id,session_number,profile_id) where not m.bot_free)
+  and not exists(select from public.wallets where profile_id=:'newcomer')
+  and not exists(select from public.wallet_daily_usage where profile_id=:'newcomer'),
+  'all mixed sessions excluded, including removal before bot answers, no welcome or limits used');
+select tests.finish_closest(:'newcomer',:'mixed_room');
+call app_private.deliver_match_rewards();
+select tests.ok((select count(*)=1 and min(session_number)=2 and min(total)=80 and min(welcome)=50
+  from app_private.match_reward_decisions where profile_id=:'newcomer')
+  and not exists(select from app_private.reconcile_wallets()),'clean replay still earns first welcome');
