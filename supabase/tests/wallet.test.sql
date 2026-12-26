@@ -133,6 +133,14 @@ select tests.expect_error($$select public.get_wallet()$$, 'permission denied');
 select tests.expect_error($$select * from public.wallets$$, 'permission denied');
 reset role;
 
+-- Duplicate sources skipped by SQL must leave the running balance unchanged.
+insert into public.wallet_ledger(profile_id, kind, key, delta)
+values (:ua, 'match', 'r1:1', 80) on conflict do nothing;
+select tests.ok(not exists(select 1 from app_private.reconcile_wallets()), 'ignored duplicate has no wallet effect');
+select tests.expect_error(format('select app_private.post_ledger_entry(%L, ''ad'', ''wrong-owner'', 30, p_parent => %L)', :ua, :'rc'), 'invalid_request');
+select tests.expect_error(format('select app_private.post_ledger_entry(%L, ''ad'', ''wrong-amount'', 20, p_parent => %L)', :uc, :'rc'), 'invalid_request');
+select tests.expect_error(format('select app_private.post_ledger_entry(%L, ''ad'', ''second-double'', 30, p_parent => %L)', :uc, :'rc'), 'duplicate key');
+
 -- Concurrency: parallel posts to one wallet serialise (checked by the shell harness below).
 select tests.ok(not exists (select 1 from app_private.reconcile_wallets()), 'reconciliation clean after all scenarios');
 select tests.ok(not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
