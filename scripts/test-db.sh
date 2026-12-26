@@ -40,6 +40,25 @@ run -f supabase/tests/common.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PA
 echo "== test bots"
 run -f supabase/tests/test_bots.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== wallet and ledger"
+run -f supabase/tests/wallet.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+# 12 parallel credits (each key sent twice) and 4 parallel debits against one wallet: serialised, exactly once, never negative.
+WP='eeeeeeee-0000-0000-0000-000000000001'
+run -tA -c "insert into public.player_profiles(id, display_name, avatar) values ('$WP', 'محفظة', '🦊')" >/dev/null
+for i in $(seq 1 12); do for a in 1 2; do
+  run -tA -c "select app_private.post_ledger_entry('$WP', 'ad', 'par-$i', 10)" >/dev/null &
+done; done
+wait
+for i in 1 2 3 4; do
+  run -tA -c "select app_private.post_ledger_entry('$WP', 'purchase', 'spend-$i', -50)" >/dev/null 2>&1 &
+done
+wait
+read -r WBAL WSEQ WCNT WREC <<<"$(run -tA -F' ' -c "select w.balance, w.last_seq, (select count(*) from public.wallet_ledger where profile_id = w.profile_id), (select count(*) from app_private.reconcile_wallets()) from public.wallets w where w.profile_id = '$WP';")"
+echo "balance=$WBAL seq=$WSEQ entries=$WCNT mismatches=$WREC"
+# 12 x 10 = 120 credited, at most two 50 debits fit before the floor: 20 left, 14 entries.
+[[ "$WBAL" == 20 && "$WSEQ" == 14 && "$WCNT" == 14 && "$WREC" == 0 ]] || { echo 'FAIL: wallet concurrency'; exit 1; }
+echo 'ok - parallel wallet writes applied once, balance never negative, ledger reconciles'
+
 echo "== host tools"
 run -f supabase/tests/host_tools.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
