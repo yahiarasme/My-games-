@@ -33,11 +33,22 @@ with sync_playwright() as p:
         # failure then retry then success, balance 75 -> 0, never negative
         page.get_by_role("button", name="اشتريه بـ ٧٥ فكّة").dblclick()
         page.get_by_text("الإطار بقى بتاعك!").wait_for()
+        assert page.locator("dialog .avatar-frame__layer").evaluate("el => getComputedStyle(el).animationName === 'none'")
         assert "٠" in page.locator("[role=status] bdi").first.inner_text()
         page.get_by_role("button", name="البسه دلوقتي").click()
         page.get_by_text("لبست الإطار").wait_for()
         page.get_by_role("button", name="تمام").click()
         # owned tile shows equipped; cannot repurchase
+        page.get_by_text("جرّب في الماتش").click()
+        assert page.locator("ol [data-frame]").count() == 6
+        assert page.locator("ol [data-frame]").evaluate_all("""els => els.every(el => {
+          const frame = el.getBoundingClientRect(), avatar = el.parentElement.getBoundingClientRect()
+          const name = el.parentElement.nextElementSibling.getBoundingClientRect()
+          return Math.abs(frame.width-60)<.1 && avatar.width===36 && name.right<frame.left &&
+            Math.abs(frame.x+30-avatar.x-18)<.1 && Math.abs(frame.y+30-avatar.y-18)<.1
+        })""")
+        assert page.locator("ol [data-frame]").first.get_attribute("data-frame") == "frame-tea"
+        page.get_by_text("ارجع للكشك").click()
         assert page.get_by_role("button", name="إطار الشاي").get_attribute("aria-label").endswith("لابسه دلوقتي")
         page.get_by_role("button", name="مقتنياتي").click()
         page.get_by_text("لابسه دلوقتي").first.wait_for()

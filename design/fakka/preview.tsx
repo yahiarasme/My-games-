@@ -7,9 +7,11 @@ import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'motion/react'
 import { LobbyPreview } from './Balance'
 const query = new URLSearchParams(location.search)
-const amount = Number(query.get('balance') ?? 75)
+const initial = Number(query.get('balance') ?? 75)
 export function Demo() {
   const [page, go] = useState(query.get('page') || 'home')
+  const [amount, setAmount] = useState(initial)
+  const [receipt, setReceipt] = useState(query.get('receipt') || query.get('state') || 'first')
   const profile = page === 'profile'
   const dialog = useRef<HTMLDialogElement>(null)
   if (page === 'shop' || page === 'inventory')
@@ -23,7 +25,7 @@ export function Demo() {
         scenario={query.get('state') || ''}
       />
       {page === 'result' ? (
-        <Reward scenario={query.get('state') || 'first'} done={() => go('home')} />
+        <Reward scenario={query.get('state') || 'first'} balance={amount} receipt={receipt} done={next => { setAmount(next); go('home') }} />
       ) : (
         <LobbyPreview
           name={query.get('name') || 'يحيى'}
@@ -31,7 +33,7 @@ export function Demo() {
           profile={profile}
           switchPage={() => go(profile ? 'home' : 'profile')}
           open={() => dialog.current?.showModal()}
-          play={() => go('result')}
+          play={() => { setReceipt(crypto.randomUUID()); go('result') }}
         />
       )}
     </>

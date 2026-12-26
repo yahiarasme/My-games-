@@ -1,0 +1,18 @@
+.framed-standings .avatar-frame:has([data-frame]) {margin:6px 10px}
+.framed-standings .avatar-frame__layer {inset:-33.3333%}
+@media(prefers-reduced-motion:no-preference){
+ .framed-standings .frame-polish::before{animation-duration:2.6s}
+ .framed-standings .frame-details {overflow:visible}
+ .framed-standings .frame-light {animation-duration:1.5s;transform-box:fill-box;transform-origin:center;animation-name:standings-lit}
+ .framed-standings .water-line,.framed-standings .wing-light{stroke-width:17;stroke-dasharray:64 121;animation-duration:1.65s}
+ .framed-standings .tea-steam {stroke-width:17;stroke:#ed9e61;animation-duration:1.65s}
+ .framed-standings .sesame {stroke:#cd6c1b;stroke-width:5;rx:12;ry:17}
+ .framed-standings [data-frame="frame-sun"] .frame-light{animation-name:standings-lit-sun}
+ .framed-standings [data-frame="frame-sun"]::after,.framed-standings [data-frame="frame-spark"]::after {content:'';position:absolute;background:#ffce24;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);width:18%;height:23%;top:2%;left:72%;animation:standings-glint 2.8s infinite}
+ .framed-standings [data-frame="frame-spark"]::after{left:0;top:24%;animation-delay:-1.1s;background:#ff5299}
+ .framed-standings li:nth-child(2n) .frame-polish::before{animation-delay:-1.2s}
+ .framed-standings li:nth-child(3n) .frame-polish::before{animation-delay:-.6s}
+ @keyframes standings-lit {0%,100%{opacity:.1;transform:scale(.65)}50%{opacity:1;transform:scale(1.4)}}
+ @keyframes standings-lit-sun {0%,100%{opacity:.05;transform:scale(.45)}50%{opacity:.95;transform:scale(1)}}
+ @keyframes standings-glint {0%,56%,100%{transform:scale(0) rotate(-28deg)}74%{transform:scale(1.15) rotate(10deg)}}
+}

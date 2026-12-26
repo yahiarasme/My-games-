@@ -1,3 +1,5 @@
+import { Standings } from './Standings'
+import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -38,9 +40,11 @@ export function ShopPrototype({ balance, start = 'shop' }: { balance: number; st
 
 function Inner() {
   const { view } = useShop()
+  const [match, setMatch] = useState(false)
   return (
     <Screen brand="profile" className="gap-4 pb-8">
-      {view === 'shop' ? <Shop /> : <Inventory />}
+      <Button variant="dark" onClick={()=>setMatch(!match)}>{match ? 'ارجع للكشك' : 'جرّب في الماتش'}</Button>
+      {match ? <Standings /> : view === 'shop' ? <Shop /> : <Inventory />}
       <Controls />
       <ItemSheet />
     </Screen>

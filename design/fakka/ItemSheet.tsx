@@ -1,3 +1,4 @@
+import { Unlock } from './Unlock'
 import { useEffect, useRef } from 'react'
 import { ArrowRight, CirclePlay, Gamepad2, Trophy, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -65,7 +66,7 @@ export function ItemSheet() {
           </section>
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
-            <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />
+            {s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
             <p className="text-lg font-bold">
               {s.notice.kind === 'bought' ? 'الإطار بقى بتاعك!' : s.notice.kind === 'equipped' ? 'لبست الإطار' : 'شيلت الإطار'}
             </p>
