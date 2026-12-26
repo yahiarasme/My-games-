@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Pass --fakka to run just the four economy suites.
+# Pass --fakka to run just the economy suites.
 DB="lamma_test_$$"
 psql -q -d postgres -c "create database $DB" >/dev/null
 trap 'psql -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null' EXIT
@@ -75,6 +75,9 @@ run -f supabase/tests/match_reward.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //
 
 echo "== daily limits (Africa/Cairo)"
 run -f supabase/tests/daily_limits.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
+echo "== completed match delivery"
+source scripts/test-completed-matches.sh
 
 echo "== serialized reward grants"
 source scripts/test-reward-grants.sh

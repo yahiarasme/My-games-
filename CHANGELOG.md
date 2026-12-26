@@ -354,3 +354,7 @@ Owner request, migration 041 (applied to production 2026-12-26).
 - Known limit: a phone that is locked, closed or in the background at the deadline may not send the draft.
 
 Verified locally: new `scripts/e2e/waiting.py` (5 games, regular and final, two 390×844 phones), `autosubmit.py`, new SQL checks in `who_am_i.test.sql`, unit tests, typecheck and build. The SQL suite stops on main at an older check («lobby and host get exactly the same public card»: `library_cover` lacks `has_extra_packs` since migration 039); with that check skipped in a temporary copy, everything else passes. The chat, majority, common, unique and wager browser scripts complete every step, then fail their final console check on a local 404. Not verified: real phones, production.
+
+### 2026-12-26 · Fakka A05 (#86)
+
+Added private FINISHED participation capture and retryable match delivery through A06. Earning and dispatch default to off. No scoring or client changes. See [delivery and recovery](docs/economy/contracts.md#a05-automatic-delivery-86).

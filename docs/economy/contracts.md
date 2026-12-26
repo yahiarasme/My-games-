@@ -93,3 +93,15 @@ Scan `app_private.pending_match_rewards` across all days without claim locks. In
 At the worker boundary allow four total attempts per delivery for SQLSTATE 40P01 or 40001. Roll back fully and retry in a fresh transaction with uniform random delay from zero to 50, 100 and 200 ms respectively. On uncertain commit look up the same key again. On 23505 roll back and recheck the exact immutable binding and decision before acknowledging. Escalate unrelated conflicts, missing evidence, unsupported policies and exhausted attempts. Never mark a failure as settled. Reconcile and alert on pending age. Worker scheduling and real capture remain #86.
 
 Run `bash scripts/test-db.sh --fakka` against a disposable local PostgreSQL instance. The test harness replaces the empty view only in its throwaway database.
+
+### A05 automatic delivery (#86)
+
+Migration 46 implements the A06 source. The statement trigger on newly inserted FINISHED results freezes private facts in `app_private.match_participation`. No existing results are scanned for capture. The worker only reads that immutable evidence and settlement state. It never reads rooms or submissions. A replay needs a new result and submission.
+
+Both switches in the private singleton `app_private.match_rollout` default to false. Only the database operator manages them. Opening earning generates a new server cutoff and interval UUID. Closing it stops capture. Dispatch controls new settlement attempts, independently of capture. Pause both for shutdown. An already dispatched transaction may finish. Resuming dispatch includes outstanding work from prior enabled intervals.
+
+Where pg_cron is installed, `fakka-match-delivery` runs once per minute and returns immediately while dispatch is off. Otherwise a trusted scheduler must issue the standalone command `CALL app_private.deliver_match_rewards()` once per minute on a READ COMMITTED connection with autocommit. Do not wrap it in a transaction. Verify scheduler execution and log collection in staging before rollout. Run only as the database operator, never through a client API.
+
+The pending view is the retry list, including after worker interruption. Monitor job failures, unresolved evidence, per-key warnings and oldest pending age over five minutes. Check `app_private.match_participation` for null human or submission facts, review the original binding and reconcile wallets before retrying. Never recreate missing evidence from scores. A later scan retries pending results with their original terms. Alerts require a log consumer. No external alert service is configured here.
+
+Run `bash scripts/test-db.sh --fakka` on a disposable cluster. A05 uses a clone before A06 replaces the source view. Test switches, clock fixtures and simulated outages exist only in the clone.
