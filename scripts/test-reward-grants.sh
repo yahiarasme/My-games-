@@ -56,3 +56,4 @@ grant_race 2 20
 grant_race 2 24 20
 grant_race 3 8
 run -f supabase/tests/reward_outcomes.test.sql >/dev/null
+run -f supabase/tests/reward_boundaries.test.sql >/dev/null
