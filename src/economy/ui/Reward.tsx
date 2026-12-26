@@ -4,7 +4,7 @@ import { CoinSpin } from './CoinSpin'
 import { useState } from 'react'
 import { Gift, Trophy, Gamepad2, CirclePlay, Check, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 
 export function Reward({ scenario, done, balance, receipt }: { scenario: string; done: (amount: number) => void; balance: number; receipt: string }) {

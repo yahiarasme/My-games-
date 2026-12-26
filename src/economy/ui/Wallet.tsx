@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
 import { X, Gamepad2, Trophy, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 import { Button } from '@/components/ui/button'
 

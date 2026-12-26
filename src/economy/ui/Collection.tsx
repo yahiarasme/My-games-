@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 
 export function Collection({ before, after, play }: { before: number; after: number; play: boolean }) {

@@ -2,7 +2,7 @@ import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
 import type { FrameId } from '@/economy/frames'
 import { cn } from '@/lib/cn'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 
 /** The fixture player. Shared by every screen so frames always wrap the same real avatar component. */

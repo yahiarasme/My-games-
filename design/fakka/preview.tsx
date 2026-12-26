@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { Wallet } from './Wallet'
-import { Reward } from './Reward'
+import { Wallet } from '@/economy/ui/Wallet'
+import { Reward } from '@/economy/ui/Reward'
 import { ShopPrototype } from './ShopPrototype'
 import '@/index.css'
 import { createRoot } from 'react-dom/client'
