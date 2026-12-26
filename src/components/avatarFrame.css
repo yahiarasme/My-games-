@@ -1,0 +1,15 @@
+/* Temporary CSS ring placeholders. Final art replaces these via src/economy/frames.ts (docs/economy/frames.md). */
+.avatar-frame { position: relative; display: inline-flex; flex-shrink: 0; }
+.avatar-frame__layer { position: absolute; inset: calc((1 - var(--frame-scale, 1.3)) * 50%); pointer-events: none; border-radius: 9999px; }
+.avatar-frame__layer img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Transparent center: the ring only paints the outer band, never over the avatar. */
+.frame-ring { --w: 12%; mask: radial-gradient(farthest-side, transparent calc(100% - var(--w) - 0.5px), #000 calc(100% - var(--w))); }
+.frame-ring--tea { background: #c8743a; }
+.frame-ring--nile { background: linear-gradient(135deg, #45b9e8, #12517b); }
+.frame-ring--falafel { background: repeating-conic-gradient(#8a5a2b 0 12deg, #d9a05b 12deg 24deg); }
+.frame-ring--lantern { background: conic-gradient(#ffcd33, #ff8056, #ffcd33); }
+.frame-ring--sun { background: conic-gradient(#ffcd33, #ff8056, #ffcd33); animation: frame-spin 6s linear infinite; }
+.frame-ring--spark { background: conic-gradient(from 0deg, #9570e8, #45b9e8, #ffffff, #9570e8); animation: frame-pulse 1.6s ease-in-out infinite; }
+@keyframes frame-spin { to { transform: rotate(360deg); } }
+@keyframes frame-pulse { 50% { transform: scale(1.04); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .frame-ring { animation: none !important; } }
