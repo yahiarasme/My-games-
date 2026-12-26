@@ -20,7 +20,7 @@ create table public.wallet_ledger (
   delta          bigint not null check (delta <> 0),
   components     jsonb  not null default '{}'::jsonb check (jsonb_typeof(components) = 'object'),
   doubleable     bigint not null default 0 check (doubleable >= 0),
-  parent_receipt uuid   references public.wallet_ledger(receipt_id),
+  parent_receipt uuid   unique,
   policy_version text,
   sku            text,
   price          bigint check (price is null or price >= 0),
@@ -30,6 +30,9 @@ create table public.wallet_ledger (
   posted_at      timestamptz not null default clock_timestamp(),
   balance_after  bigint not null check (balance_after >= 0),
   primary key (profile_id, seq),
+  unique (profile_id, receipt_id),
+  foreign key (profile_id, parent_receipt) references public.wallet_ledger(profile_id, receipt_id),
+  check (parent_receipt is null or (kind = 'ad' and delta > 0)),
   unique (profile_id, kind, key)
 );
 
@@ -50,14 +53,27 @@ begin
   new.seq := w.last_seq + 1;
   new.balance_after := w.balance + new.delta;
   new.posted_at := clock_timestamp();
-  update public.wallets
-     set balance = new.balance_after, last_seq = new.seq, updated_at = now()
-   where profile_id = new.profile_id;
+  if new.parent_receipt is not null and not exists (
+    select 1 from public.wallet_ledger l where l.profile_id = new.profile_id
+      and l.receipt_id = new.parent_receipt and l.kind = 'match' and l.doubleable = new.delta
+  ) then perform app_private.fail('invalid_request'); end if;
   return new;
 end;
 $$;
 create trigger wallet_ledger_before_insert before insert on public.wallet_ledger
   for each row execute function app_private.wallet_ledger_before_insert();
+
+-- A skipped ON CONFLICT row must never advance the wallet.
+create function app_private.wallet_ledger_posted()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.wallets set balance = new.balance_after, last_seq = new.seq, updated_at = now()
+    where profile_id = new.profile_id;
+  return new;
+end;
+$$;
+create trigger wallet_ledger_posted after insert on public.wallet_ledger
+  for each row execute function app_private.wallet_ledger_posted();
 
 create or replace function app_private.wallet_ledger_immutable()
 returns trigger language plpgsql set search_path = '' as $$
@@ -165,7 +181,7 @@ begin
 end;
 $$;
 
-revoke all on function app_private.wallet_ledger_before_insert(), app_private.wallet_ledger_immutable(),
+revoke all on function app_private.wallet_ledger_posted(), app_private.wallet_ledger_before_insert(), app_private.wallet_ledger_immutable(),
   app_private.wallet_guard(), app_private.reconcile_wallets(),
   app_private.post_ledger_entry(uuid, text, text, bigint, jsonb, bigint, text, timestamptz, date, text, bigint, uuid, text)
   from public, anon, authenticated;
