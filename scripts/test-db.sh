@@ -76,6 +76,9 @@ run -f supabase/tests/match_reward.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //
 echo "== daily limits (Africa/Cairo)"
 run -f supabase/tests/daily_limits.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== match receipt (owner read)"
+run -f supabase/tests/match_receipt.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== completed match delivery"
 source scripts/test-completed-matches.sh
 
