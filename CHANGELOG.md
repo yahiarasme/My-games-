@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Removed standalone Fakka comparison, frame and shop demos from public assets. The wallet preview is now development-only.
 - Added an isolated, sample-only Fakka preview at /design/fakka/ with no wallet or ad integration.
 
 ### Slice 1 — الأقرب صح end to end (2026-12-16)
