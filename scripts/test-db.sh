@@ -86,6 +86,9 @@ echo "== serialized reward grants"
 source scripts/test-reward-grants.sh
 
 source scripts/test-shop.sh
+
+echo "== room frames (#111)"
+run -f supabase/tests/room_frames.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 if [[ ${1:-} == --fakka ]]; then echo "ALL FAKKA TESTS PASSED"; exit 0; fi
 
 echo "== concurrency: 20 players submit at once, each retrying twice"
