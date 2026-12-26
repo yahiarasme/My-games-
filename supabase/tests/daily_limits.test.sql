@@ -66,8 +66,8 @@ select tests.ok((select count(*) = 365 and bool_and(app_private.cairo_next_reset
                    from generate_series('2026-01-01'::date, '2026-12-31', interval '1 day') d), 'all 365 days of 2026 tile the timeline exactly, including DST days');
 
 -- Counters ---------------------------------------------------------------------------------------------
-\set ua '''aaaaaaaa-0000-0000-0000-00000000000a'''
-\set ub '''bbbbbbbb-0000-0000-0000-00000000000b'''
+\set ua '''dddd0001-0000-0000-0000-00000000000a'''
+\set ub '''dddd0001-0000-0000-0000-00000000000b'''
 insert into public.player_profiles(id, display_name, avatar) values (:ua, 'أ', '🦊'), (:ub, 'ب', '🐼');
 
 select tests.ok(app_private.daily_limits(:ua, '2026-06-10 12:00:00+00') = jsonb_build_object(
@@ -91,9 +91,9 @@ select tests.ok((app_private.daily_limits(:ua, '2026-06-10 20:59:00+00') ->> 're
 -- Usage isolation between profiles
 select tests.ok((app_private.daily_limits(:ub, '2026-06-10 12:00:00+00') -> 'games' ->> 'remaining') = '5', 'other profile unaffected');
 -- Limits are enforced in storage
-select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, games_used) values ('bbbbbbbb-0000-0000-0000-00000000000b', '2026-06-10', 6)$$, 'new row for relation');
-select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, wins_used) values ('bbbbbbbb-0000-0000-0000-00000000000b', '2026-06-10', 4)$$, 'new row for relation');
-select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, ads_used, ads_reserved) values ('bbbbbbbb-0000-0000-0000-00000000000b', '2026-06-10', 3, 3)$$, 'new row for relation');
+select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, games_used) values ('dddd0001-0000-0000-0000-00000000000b', '2026-06-10', 6)$$, 'new row for relation');
+select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, wins_used) values ('dddd0001-0000-0000-0000-00000000000b', '2026-06-10', 4)$$, 'new row for relation');
+select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day, ads_used, ads_reserved) values ('dddd0001-0000-0000-0000-00000000000b', '2026-06-10', 3, 3)$$, 'new row for relation');
 -- Transaction spanning the reset: the bucket follows the stored event time, not the commit time
 select tests.ok((app_private.daily_limits(:ua, '2026-06-10 20:59:59.999+00') ->> 'day') = '2026-06-10'
             and (app_private.daily_limits(:ua, '2026-06-10 21:00:00.001+00') ->> 'day') = '2026-06-11', 'a result stamped before midnight and committed after keeps the earlier day');
@@ -111,8 +111,8 @@ select tests.login(:ub);
 select tests.ok((public.get_daily_limits() -> 'games' ->> 'remaining') = '5' and (public.get_daily_limits() ->> 'is_current') = 'true', 'owner reads today (server time) and sees only own counters');
 select tests.expect_error($$select * from public.wallet_daily_usage$$, 'permission denied');
 select tests.expect_error($$update public.wallet_daily_usage set games_used = 0$$, 'permission denied');
-select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day) values ('bbbbbbbb-0000-0000-0000-00000000000b', '2030-01-01')$$, 'permission denied');
-select tests.expect_error($$select app_private.daily_limits('bbbbbbbb-0000-0000-0000-00000000000b')$$, 'permission denied');
+select tests.expect_error($$insert into public.wallet_daily_usage(profile_id, day) values ('dddd0001-0000-0000-0000-00000000000b', '2030-01-01')$$, 'permission denied');
+select tests.expect_error($$select app_private.daily_limits('dddd0001-0000-0000-0000-00000000000b')$$, 'permission denied');
 select tests.expect_error($$select app_private.cairo_day(now())$$, 'permission denied');
 set role anon;
 select tests.expect_error($$select public.get_daily_limits()$$, 'permission denied');
