@@ -11,7 +11,7 @@ import { formatNumber } from '@/lib/numbers'
 import type { ChatMessage, ChatState, RoomSnapshot } from '@/lib/types'
 
 const MAX = 200
-/** Phases where people can write. The server enforces the same list. */
+/** Phases where everyone can write. While answering, only players who have answered can. The server enforces both. */
 const CHAT_PHASES = ['LOBBY', 'REVEAL', 'FINISHED'] as const
 
 const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
@@ -94,15 +94,17 @@ function useDraggable() {
 
 /**
  * Room chat: a floating (draggable) button with an unread count and a bottom sheet.
- * Shown only in the lobby, on the reveal/scoreboard and after the game, so it never covers
- * a question or the timer. Muting here is local to this phone (no badge); the host's mute is server-side.
+ * Shown in the lobby, on the waiting page after answering, on the reveal/scoreboard and after
+ * the game, so it never covers a question the player is still answering. Muting here is local to this phone (no badge); the host's mute is server-side.
  */
 export function RoomChat({ snap }: { snap: RoomSnapshot }) {
   const { room, me } = snap
-  const visible = (CHAT_PHASES as readonly string[]).includes(room.phase)
+  const waiting = room.phase === 'ANSWERING' && !!snap.round?.my_submission
+  const visible = waiting || (CHAT_PHASES as readonly string[]).includes(room.phase)
   const { chat, pending, send, retry, discard, refresh } = useRoomChat(room.id, `${room.phase}:${room.state_version}`)
   // Remember where the sheet was opened, so a question in between closes it for good.
-  const here = `${room.phase}:${room.session_number}:${snap.round?.id ?? ''}`
+  // Waiting and the reveal of the same round count as one place: a message being typed survives.
+  const here = `${waiting ? 'REVEAL' : room.phase}:${room.session_number}:${snap.round?.id ?? ''}`
   const [openedAt, setOpenedAt] = useState<string | null>(null)
   const open = visible && openedAt === here
 
@@ -133,7 +135,7 @@ export function RoomChat({ snap }: { snap: RoomSnapshot }) {
         onPointerUp={dragger.onPointerUp} onPointerCancel={dragger.onPointerCancel}
         data-testid="chat-button"
         aria-label={badge ? `الشات، ${formatNumber(badge)} رسالة جديدة` : 'الشات'}
-        className="fixed z-30 grid size-14 place-items-center rounded-full bg-ink text-white shadow-lg touch-none select-none end-[max(1rem,calc(50vw-14rem+1rem))]"
+        className="fixed z-30 grid size-14 place-items-center rounded-full bg-ink text-white shadow-lg ring-2 ring-white/70 touch-none select-none end-[max(1rem,calc(50vw-14rem+1rem))]"
         style={{ x: dragger.x, y: dragger.y, bottom: 'calc(max(env(safe-area-inset-bottom), 1rem) + 7.5rem)' }}
         whileTap={{ scale: 0.92 }}>
         <MessageCircle className="size-6" aria-hidden />
@@ -197,7 +199,7 @@ function ChatSheet({ snap, chat, pending, quiet, onQuiet, onSend, onRetry, onDis
   const reason = !chat ? null
     : !chat.enabled ? 'كبير القعدة قفل الشات.'
     : chat.muted ? 'كبير القعدة كتمك، تقدر تقرا بس.'
-    : !chat.open ? 'الشات بيفتح تاني لما الإجابات تبان.'
+    : !chat.open ? 'الشات بيفتح تاني بعد ما تجاوب.'
     : null
   const canWrite = !!chat && !reason
 

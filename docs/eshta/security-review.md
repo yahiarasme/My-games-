@@ -28,7 +28,7 @@ Scope: live Supabase project, schemas `public` and `app_private`, plus the legac
 
 ## Room chat (migration 032, 2026-12-19)
 
-- No table grants on `chat_messages`; reads and writes only through definer RPCs that check membership, an unexpired room, phase (LOBBY/REVEAL/FINISHED), host role, mute and room switch.
+- No table grants on `chat_messages`; reads and writes only through definer RPCs that check membership, an unexpired room, phase (LOBBY/REVEAL/FINISHED, or ANSWERING once the caller has answered; see migration 041), host role, mute and room switch.
 - Text only, rendered by React as text (no HTML, no link previews). The server strips bidi overrides/isolates and zero-width spaces and refuses invisible-only messages.
 - 5 messages per 10 s per membership; idempotent by client id.
 - Retention: text is wiped on host delete, all chat is deleted when the room expires and cascades with the room. Logs keep message ids only.

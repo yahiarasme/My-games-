@@ -172,15 +172,15 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
     await send(answer, key, pick)
   }, [answer, pick, needsPick, gameType, deadline, status, roundId, playerId, send])
 
-  // Owner decision 2026-12-19: a regular-round answer that was typed but not sent is sent for
-  // the player just before the deadline with the value they tapped, or without one so the
-  // server spends the lowest unused value (app_private.lowest_pick). The final wager is
-  // excluded: its stake was set earlier.
+  // Owner decisions 2026-12-19 and 2026-12-26: an answer that was typed but not sent is sent for
+  // the player just before the deadline, in every game and in the final. Regular rounds use the
+  // value they tapped, or none so the server spends the lowest unused value (app_private.lowest_pick).
+  // The final has no value: its stake was set earlier, and no answer would lose it anyway.
   const latest = useRef({ answer, status, selected })
   useEffect(() => { latest.current = { answer, status, selected } }, [answer, status, selected])
   const eligible = round.i_am_eligible
   useEffect(() => {
-    if (!regular || !eligible || confirmedRef.current) return
+    if (!eligible || confirmedRef.current) return
     const wait = deadline - AUTO_SUBMIT_LEAD_MS - serverNow()
     if (wait < -graceMs) return
     const timer = window.setTimeout(() => {
@@ -195,7 +195,7 @@ export function useAnswerSubmission(round: RoundView, lowest: number | undefined
       void send(value, key, chosen)
     }, Math.max(0, wait))
     return () => window.clearTimeout(timer)
-  }, [regular, eligible, deadline, graceMs, gameType, roundId, playerId, send])
+  }, [eligible, deadline, graceMs, gameType, roundId, playerId, send])
 
   return { answer, setAnswer, needsPick, pick, setPick, submit, status, message, autoSent }
 }

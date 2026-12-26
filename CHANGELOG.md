@@ -344,3 +344,13 @@ Group the next clue and its cost with the clue text. Label the separate name fie
 ## 2026-12-25 · أنا مين؟ public launch
 
 Guests and signed-in players can discover, host, join, play and switch to the combined game. Migration 040 preserves the privacy of trial results.
+
+## 2026-12-26 · Waiting page, chat and unsent answers in every game
+
+Owner request, migration 041 (applied to production 2026-12-26).
+- أنا مين؟ gets the same waiting page as the other four games: live answers and reactions after submitting.
+- Chat opens on the waiting page, in every game and the final, for players who have answered. Players still answering and spectators receive no message sent since the round started; they get it at the reveal. A message being typed survives the reveal.
+- A typed but unsent answer is now sent at the deadline in the final too. Regular rounds already did this.
+- Known limit: a phone that is locked, closed or in the background at the deadline may not send the draft.
+
+Verified locally: new `scripts/e2e/waiting.py` (5 games, regular and final, two 390×844 phones), `autosubmit.py`, new SQL checks in `who_am_i.test.sql`, unit tests, typecheck and build. The SQL suite stops on main at an older check («lobby and host get exactly the same public card»: `library_cover` lacks `has_extra_packs` since migration 039); with that check skipped in a temporary copy, everything else passes. The chat, majority, common, unique and wager browser scripts complete every step, then fail their final console check on a local 404. Not verified: real phones, production.

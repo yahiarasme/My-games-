@@ -7,7 +7,7 @@ The server applies every rule; clients only display results.
 - Eligible players are frozen when a round starts. Players who join mid-round spectate and play from the next round.
 - One answer per player per round. No edits after a confirmed submission.
 - The server clock decides the deadline. Answers arriving after the deadline plus a 1 s in-flight grace are rejected.
-- Each player starts with values 1 through the actual round count in a library game. Legacy rooms use the configured count. Each accepted answer spends one value, win or lose. Without an explicit pick, the answer uses the lowest unused value. Without an accepted answer, the player scores zero and spends the lowest unused value even if a higher value was selected locally. A regular-round answer that was typed but not sent is sent for the player just before the deadline (owner decision 2026-12-19) with the value the player tapped, or the lowest unused value if they tapped none; it then wins or loses like any answer. Empty or invalid drafts are not sent. The final wager is excluded: an unsent final answer still counts as no answer. Spectators spend nothing. Picks are private until reveal. Play again resets every player’s choices.
+- Each player starts with values 1 through the actual round count in a library game. Legacy rooms use the configured count. Each accepted answer spends one value, win or lose. Without an explicit pick, the answer uses the lowest unused value. Without an accepted answer, the player scores zero and spends the lowest unused value even if a higher value was selected locally. An answer that was typed but not sent, in any game, is sent for the player just before the deadline (owner decision 2026-12-19) with the value the player tapped, or the lowest unused value if they tapped none; it then wins or loses like any answer. Empty or invalid drafts are not sent. The final question works the same way with the stake already set (owner request 2026-12-26). Spectators spend nothing. Picks are private until reveal. Play again resets every player’s choices.
 - During reveal in both games, only the host may tap the score of a submitted answer to toggle its result. An individual decision changes only that player's award, including when another player submitted the same answer. A missing submission cannot be awarded points. Final stakes still determine the payout.
 - During answer review, each room member can hold another player's submitted answer card to pick one reaction. Choosing a different reaction replaces the previous one. Choosing the same one again removes it. Counts are shared. With sound enabled, new reactions play one short cue per snapshot, prioritizing your own selection. Removing a reaction or reopening review is silent. Reactions close when the score presentation starts and never affect scores or host decisions.
 - Regular results show the spent value in green for a win or red for a loss. A red value awards zero even after host review. The picker counts from left to right within each row.
@@ -20,7 +20,7 @@ The server applies every rule; clients only display results.
 - Cheat alerts (advisory): while a player can still answer, leaving the page and pasting are reported to the host only, with a count, live and next to that player's answer at the reveal. They never change scores. The lobby tells players about it.
 - Early lock (on by default): the round reveals as soon as every eligible player has answered.
 - Answers and answer keys are hidden from everyone, host included, until reveal.
-  - Exception (owner decisions: المتكرر غلط 2026-12-16, الأقرب صح 2026-12-18, امشي مع الأغلبية 2026-12-20): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal.
+  - Exception (owner decisions: المتكرر غلط 2026-12-16, الأقرب صح 2026-12-18, امشي مع الأغلبية 2026-12-20, طلّع المشترك, أنا مين؟ 2026-12-26): a player who has already submitted sees the answer text of everyone who has submitted so far, live. Players who haven't answered see nothing, and the answer key and verdicts stay hidden until reveal. Chat is open to them on the same waiting page; players still answering, and spectators, receive no message sent since the round started until the reveal.
 
 ## Question bank (admin)
 
@@ -85,12 +85,12 @@ random clue per tier and show the category immediately. Each player independentl
 opens up to two more clues. An accepted answer earns 3, 2 or 1. Wrong answers
 and timeouts earn zero. A regular draft can auto-submit. No reusable pick is spent.
 The same answer can win for everyone. Host review uses the original clue depth.
-No live answers. Spectators cannot reveal clues or submit.
+Live answers after submitting, as in the other games. Spectators cannot reveal clues or submit.
 
 Reserve one candidate in each of up to three categories. The final uses a shared
 10-second category vote (random among tied leaders), a private 15-second choice
 of 0 or 5, and a single 30-second question with one medium clue. A correct
-answer wins the stake. A wrong or missing answer loses it. No automatic final
-submission. Skip the final if the bank has no unused candidate.
+answer wins the stake. A wrong or missing answer loses it. A typed but
+unsent final answer is sent at the deadline. Skip the final if the bank has no unused candidate.
 
 Guests and signed-in players can host, join and switch games in the lobby. The single أنا مين؟ card draws both regular questions and final candidates from the published Islamic and history packs.

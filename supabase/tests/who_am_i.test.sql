@@ -70,9 +70,22 @@ begin
     perform tests.ok(jsonb_array_length(public.get_room_snapshot(code)#>'{round,question,clues}')=2,'retry does not spend a clue');
     perform public.submit_answer(rd.id,key,gen_random_uuid(),20);
     perform tests.expect_error(format('select public.reveal_clue(%L,2)',rd.id),'already_submitted');
+    -- Waiting page: answers and chat reach only players who have answered.
+    snap:=public.get_room_snapshot(code);
+    perform tests.ok(jsonb_array_length(snap#>'{round,live_answers}')=1 and snap#>>'{round,live_answers,0,answer}'=key
+      and position('status' in (snap#>'{round,live_answers}')::text)=0 and snap#>'{round,reveal}' is null,'who: live answers after submitting');
+    perform tests.ok((public.get_room_chat(rid)->>'open')::boolean,'chat: open on the waiting page');
+    perform public.send_chat_message(rid,'هو '||key,gen_random_uuid());
     perform tests.login(guest);
+    snap:=public.get_room_snapshot(code);
+    perform tests.ok(not (snap->'round' ? 'live_answers') and position(key in snap::text)=0,'who: nothing before submitting');
+    perform tests.ok(not (public.get_room_chat(rid)->>'open')::boolean
+      and position(key in public.get_room_chat(rid)::text)=0,'chat: a player still answering gets no message from this round');
+    perform tests.ok(i=1 or jsonb_array_length(public.get_room_chat(rid)->'messages')=i-1,'chat: earlier messages stay');
+    perform tests.expect_error(format('select public.send_chat_message(%L,%L,gen_random_uuid())',rid,'x'),'chat_closed');
     perform tests.ok(jsonb_array_length(public.get_room_snapshot(code)#>'{round,question,clues}')=1,'independent hints');
     perform public.submit_answer(rd.id,key,gen_random_uuid(),null);
+    perform tests.ok(position(key in public.get_room_chat(rid)::text)>0,'chat: messages arrive after answering');
     perform tests.login(u);
     perform tests.ok((select sum(points)=5 from public.round_scores where round_id=rd.id),'same answer, different credits');
     perform public.review_player_answer(rd.id,(created->>'player_id')::uuid,false);
