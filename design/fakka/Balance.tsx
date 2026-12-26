@@ -4,7 +4,7 @@ import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 
-export const digits = (n: number) => n.toLocaleString('ar-EG')
+import { digits } from './digits'
 
 // Temporary face from brand/qaf.svg until B01 lands.
 export function Coin({ size = 22 }: { size?: number }) {
