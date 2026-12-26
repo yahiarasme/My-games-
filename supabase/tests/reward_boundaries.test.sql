@@ -168,5 +168,6 @@ select tests.reconcile_grants();
 select tests.ok((select bool_and(l.doubleable = (l.components->>'base')::int + (l.components->>'win')::int and l.delta = l.doubleable + (l.components->>'welcome')::int)
                    from public.wallet_ledger l where l.kind = 'match' and l.profile_id::text like 'a8500000-%'), 'every receipt: doubleable = base + win, total = doubleable + welcome');
 select tests.ok((select max(day_total) <= 90 from (select profile_id, day, sum(total - welcome) day_total from app_private.match_reward_decisions group by profile_id, day) t), 'no profile ever earns more than 90 from play on one Cairo day');
-select tests.ok((select count(*) filter (where welcome > 0) <= 1 from app_private.match_reward_decisions group by profile_id order by 1 desc limit 1), 'no profile has more than one welcome');
+select tests.ok(not exists (select from app_private.match_reward_decisions
+  where welcome > 0 group by profile_id having count(*) > 1), 'no profile has more than one welcome');
 select 'REWARD BOUNDARIES PASSED';

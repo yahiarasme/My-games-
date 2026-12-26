@@ -12,9 +12,9 @@ One non-transferable currency for permanent cosmetics. Free avatars stay free. N
 
 Five verified ads total per day across both placements. Always post the original award automatically. Daily play maximum 90. Five direct ads add 100. A new player's first win is 80, doubling adds 30 for 110. Three matches with one win give a returning player 55, or 110 after three doubles. Four such nights yield 220 or 440. Track actual time to purchase by sessions.
 
-## Assumptions for A01 and A02
+## Match eligibility
 
-Use server calendar dates in Africa/Cairo. Count a distinct finished session with an active participant and a submitted action. Exclude spectators, abandoned games and repeats of the same result. Respect final tie resolution, with all remaining rank-one players eligible. A sixth game may still earn an unused win bonus. Use completion date for games and reserve ad quota on attempt date with expiry. Confirm guest eligibility, treatment of existing profiles and timezone before implementation. No historical payouts.
+Use server calendar dates in Africa/Cairo. Count a distinct finished session with an active participant and a submitted action. Exclude spectators, abandoned games and repeats of the same result. Respect final tie resolution, with all remaining rank-one players eligible. A sixth game may still earn an unused win bonus. Use completion date for games and reserve ad quota on attempt date with expiry. Guests and existing profiles receive the same one-time 50 welcome on their first qualifying match after activation. A bot present in any round or active at finish disqualifies everyone for that session, even after removal. It consumes no welcome or daily slots. A human-only replay qualifies separately. No historical payouts.
 
 ## Catalog tests
 
