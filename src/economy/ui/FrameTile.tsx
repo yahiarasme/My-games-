@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
 import type { FrameId } from '@/economy/frames'
@@ -7,11 +8,14 @@ import { digits } from './digits'
 
 /** The fixture player. Shared by every screen so frames always wrap the same real avatar component. */
 export const FIXTURE = { avatar: 'falafel', seed: 'demo' }
+/** Whose avatar the frames wrap. The real shop provides the signed-in player; previews keep the fixture. */
+export const ShopAvatarContext = createContext(FIXTURE)
 
 export function FramedAvatar({ frameId, size = 'lg' }: { frameId: FrameId | null; size?: 'md' | 'lg' | 'xl' }) {
+  const who = useContext(ShopAvatarContext)
   return (
     <AvatarFrame frameId={frameId}>
-      <PlayerAvatar avatar={FIXTURE.avatar} seed={FIXTURE.seed} size={size} />
+      <PlayerAvatar avatar={who.avatar} seed={who.seed} size={size} />
     </AvatarFrame>
   )
 }

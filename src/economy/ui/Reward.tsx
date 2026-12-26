@@ -7,15 +7,23 @@ import { Button } from '@/components/ui/button'
 import { Coin } from './Coin'
 import { digits } from './digits'
 
-export function Reward({ scenario, done, balance, receipt }: { scenario: string; done: (amount: number) => void; balance: number; receipt: string }) {
-  const [state, setState] = useState(scenario)
-  const capped = scenario === 'capped'
+/** Confirmed amounts from get_match_reward. When present, simulated scenarios and ad controls are not used. */
+export interface RewardLive { base: number; victory: number; welcome: number; total: number }
+
+export function Reward({ scenario, done, balance, receipt, live }: { scenario: string; done: (amount: number) => void; balance: number; receipt: string; live?: RewardLive }) {
+  const [state, setState] = useState(live ? '' : scenario)
+  const capped = live ? live.total === 0 : scenario === 'capped'
   const returning = scenario === 'returning'
   const bonus = returning ? 15 : 30
   const extra = state === 'verified'
-  const total = capped ? 0 : (returning ? 15 : 80) + (extra ? bonus : 0)
-  const first = useFirstSeen(capped ? null : 'fakka-demo:' + receipt)
-  const lines = [
+  const total = live ? live.total : capped ? 0 : (returning ? 15 : 80) + (extra ? bonus : 0)
+  const first = useFirstSeen(capped ? null : (live ? 'fakka-reward:' : 'fakka-demo:') + receipt)
+  const lines = live ? [
+    { icon: Gift, text: 'هدية الترحيب', value: live.welcome },
+    { icon: Gamepad2, text: 'كمّلت الماتش', value: live.base },
+    { icon: Trophy, text: 'المركز الأول', value: live.victory },
+    { icon: CirclePlay, text: 'مضاعفة المكافأة', value: 0 },
+  ] : [
     { icon: Gift, text: 'هدية الترحيب', value: returning || capped ? 0 : 50 },
     { icon: Gamepad2, text: 'كمّلت الماتش', value: capped ? 0 : returning ? 15 : 20 },
     { icon: Trophy, text: 'المركز الأول', value: returning || capped ? 0 : 10 },
@@ -29,7 +37,7 @@ export function Reward({ scenario, done, balance, receipt }: { scenario: string;
     quota: 'خلّصت إعلانات النهارده.',
     verified: 'المكافأة الإضافية وصلت!',
   }
-  const offer = !capped && !['unavailable', 'pending', 'quota', 'offline', 'verified'].includes(state)
+  const offer = !live && !capped && !['unavailable', 'pending', 'quota', 'offline', 'verified'].includes(state)
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-6 text-center">
       <div className="relative">

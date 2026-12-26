@@ -4,6 +4,8 @@ import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
 import type { ChatState, Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
+import type { CatalogSnapshot, DailyLimits, EquipResult, MatchReward, PurchaseResult, WalletSnapshot } from '@/economy/types'
+
 const TIMEOUT_MS = 10_000
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
@@ -19,6 +21,14 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export const api = {
+  // Fakka economy. Every one is owner-only on the server.
+  wallet: (cursor: number | null = null, limit = 20) => rpc<WalletSnapshot>('get_wallet', { p_cursor: cursor, p_limit: limit }),
+  dailyLimits: () => rpc<DailyLimits>('get_daily_limits', {}),
+  catalog: () => rpc<CatalogSnapshot>('list_catalog', {}),
+  purchaseItem: (sku: string, version: number, requestId: string) =>
+    rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
+  equipItem: (slot: 'frame', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
+  matchReward: (roomId: string) => rpc<MatchReward>('get_match_reward', { p_room_id: roomId }),
   library: (search: string, offset: number) => rpc<LibraryPage>('list_library', { p_search: search, p_offset: offset }),
   gameCard: (gameId: string) => rpc<GameCard | { id?: undefined; cover: string | null }>('library_cover', { p_game_id: gameId }),
   profile: () => rpc<PlayerProfile | null>('get_player_profile', {}),

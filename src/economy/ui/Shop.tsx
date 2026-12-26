@@ -1,5 +1,5 @@
 import { Backpack } from 'lucide-react'
-import { FRAMES, type FrameItem } from '@/economy/frames'
+import { getFrame, type FrameItem } from '@/economy/frames'
 import { missingFakka } from '@/economy/shopState'
 import { cn } from '@/lib/cn'
 import { Coin } from './Coin'
@@ -26,22 +26,23 @@ export function statusOf(item: FrameItem, shop: { owned: readonly string[]; equi
 }
 
 function Tile({ item }: { item: FrameItem }) {
-  const { shop, open } = useShop()
+  const { shop, open, priceOf } = useShop()
+  const price = priceOf(item.id)
   const status = statusOf(item, shop)
-  const missing = missingFakka(shop.balance, item.price)
+  const missing = missingFakka(shop.balance, price)
   const label = { equipped: 'لابسه دلوقتي', owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   return (
     <li>
       <button
         onClick={() => open(item.id)}
-        aria-label={`${item.name}، ${status === 'buy' ? digits(item.price) + ' فكّة' : ''} ${label}`}
+        aria-label={`${item.name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}`}
         className={cn('flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-6 text-center ring-2',
           status === 'equipped' ? 'ring-ink' : 'ring-line')}
       >
         <FramedAvatar frameId={item.id} />
         <strong className="mt-2 text-sm">{item.name}</strong>
         {item.kind === 'moving' && <span className="text-xs text-info">متحرّك</span>}
-        {status === 'buy' ? <Price price={item.price} /> : (
+        {status === 'buy' ? <Price price={price} /> : (
           <span className="rounded-full bg-[var(--success-surface)] px-2 py-0.5 text-xs font-bold text-success">{label}</span>
         )}
         {status === 'buy' && missing > 0 && <span className="text-xs text-ink-soft">{label}</span>}
@@ -51,7 +52,7 @@ function Tile({ item }: { item: FrameItem }) {
 }
 
 export function Shop() {
-  const { setView } = useShop()
+  const { setView, items, status, reload } = useShop()
   return (
     <>
       <header className="flex items-center justify-between gap-2 pt-1">
@@ -59,7 +60,15 @@ export function Shop() {
         <BalanceChip />
       </header>
       <p className="text-sm leading-6 text-ink-soft">إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.</p>
-      <ul className="grid grid-cols-2 gap-3">{FRAMES.map(f => <Tile key={f.id} item={f} />)}</ul>
+      {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
+      {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
+      {status === 'error' && (
+        <div role="alert" className="space-y-3 rounded-2xl bg-white p-5 text-center">
+          <p className="font-bold">الكشك محمّلش.</p>
+          <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
+        </div>
+      )}
+      {status === 'ready' && <ul className="grid grid-cols-2 gap-3">{items.map(id => getFrame(id)).filter((f): f is FrameItem => !!f).map(f => <Tile key={f.id} item={f} />)}</ul>}
       <Button block variant="dark" size="md" onClick={() => setView('inventory')}>
         <Backpack size={20} />
         مقتنياتي
