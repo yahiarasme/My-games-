@@ -4,6 +4,8 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Added an isolated, sample-only Fakka preview at /design/fakka/ with no wallet or ad integration.
+
 ### Slice 1 — الأقرب صح end to end (2026-12-16)
 **Built**
 - App: React 19 + TypeScript + Vite, Tailwind v4 tokens, shadcn-style primitives, Motion, Lucide, Alexandria font. Screens: home (create/join), join-by-link, lobby (code, QR, share, players, host settings), question, reveal, final podium.
