@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Pass --fakka to run just the four economy suites.
 DB="lamma_test_$$"
 psql -q -d postgres -c "create database $DB" >/dev/null
 trap 'psql -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null' EXIT
@@ -13,6 +14,7 @@ run() { psql -q -v ON_ERROR_STOP=1 -d "$DB" "$@"; }
 run -f supabase/tests/local_stub.sql >/dev/null
 for f in supabase/migrations/*.sql; do run -f "$f" >/dev/null; done
 
+if [[ ${1:-} != --fakka ]]; then
 echo "== engine tests"
 run -f supabase/tests/engine.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
@@ -40,6 +42,7 @@ run -f supabase/tests/common.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PA
 echo "== test bots"
 run -f supabase/tests/test_bots.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+fi
 echo "== wallet and ledger"
 run -f supabase/tests/wallet.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 # 12 parallel credits (each key sent twice) and 4 parallel debits against one wallet: serialised, exactly once, never negative.
@@ -59,17 +62,23 @@ echo "balance=$WBAL seq=$WSEQ entries=$WCNT mismatches=$WREC"
 [[ "$WBAL" == 20 && "$WSEQ" == 14 && "$WCNT" == 14 && "$WREC" == 0 ]] || { echo 'FAIL: wallet concurrency'; exit 1; }
 echo 'ok - parallel wallet writes applied once, balance never negative, ledger reconciles'
 
+if [[ ${1:-} != --fakka ]]; then
 echo "== host tools"
 run -f supabase/tests/host_tools.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
-
-echo "== match reward calculation"
-run -f supabase/tests/match_reward.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
 echo "== room cleanup and API surface"
 run -f supabase/tests/room_cleanup.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+fi
+echo "== match reward calculation"
+run -f supabase/tests/match_reward.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== daily limits (Africa/Cairo)"
 run -f supabase/tests/daily_limits.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
+echo "== serialized reward grants"
+source scripts/test-reward-grants.sh
+if [[ ${1:-} == --fakka ]]; then echo "ALL FAKKA TESTS PASSED"; exit 0; fi
 
 echo "== concurrency: 20 players submit at once, each retrying twice"
 uid() { printf '00000000-0000-0000-0000-%012d' "$1"; }
