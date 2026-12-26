@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Gift, Trophy, Gamepad2, CirclePlay, Check, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Coin, digits } from './Balance'
+import { Coin } from './Balance'
+import { digits } from './digits'
 
 export function Reward({ scenario, done }: { scenario: string; done: () => void }) {
   const [state, setState] = useState(scenario)
