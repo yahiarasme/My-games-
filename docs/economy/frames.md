@@ -29,3 +29,7 @@ Do not change an item `id` once sold, ids are what ownership will point to. Pric
 ## Prototype state
 
 `src/economy/shopState.ts` holds the pure rules (purchase, equip, unequip, missing amount) and is unit tested. `design/fakka/shopStore.tsx` keeps local fixture state shared by الكشك, the item sheet and مقتنياتي. It makes no network calls; the production purchase and equip RPCs are #102 and #103.
+
+## Where things live after integration
+
+`src/economy/frames.ts` (art, names, ids, fixture prices), `src/economy/ui/*` (approved screens), `src/economy/RpcShopProvider.tsx` (server-backed state), `src/screens/ShopPage.tsx` (routes `/shop`, `/shop/inventory`). The server catalog (`catalog_items`) owns prices and versions; the client never trusts its own prices for a purchase.
