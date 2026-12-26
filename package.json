@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:db": "scripts/test-db.sh"
+    "test:db": "scripts/test-db.sh",
+    "economy:sim": "node scripts/economy/simulate.mjs",
+    "test:economy": "node --test scripts/economy/simulate.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",

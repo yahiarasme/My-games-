@@ -4,7 +4,7 @@ Planning only · [Project](https://github.com/users/yahiarasme/projects/1) · [I
 
 Earn through play, optionally double through ads, and spend on visible personal style. Joining, scoring and winning stay independent of spending. Reward participation early because groups may meet only weekly.
 
-[Rules and prices](rules.md) · [Database and API](contracts.md) · [Design fixtures](design.md) · [Metrics and admin](analytics.md)
+[Rules and prices](rules.md) · [Database and API](contracts.md) · [Design fixtures](design.md) · [Metrics and admin](analytics.md) · [Earning simulation](simulation.md)
 
 ## Sequence
 
