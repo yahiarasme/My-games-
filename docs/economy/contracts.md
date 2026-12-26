@@ -83,3 +83,13 @@ Follow [AGENTS.md](../../AGENTS.md). Client writes only via authenticated SECURI
 | Limits | Games 1–6, win 3 vs 4, concurrent first wins across dates, delayed earlier result, Cairo midnight and both DST transitions, transaction spanning reset |
 | Recovery | Wallet unavailable during finish, competing workers, injected failure after each write, lost response, duplicate delivery, real guest linking and alternate sign-in on two devices |
 | #102 and #113 | Parallel spends and repricing, mixed fifth and sixth ad attempts, duplicate proof across profiles, double races, midnight callback, expiry racing verification and interrupted playback |
+
+### A06 private settlement boundary (#85)
+
+Migration 45 leaves `app_private.eligible_match_rewards` empty. #86 must supply one immutable row per qualifying result, including already settled results, from committed server evidence. Preserve the profile, room, session, completion timestamp, rank, policy version (`fakka-v1`) and earning interval UUID. Never populate this view from rank alone. The operational pause belongs at worker dispatch.
+
+Scan `app_private.pending_match_rewards` across all days without claim locks. In a fresh READ COMMITTED transaction call `app_private.settle_match_reward(profile, room, session)` once. Commit before acknowledging. Compare the returned decision key with the requested key. An older key means progress, so reschedule the requested key separately. A positive decision identifies the original receipt by profile and ledger sequence. Zero decisions have no sequence. Keep game completion independent of this entire path.
+
+At the worker boundary allow four total attempts per delivery for SQLSTATE 40P01 or 40001. Roll back fully and retry in a fresh transaction with uniform random delay from zero to 50, 100 and 200 ms respectively. On uncertain commit look up the same key again. On 23505 roll back and recheck the exact immutable binding and decision before acknowledging. Escalate unrelated conflicts, missing evidence, unsupported policies and exhausted attempts. Never mark a failure as settled. Reconcile and alert on pending age. Worker scheduling and real capture remain #86.
+
+Run `bash scripts/test-db.sh --fakka` against a disposable local PostgreSQL instance. The test harness replaces the empty view only in its throwaway database.
