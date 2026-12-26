@@ -25,6 +25,7 @@ for t in identity game resilience admin unique wager keyboard profile chat autos
 - `chat.py`: 2 phones chat in the lobby (badge, reply, markup as text, 200-character limit), host deletes, mutes/unmutes and closes the chat, local badge mute, no chat during a question, chat back on the reveal.
 - `waiting.py`: all 5 games, regular round and final, 2 phones: live answers and chat after answering, neither while still answering, typed but unsent answer stored.
 - `shop.py`: Fakka shop on the real SQL (needs `VITE_FAKKA=on` in `.env.local`; turns the shop switch on for the e2e database only): funded wallet, exact deficit, one purchase on a double tap, equip and reload, a room-mate sees only the equipped frame, no overflow at 320 and 390.
+- `reward.py`: Fakka match reward on the real SQL (needs `VITE_FAKKA=on`; turns earning, dispatch and the shop on for the e2e database only): a full 3-human match, the pending line, the delivery worker run by hand, the confirmed receipt (welcome 50 + base 20 + first place 10), no ad or fixture controls, and no double payment on a second worker run.
 - `admin.py`: admin login, editor for all 3 games, categories, packs, CSV import errors/commit, export, lobby filters.
 
 Test logins: `admin@lamma.test` / `player@lamma.test`, password `correct-horse` (stand-in only).
