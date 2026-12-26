@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { Crown } from 'lucide-react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { AvatarFrame } from '@/components/AvatarFrame'
+import { FAKKA_ON } from '@/economy/fakka'
 import { rankPlayers } from '@/lib/ranking'
 import type { PlayerView } from '@/lib/types'
 
@@ -28,7 +30,9 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
               className="flex min-w-0 w-24 flex-col items-center gap-2"
             >
               {place === 0 && <Crown size={36} fill="var(--yellow)" aria-hidden />}
-              <PlayerAvatar celebrate={celebrate && place === 0} avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
+              <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
+                <PlayerAvatar celebrate={celebrate && place === 0} avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
+              </AvatarFrame>
               <span className="w-full truncate text-center text-sm font-semibold">{p.display_name}</span>
               <div
                 className={`flex w-full flex-col items-center justify-start rounded-t-2xl border-2 border-ink pt-2 ${STEP_HEIGHT[Math.min(place, 2)]} ${STEP_COLOR[Math.min(place, 2)]}`}
