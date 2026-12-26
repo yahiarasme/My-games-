@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Wallet } from './Wallet'
 import { Reward } from './Reward'
+import { ShopPrototype } from './ShopPrototype'
 import '@/index.css'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'motion/react'
@@ -11,6 +12,8 @@ export function Demo() {
   const [page, go] = useState(query.get('page') || 'home')
   const profile = page === 'profile'
   const dialog = useRef<HTMLDialogElement>(null)
+  if (page === 'shop' || page === 'inventory')
+    return <ShopPrototype balance={Number(query.get('balance') ?? 100)} start={page} />
   return (
     <>
       <Wallet

@@ -1,0 +1,114 @@
+import { useEffect, useRef } from 'react'
+import { ArrowRight, CirclePlay, Gamepad2, Trophy, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { getFrame } from '@/economy/frames'
+import { missingFakka } from '@/economy/shopState'
+import { Coin } from './Balance'
+import { digits } from './digits'
+import { FramedAvatar } from './FrameTile'
+import { useShop } from './shopStore'
+
+const EARN = [
+  { icon: Gamepad2, title: 'كمّل ماتشات', copy: '٢٠، ١٥، ١٠، ١٠، ٥ فكّة بالترتيب كل يوم.' },
+  { icon: Trophy, title: 'اطلع الأول', copy: '١٠ فكّة لكل فوز.' },
+  { icon: CirclePlay, title: 'اتفرّج على إعلان', copy: '٢٠ فكّة أو ضاعف مكافأة الماتش، من نفس الحد اليومي.' },
+]
+
+/** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
+export function ItemSheet() {
+  const s = useShop()
+  const ref = useRef<HTMLDialogElement>(null)
+  const item = getFrame(s.selected)
+
+  useEffect(() => {
+    const d = ref.current
+    if (item && d && !d.open) d.showModal()
+    if (!item && d?.open) d.close()
+  }, [item])
+
+  if (!item) return null
+  const missing = missingFakka(s.shop.balance, item.price)
+  const owned = s.shop.owned.includes(item.id)
+  const equipped = s.shop.equipped === item.id
+  const after = s.shop.balance - item.price
+  const earning = s.sheet === 'earn'
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="item-title"
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink backdrop:bg-ink/60"
+      onCancel={e => { e.preventDefault(); s.close() }}
+      onClick={e => { if (e.target === e.currentTarget) s.close() }}
+    >
+      <div className="px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <header className="flex items-center justify-between py-2">
+          {earning ? (
+            <Button variant="ghost" size="sm" onClick={() => s.setSheet('item')}><ArrowRight size={18} />رجوع لـ {item.name}</Button>
+          ) : <h2 id="item-title" className="text-xl font-bold">{item.name}</h2>}
+          <Button aria-label="اقفل" size="icon" variant="ghost" onClick={s.close}><X /></Button>
+        </header>
+
+        {earning ? (
+          <section aria-label="طرق جمع فكّة">
+            <p className="text-lg font-bold">ألمّ فكّة إزاي؟</p>
+            <ul className="divide-y divide-line">
+              {EARN.map(({ icon: Icon, title, copy }) => (
+                <li key={title} className="flex gap-3 py-3">
+                  <Icon size={22} className="mt-1 shrink-0" />
+                  <div><strong className="text-sm">{title}</strong><p className="mt-1 text-sm leading-6 text-ink-soft">{copy}</p></div>
+                </li>
+              ))}
+            </ul>
+            <p className="mb-2 rounded-xl bg-bg p-3 text-xs leading-5 text-ink-soft">للمعاينة بس: الزرار ده بيحاكي مكافأة ماتش جديد.</p>
+            <Button block variant="secondary" size="md" onClick={() => s.earn(5)}>جرّب أكسب ٥ فكّة</Button>
+          </section>
+        ) : s.notice && s.notice.id === item.id ? (
+          <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
+            <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />
+            <p className="text-lg font-bold">
+              {s.notice.kind === 'bought' ? 'الإطار بقى بتاعك!' : s.notice.kind === 'equipped' ? 'لبست الإطار' : 'شيلت الإطار'}
+            </p>
+            <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
+            {s.notice.kind === 'bought' && !equipped && (
+              <Button block disabled={s.pending} onClick={() => s.equipFrame(item.id)}>البسه دلوقتي</Button>
+            )}
+            <Button block variant="secondary" size="md" onClick={s.close}>تمام</Button>
+          </section>
+        ) : (
+          <section className="flex flex-col items-center gap-3 pt-2 text-center">
+            <div className="py-5"><FramedAvatar frameId={item.id} size="xl" /></div>
+            <p className="text-sm text-ink-soft">{item.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
+              {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(item.price)}</bdi></>} />}
+              <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
+              {!owned && missing === 0 && <Row label="هيفضل معاك" value={<bdi dir="ltr">{digits(after)}</bdi>} />}
+            </dl>
+            {s.error && <p role="alert" className="w-full rounded-xl bg-bg p-3 text-sm font-semibold text-error">{s.error}</p>}
+            {owned ? (
+              equipped ? (
+                <Button block variant="secondary" disabled={s.pending} onClick={() => s.removeFrame()}>{s.pending ? 'ثانية…' : 'شيل الإطار'}</Button>
+              ) : (
+                <Button block disabled={s.pending} onClick={() => s.equipFrame(item.id)}>{s.pending ? 'ثانية…' : 'البسه'}</Button>
+              )
+            ) : missing > 0 ? (
+              <>
+                <p role="status" className="text-lg font-extrabold">فاضلك {digits(missing)} فكّة</p>
+                <Button block onClick={() => s.setSheet('earn')}>ألمّ فكّة</Button>
+              </>
+            ) : (
+              <Button block disabled={s.pending} onClick={() => s.buy(item.id)}>
+                {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : `اشتريه بـ ${digits(item.price)} فكّة`}
+              </Button>
+            )}
+            <Button block variant="ghost" size="md" disabled={s.pending} onClick={s.close}>مش دلوقتي</Button>
+          </section>
+        )}
+      </div>
+    </dialog>
+  )
+}
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return <div className="flex min-h-11 items-center justify-between"><dt>{label}</dt><dd className="flex items-center gap-1 font-bold">{value}</dd></div>
+}
