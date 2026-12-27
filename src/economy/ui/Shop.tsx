@@ -1,5 +1,5 @@
-import { TUKTUK } from '@/entrance/arrivals'
-import { TukArt } from '@/entrance/Entrance'
+import { EntranceThumb } from '@/entrance/Entrance'
+import { getEntrance, isEntranceId } from '@/entrance/registry'
 import { StickerSound } from './StickerSound'
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
@@ -48,7 +48,7 @@ function useItem(id: string) {
   const worn = useStickers().equipped.some(e => e.sku === id)
   const status = worn ? 'equipped' as const : statusOf(id, shop)
   const missing = missingFakka(shop.balance, price)
-  const label = { equipped: (id === TUKTUK ? 'شغّالة' : 'لابسه دلوقتي'), owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
+  const label = { equipped: (isEntranceId(id) ? 'شغّالة' : 'لابسه دلوقتي'), owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   const name = nameOf(id)
   return { name, price, status, missing, label, aria: `${name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}` }
 }
@@ -115,18 +115,21 @@ function ReactionTile({ id }: { id: string }) {
   )
 }
 
-function EntranceCard() {
+function EntranceCard({ id }: { id: string }) {
   const { open } = useShop()
-  const item = useItem(TUKTUK)
+  const item = useItem(id)
   return (
-    <button type="button" aria-label={item.aria} onClick={() => open(TUKTUK)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-start ring-2 ring-line">
-      <span data-item-art={TUKTUK}><TukArt /></span>
-      <span className="flex flex-col items-start gap-2">
-        <strong className="text-lg">{item.name}</strong>
-        <Cost item={item} />
-      </span>
-    </button>
+    <li>
+      <button type="button" aria-label={item.aria} onClick={() => open(id)}
+        className={cn('press flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-start ring-2', item.status === 'equipped' ? 'ring-ink' : 'ring-line')}>
+        <span data-item-art={id} className="shrink-0"><EntranceThumb sku={id} size={104} /></span>
+        <span className="flex min-w-0 flex-col items-start gap-1.5">
+          <strong className="text-lg">{item.name}</strong>
+          <span className="text-sm leading-6 text-ink-soft">{getEntrance(id)?.note}</span>
+          <Cost item={item} />
+        </span>
+      </button>
+    </li>
   )
 }
 
@@ -159,6 +162,7 @@ function Skeleton({ rows }: { rows: boolean }) {
 
 function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
   const { items, status, reload } = useShop()
+  const entrances = items.filter(id => getEntrance(id))
   return (
     <>
       <p className="text-sm leading-6 text-ink-soft">
@@ -172,8 +176,9 @@ function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
           <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
         </div>
       )}
-      {status === 'ready' && tab === 'entrance' && (items.includes(TUKTUK)
-        ? <EntranceCard /> : <p className="text-center text-sm">مفيش دخلات متاحة دلوقتي.</p>)}
+      {status === 'ready' && tab === 'entrance' && (entrances.length
+        ? <ul className={cn('flex flex-col gap-3', laying && 'shelf-in')}>{entrances.map(id => <EntranceCard key={id} id={id} />)}</ul>
+        : <p className="text-center text-sm">مفيش دخلات متاحة دلوقتي.</p>)}
       {status === 'ready' && tab === 'frame' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'title' && <ul className={cn('flex flex-col gap-2', laying && 'shelf-in')}>{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'reaction' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}

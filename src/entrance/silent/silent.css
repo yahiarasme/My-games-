@@ -1,0 +1,64 @@
+.silent-layer,
+.silent-stage {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.silent-actor {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+}
+/* Nothing but its outline until the light finds it. */
+.silent-actor[data-hidden] .avatar-frame {
+  filter: brightness(0);
+}
+.silent-line {
+  position: absolute;
+  left: 0;
+  width: 390px;
+  display: flex;
+  justify-content: center;
+}
+.silent-name {
+  top: 562px;
+  height: 84px;
+  align-items: center;
+  mask-image: linear-gradient(to left, #000 44%, transparent 56%);
+  mask-size: 230% 100%;
+  mask-repeat: no-repeat;
+}
+.silent-name .fit-text {
+  font-weight: 800;
+  line-height: 1.5;
+  color: #fff1d6;
+  text-shadow: 0 3px 0 #05070f, 0 0 24px #05070f;
+}
+.silent-copy {
+  top: 636px;
+  font-size: 25px;
+  font-weight: 300;
+  color: #f0b93a;
+  white-space: nowrap;
+}
+.silent-copy i {
+  font-style: normal;
+  font-weight: 700;
+  padding-inline: 1px;
+}
+.silent-title {
+  top: 682px;
+}
+.silent-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7%;
+  background: #05070f;
+  transform: translateY(-101%);
+}
+.silent-bar-low {
+  inset: auto 0 0;
+  transform: translateY(101%);
+}

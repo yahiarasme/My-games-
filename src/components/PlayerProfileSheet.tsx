@@ -1,5 +1,5 @@
 import { EntranceReplay } from '@/entrance/Entrance'
-import { TUKTUK } from '@/entrance/arrivals'
+import { getEntrance } from '@/entrance/registry'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
@@ -72,7 +72,8 @@ export function PlayerProfileSheet({ roomId, player, onClose, entranceBusy }: {
         <Button ref={close} variant="ghost" size="icon" onClick={onClose} aria-label="اقفل"><X size={20}/></Button>
       </div>
 
-      {entranceBusy !== undefined && player.lobby_entrance === TUKTUK && <EntranceReplay player={player} busy={entranceBusy} />}
+      {entranceBusy !== undefined && player.lobby_entrance && getEntrance(player.lobby_entrance)
+        && <EntranceReplay key={player.lobby_entrance} sku={player.lobby_entrance} player={player} busy={entranceBusy} />}
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 p-3">
         <p className="text-sm">{error}</p>
         <Button variant="secondary" size="sm" onClick={() => { setError(null); setAttempt(a => a + 1) }}>جرّب تاني</Button>

@@ -44,10 +44,10 @@ with sync_playwright() as p:
     login("admin@lamma.test")
     page.get_by_role("button", name="الكشك", exact=True).click()
     expect(page.get_by_role("heading", name="الكشك")).to_be_visible()
-    expect(page.get_by_role("button", name="تعديل")).to_have_count(6)
+    expect(page.get_by_role("button", name="تعديل")).to_have_count(int(sql("select count(*) from catalog_items")))
     page.wait_for_function("[...document.images].every(i=>i.complete)")
     page.screenshot(path=f"{OUT}/admin-catalog-01-list.png", full_page=True)
-    ok("six frames listed with price, version and owners")
+    ok("every item listed with price, version and owners")
 
     page.get_by_role("button", name="تعديل").nth(1).click()  # frame-nile
     price = page.get_by_label("السعر بالفكّة")

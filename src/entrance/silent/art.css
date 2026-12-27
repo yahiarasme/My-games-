@@ -1,0 +1,31 @@
+.silent-glint {
+  transform: scale(0.55);
+}
+.shades-sweep,
+.shades-spark {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .silent-glint {
+    animation: silent-glint 3.6s ease-in-out infinite;
+  }
+  /* Quiet by design: nothing for five seconds, then one reflection. */
+  .shades-sweep {
+    animation: shades-sweep 6s ease-in-out infinite;
+  }
+  .shades-spark {
+    animation: shades-spark 6s ease-in-out infinite;
+  }
+}
+@keyframes silent-glint {
+  0%, 62%, 100% { transform: scale(0); }
+  76% { transform: scale(0.8) rotate(35deg); }
+}
+@keyframes shades-sweep {
+  0%, 80% { opacity: 0.85; transform: translateX(-14px); }
+  93%, 100% { opacity: 0.85; transform: translateX(52px); }
+}
+@keyframes shades-spark {
+  0%, 89%, 100% { opacity: 0; transform: translate(38px, 13px) scale(0); }
+  94% { opacity: 1; transform: translate(38px, 13px) scale(0.5) rotate(40deg); }
+}

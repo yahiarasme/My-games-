@@ -4,10 +4,12 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Two new lobby entrances in الكشك at 500 فكّة each: الزفّة البلدي (a street wedding, 5.5 seconds) and في صمت (a noir arrival, 5 seconds), each with its own art, original synthesized sound, preview, badge and exit. A player wears one of the three and can switch or turn it off from the item or مقتنياتي. All of them share the tuk-tuk’s queue, host opening and private replay; the tuk-tuk is redrawn in the same style (the next line). Requires migration 066 (not applied live), which also enables row level security on `lobby_openings`.
+- وسّع يا عم is a new scene with new sound: the tuk-tuk charges down a market alley towards the player, everyone jumps clear, the passenger comes up through the roof and their name is the number plate. Same SKU, price, length and owners. The first version is in the git history (`src/entrance/tuktuk` before this change).
 - The host’s tuk-tuk opens the game before the first timer. Start waits for the host’s queue of full-length guest entrances. A small tuk-tuk stays by each equipped player, and anyone in the lobby can replay it privately from that player’s profile. Requires migration 065.
 - Players can preview وسّع يا عم with sound, buy it for 500 فكّة and equip it independently. A fresh lobby join shows their tuk-tuk to the room, respecting mute and reduced motion. Requires migration 064.
 - Reactions now sound while waiting for the other answers too, for everyone who has submitted, in every game with live reactions. Nothing old is replayed at the reveal, after a refresh, a lost connection, a hidden tab or unmuting, and the last seconds of a question are never interrupted.
-- The server only accepts a reaction from the three stickers the player wears (migration 063, not applied live). A screen with old stickers refreshes them and says so in Arabic, and a reaction whose sticker was put away can still be removed.
+- The server only accepts a reaction from the three stickers the player wears (migration 063). A screen with old stickers refreshes them and says so in Arabic, and a reaction whose sticker was put away can still be removed.
 - A frame opens much larger in its sheet, and grows once more when bought.
 - Fixed a bought frame losing its ring in the purchase celebration.
 - الكشك opens its shutter on every visit (a tap skips it; stepping back from مقتنياتي does not replay it), shows shelf-shaped placeholders while loading and lays the goods out once, and a confirmed purchase sends coins from the balance to the item before it bursts, while the balance counts down.

@@ -1,0 +1,73 @@
+.zaffa-bulb,
+.zaffa-drum,
+.zaffa-hand,
+.zaffa-tassel,
+.tabla-badge :is(.tabla-drum, .tabla-skin, .tabla-tap) {
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zaffa-bulb {
+    animation: zaffa-blink 1.12s infinite;
+  }
+  .zaffa-drum {
+    transform-origin: 50% 100%;
+    animation: zaffa-thump 1.6s infinite;
+  }
+  .zaffa-hand {
+    transform-origin: 20% 10%;
+    animation: zaffa-tap 1.6s infinite;
+  }
+  .zaffa-tassel {
+    transform-origin: 0 0;
+    animation: zaffa-sway 1.6s ease-in-out infinite;
+  }
+  /* Two beats, then a rest, so a full room of badges stays calm. */
+  .tabla-drum {
+    transform-origin: 50% 100%;
+    animation: tabla-beat 3.2s infinite;
+  }
+  .tabla-skin {
+    transform-origin: 50% 50%;
+    animation: tabla-skin 3.2s infinite;
+  }
+  .tabla-tap {
+    animation: tabla-tap 3.2s infinite;
+  }
+}
+.tabla-tap {
+  opacity: 0;
+}
+.tabla-badge {
+  overflow: visible;
+}
+@keyframes zaffa-blink {
+  0%, 55%, 100% { opacity: 1; }
+  70%, 85% { opacity: 0.55; }
+}
+@keyframes zaffa-thump {
+  0%, 24%, 49%, 100% { transform: none; }
+  4%, 29% { transform: scale(1.05, 0.92); }
+  12%, 37% { transform: scale(0.98, 1.03); }
+}
+@keyframes zaffa-tap {
+  0%, 25% { transform: rotate(9deg); }
+  14%, 40%, 88% { transform: rotate(-15deg); }
+  97%, 100% { transform: rotate(9deg); }
+}
+@keyframes zaffa-sway {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(11deg); }
+}
+@keyframes tabla-beat {
+  0%, 8%, 22%, 100% { transform: none; }
+  2%, 14% { transform: scale(1.12, 0.84); }
+  5%, 18% { transform: scale(0.96, 1.06); }
+}
+@keyframes tabla-skin {
+  0%, 6%, 20%, 100% { transform: none; }
+  2%, 14% { transform: translateY(2px) scaleY(0.6); }
+}
+@keyframes tabla-tap {
+  0%, 9%, 11.9%, 24%, 100% { opacity: 0; }
+  2%, 14% { opacity: 1; }
+}

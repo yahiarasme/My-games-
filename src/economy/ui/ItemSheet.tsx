@@ -1,5 +1,5 @@
-import { TUKTUK } from '@/entrance/arrivals'
-import { EntrancePreview, TukArt } from '@/entrance/Entrance'
+import { EntrancePreview, EntranceThumb } from '@/entrance/Entrance'
+import { getEntrance } from '@/entrance/registry'
 import { StickerSound } from './StickerSound'
 import { Unlock } from './Unlock'
 import { Prize } from './Prize'
@@ -28,7 +28,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const stickers = useStickers()
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
-  const entrance = s.selected === TUKTUK
+  const entrance = getEntrance(s.selected)
   const isTitle = isTitleId(s.selected)
   const isReaction = isReactionId(s.selected)
   const frame = s.status === 'ready' && !entrance && !isTitle && !isReaction ? getFrame(s.selected) : undefined
@@ -97,15 +97,15 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
             {s.notice.kind === 'bought' && owned ? (
               <Prize key={item.id} paid={price > 0} rays={!frame}>
-                {entrance ? <TukArt size={150} /> : isReaction ? sticker('block my-2 [&_svg]:size-40')
+                {entrance ? <EntranceThumb sku={entrance.sku} size={150} /> : isReaction ? sticker('block my-2 [&_svg]:size-40')
                   : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
                   : <Unlock id={item.id} />}
               </Prize>
-            ) : entrance ? <TukArt size={150} /> : isReaction ? sticker('my-2 [&_svg]:size-40')
+            ) : entrance ? <EntranceThumb sku={entrance.sku} size={150} /> : isReaction ? sticker('my-2 [&_svg]:size-40')
               : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
               : <div className="py-7"><FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="2xl" /></div>}
             <p className="text-lg font-bold">
-              {entrance ? (s.notice.kind === 'bought' ? 'الدخلة بقت بتاعتك!' : 'دخلة التوكتوك شغّالة!') : s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
+              {entrance ? (s.notice.kind === 'bought' ? 'الدخلة بقت بتاعتك!' : s.notice.kind === 'removed' ? 'وقّفت الدخلة' : entrance.active) : s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
             <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
             {s.notice.kind === 'bought' && !equipped && !isReaction && (
@@ -116,9 +116,9 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            {entrance ? <EntrancePreview /> : <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>}
+            {entrance ? <EntrancePreview sku={entrance.sku} /> : <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>}
             {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
-            <p className="text-sm text-ink-soft">{entrance ? 'دخلة التوكتوك بتظهر للشلة لما تدخل اللمّة' : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <p className="text-sm text-ink-soft">{entrance ? entrance.note.replace(/\.$/, '') : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />

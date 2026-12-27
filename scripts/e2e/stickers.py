@@ -124,7 +124,7 @@ with sync_playwright() as p:
         finger("touchMove", x)
     a.wait_for_timeout(60)
     pages = a.locator("main [inert]")
-    expect(pages).to_have_count(2)
+    expect(pages).to_have_count(3)
     pulled = a.locator("main ul").first.evaluate("e => new DOMMatrix(getComputedStyle(e.parentElement.parentElement).transform).m41")
     assert pulled == 80, pulled
     no_overflow(a, "mid swipe")

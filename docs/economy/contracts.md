@@ -4,11 +4,13 @@
 
 **Scope.** This specifies future behavior. All rollout switches stay off. #82 covers zero-start wallets, immutable ledger and private reads only. Calculation (#83), limits (#84), serialized grants (#85), result consumption (#86), purchases (#102) and ads (#113) follow separately. Interface names are logical.
 
-## Lobby entrance (064–065)
+## Lobby entrances (064–066)
 
-The standard entrance `entrance-tuktuk` costs 500 فكّة. It uses the existing purchase and ownership checks. The optional `entrance` equipment slot is independent of frame, title and reactions. Passing null to equip_item clears that slot. Deploy the updated shop client before listing this SKU.
+The standard entrances `entrance-tuktuk`, `entrance-zaffa` and `entrance-silent` cost 500 فكّة each. They use the existing purchase and ownership checks. The optional `entrance` equipment slot is independent of frame, title and reactions. Passing null to equip_item clears that slot. A profile wears one entrance at a time. Deploy a client that knows a SKU before applying the migration that lists it: an older client neither lists nor plays an entrance it does not know, so its owner would see nothing.
 
 During the first ten seconds of a membership in LOBBY with the shop enabled, get_room_snapshot may include the entrance SKU equipped by join time. Existing viewers animate new guest memberships in order. A new viewer shows only their own fresh guest join. The separate `lobby_entrance` SKU persists in LOBBY while equipped and the shop is on. It drives a badge and a private replay from the lobby profile. Neither triggers an arrival.
+
+The client keeps every entrance in `src/entrance/registry.ts`: scene, length, sound, shop art, badge and preview box, by SKU. Different entrances share one queue, one at a time, each at its full length. The opening waits for the length of the entrance the host actually wears. To add one: a folder in `src/entrance/`, a registry line, a sound, and a migration that inserts the catalog row. No other screen or function names a SKU.
 
 Start drains the host’s guest queue. For an equipped host, `prepare_host_entrance` publishes one opening per host and lobby session via a room bump. Only existing viewers play a fresh `host_intro_at`. The initiating host calls the normal start RPC after the opening. The question clock never runs behind it. If the initiating tab closes, the host can press Start again without replaying the cue. Clients always discard animations on phase change. Delayed or offline clients can miss part of an entrance.
 
