@@ -98,11 +98,18 @@ with sync_playwright() as p:
     tab_is("إطارات")
     ok("swipe left and right moves between the shop tabs and stops at both ends")
     a.get_by_role("tab", name="الاستيكرات").click()
-    expect(a.locator("main li button")).to_have_count(6)
+    def hear(scope, name, kind):
+        with a.expect_response(lambda r: r.url.endswith(f"/sounds/reaction-{kind}.mp3")) as sound:
+            scope.get_by_role("button", name=f"اسمع الصوت، {name}", exact=True).click()
+        assert sound.value.ok
+        expect(a.get_by_role("dialog")).to_have_count(0)
+
+    expect(a.locator("main li button[title='اسمع الصوت']")).to_have_count(6)
+    hear(a, "يا نهار أبيض", "chicken")
     no_overflow(a, "stickers tab")
     a.wait_for_timeout(500)
     a.screenshot(path=f"{OUT}/stickers-shop.png")
-    a.get_by_role("button", name=re.compile("يا نهار أبيض")).click()
+    a.get_by_role("button", name=re.compile("^يا نهار أبيض")).click()
     expect(a.get_by_role("heading", name="يا نهار أبيض")).to_be_visible()
     a.wait_for_timeout(500)
     a.screenshot(path=f"{OUT}/stickers-preview.png")
@@ -125,6 +132,10 @@ with sync_playwright() as p:
     expect(row).to_have_text(["حرام عليك", "عفارم عليك", "أحلى فتي"])
     rest = a.locator("h2", has_text="باقي استيكراتك").locator("xpath=following-sibling::ul[1]/li")
     expect(rest).to_have_text(["يا نهار أبيض"])
+    hear(row.first, "حرام عليك", "pro")
+    rest.first.get_by_role("button", name="اسمع الصوت، يا نهار أبيض").click()
+    expect(a.get_by_role("dialog")).to_have_count(0)
+    assert equipped() == ""
     no_overflow(a, "inventory stickers")
     a.screenshot(path=f"{OUT}/stickers-inventory.png", full_page=True)
     ok("inventory: three worn in order, the new one in the rest grid")
