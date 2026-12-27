@@ -11,6 +11,9 @@ export const REACTIONS: readonly ReactionItem[] = [
   { sku: 'reaction-chicken', kind: 'chicken', name: 'يا نهار أبيض', price: 100 },
   { sku: 'reaction-donkey', kind: 'donkey', name: 'أستاذ ورئيس قسم', price: 100 },
   { sku: 'reaction-croc', kind: 'croc', name: 'مش قادر', price: 100 },
+  { sku: 'reaction-cat', kind: 'cat', name: 'قفشتك', price: 100 },
+  { sku: 'reaction-frog', kind: 'frog', name: 'إنت بتقول إيه؟', price: 100 },
+  { sku: 'reaction-rooster', kind: 'rooster', name: 'اتعلم يا ابني', price: 100 },
 ]
 
 const BY_SKU = new Map(REACTIONS.map(r => [r.sku, r]))

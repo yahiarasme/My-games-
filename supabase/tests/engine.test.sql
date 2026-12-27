@@ -176,6 +176,14 @@ select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
 select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''chicken'')', :'round1', :'g1_pid'), 'not_owned');
 select tests.login(:host);
 select public.set_answer_reaction(:'round1', :'g1_pid', null);
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''cat'')', :'round1', :'g1_pid'), 'not_owned');
+reset role;
+insert into public.wallet_inventory(profile_id, sku, request_id) values (:host, 'reaction-rooster', gen_random_uuid());
+set role authenticated;
+select public.set_answer_reaction(:'round1', :'g1_pid', 'rooster');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"rooster","total":1,"mine":true}]}]'::jsonb, 'the second-half stickers work the same way');
+select public.set_answer_reaction(:'round1', :'g1_pid', null);
 
 -- Exactly-once scoring.
 reset role;

@@ -12,7 +12,7 @@ import { Coin } from './Coin'
 import { EarnCards } from './EarnCards'
 import { digits } from './digits'
 import { TitleTag } from '@/components/TitleTag'
-import { PremiumSticker } from '@/components/stickers/PremiumStickers'
+import { CollectionSticker } from '@/components/stickers/CollectionSticker'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 
@@ -28,7 +28,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const item = frame ? { id: frame.id, name: frame.name } : titleName ? { id: s.selected!, name: titleName } : undefined
   const price = item ? s.priceOf(item.id) : 0
   const what = isTitle ? 'اللقب' : isReaction ? 'الستيكر' : 'الإطار'
-  const sticker = (size: string) => <span className={size}>{getReaction(item?.id) && <PremiumSticker kind={getReaction(item?.id)!.kind} />}</span>
+  const sticker = (size: string) => <span className={size}>{getReaction(item?.id) && <CollectionSticker kind={getReaction(item?.id)!.kind} />}</span>
 
   const covered = !!earn?.covered
   const has = !!item

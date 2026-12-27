@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Three more premium reaction stickers (قفشتك cat, إنت بتقول إيه؟ frog, اتعلم يا ابني rooster) in الكشك at 100 Fakka, same rules as the first three (migration 061). The picker wraps long premium names.
 - Premium reaction stickers (شِلّة القهوة: يا نهار أبيض, أستاذ ورئيس قسم, مش قادر) sold in الكشك at 100 Fakka. Owned, not worn; only an owner can send one (migration 060, not applied live), everyone in the room sees it. Free reactions unchanged. Premium stickers have no sound clip yet.
 - Admins see ∞ and can claim kiosk items without spending Fakka.
 
