@@ -1,0 +1,46 @@
+.tuk-thumb-car,
+.tuk-thumb-dust,
+.tuk-badge-car,
+.tuk-badge-lamp {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.tuk-badge {
+  overflow: visible;
+}
+.tuk-badge-lamp {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tuk-thumb-car {
+    animation: tuk-idle 1.6s infinite;
+  }
+  .tuk-thumb-dust {
+    animation: tuk-dust 1.6s ease-in-out infinite;
+  }
+  /* Two toots, then a rest, so a full room of badges stays calm. */
+  .tuk-badge-car {
+    animation: tuk-toot 3.6s infinite;
+  }
+  .tuk-badge-lamp {
+    animation: tuk-lamp 3.6s infinite;
+  }
+}
+@keyframes tuk-idle {
+  0%, 24%, 49%, 100% { transform: none; }
+  5%, 30% { transform: rotate(-3deg) scale(1.04, 0.95); }
+  14%, 40% { transform: rotate(2deg) scale(0.98, 1.03); }
+}
+@keyframes tuk-dust {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.12); }
+}
+@keyframes tuk-toot {
+  0%, 14%, 100% { transform: none; }
+  3%, 9% { transform: rotate(-7deg) scale(1.08, 0.92); }
+  6%, 11.5% { transform: rotate(6deg) scale(0.96, 1.06); }
+}
+@keyframes tuk-lamp {
+  0%, 5%, 7%, 13%, 100% { opacity: 0; }
+  2%, 4%, 8%, 12% { opacity: 1; }
+}

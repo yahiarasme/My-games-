@@ -44,7 +44,7 @@ const kind = n => n.classList.contains('zaffa') ? 'entrance-zaffa' : n.classList
 const start = () => new MutationObserver(list => {
   for (const m of list) {
     for (const n of m.addedNodes) if (n.classList?.contains('ride-lobby'))
-      window.scenes.push({ node: n, sku: kind(n), name: (n.querySelector('.fit-text, #word1')).textContent, from: performance.now(), to: null })
+      window.scenes.push({ node: n, sku: kind(n), name: (n.querySelector('.fit-text')).textContent, from: performance.now(), to: null })
     for (const n of m.removedNodes) for (const s of window.scenes) if (s.node === n) s.to = performance.now()
   }
 }).observe(document.body, { childList: true })

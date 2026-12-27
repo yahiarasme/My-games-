@@ -339,5 +339,147 @@ def silent():
     save("entrance-silent", out, -26.0, 0.42)
 
 
+# ── وسّع يا عم ──────────────────────────────────────────────────────────────────
+def engine(length, revs, load):
+    """Single-cylinder two-stroke: separate pops, never quite even, through a tin exhaust."""
+    t = axis(length)
+    rate = np.interp(t, *revs)
+    phase = np.cumsum(rate * (1 + 0.03 * np.sin(2 * np.pi * 3.3 * t))) / SR
+    cycle = phase % 1
+    pops = np.exp(-cycle * 9) * (0.8 + 0.2 * np.sin(2 * np.pi * phase / 2))
+    x = pops * (np.sin(2 * np.pi * 128 * t) + 0.7 * np.sin(2 * np.pi * 247 * t)) + pops * rng.standard_normal(len(t)) * 0.75
+    x += 0.35 * formants(buzz(rate * 2, 30), ((420, 260, 1.0), (980, 420, 0.5)))
+    return np.tanh(formants(x, ((210, 170, 0.8), (520, 320, 1.0), (1250, 700, 0.55), (2600, 1500, 0.2))) * 1.6) * np.interp(t, *load)
+
+
+def toot(length, rise=0.0):
+    """The horn everybody knows: two reeds a wide third apart, and no manners."""
+    n = int((length + 0.04) * SR)
+    t = np.arange(n) / SR
+    sag = (1 - 0.09 * np.exp(-t * 60)) * (1 + rise * t / max(length, 0.01))
+    reeds = np.tanh(1.8 * buzz(467 * sag, 22)) + np.tanh(1.8 * buzz(589 * sag, 18))
+    return formants(reeds, ((980, 500, 1.0), (1900, 700, 0.9), (3200, 1100, 0.5))) * ramp(n, 0.004, 0.03)
+
+
+def screech(length):
+    t = axis(length)
+    u = t / length
+    f = 1180 - 330 * u**2 + 26 * np.sin(2 * np.pi * 37 * t)
+    tone = sum(np.sin(2 * np.pi * np.cumsum(f * k) / SR + k) * a for k, a in ((1, 1), (1.51, 0.6), (2.02, 0.45)))
+    grit = band(rng.standard_normal(len(t)), 900, 5200)
+    return np.tanh(tone * 0.7 + grit * 0.7) * ramp(len(t), 0.03, 0.12) * (1 - 0.4 * u)
+
+
+def rattle(knocks, spread):
+    """Wood on stone: crates, bread racks."""
+    n = int((spread + 0.2) * SR)
+    out = np.zeros(n)
+    for i in range(knocks):
+        t = axis(0.12)
+        f = rng.uniform(260, 760)
+        hit = (np.sin(2 * np.pi * f * t) * np.exp(-t * 48) + 0.6 * np.sin(2 * np.pi * f * 2.7 * t) * np.exp(-t * 75) + band(rng.standard_normal(len(t)), 700, 4200) * np.exp(-t * 120) * 0.8)
+        j = int(spread * (i / knocks) ** 1.4 * SR)
+        out[j : j + len(t)] += hit * rng.uniform(0.4, 1) * (1 - 0.6 * i / knocks)
+    return out
+
+
+def cluck(length, top):
+    t = axis(length)
+    u = t / length
+    pitch = top * (0.72 + 0.5 * np.sin(np.pi * u**0.7)) * (1 + 0.02 * np.sin(2 * np.pi * 45 * t))
+    return formants(np.tanh(2 * buzz(pitch, 16)), ((1150, 350, 1.0), (2350, 600, 0.8), (3600, 900, 0.35))) * ramp(len(t), 0.008, 0.05)
+
+
+def boing():
+    t = axis(0.42)
+    f = 210 + 260 * t / 0.42 + 70 * np.sin(2 * np.pi * 15 * t) * np.exp(-t * 5)
+    return (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.45 * np.sin(2 * np.pi * np.cumsum(f * 2.98) / SR) + 0.2 * np.sin(2 * np.pi * np.cumsum(f * 5.1) / SR)) * np.exp(-t * 7) * ramp(len(t), 0.002, 0.1)
+
+
+def clank():
+    t = axis(0.55)
+    tin = sum(a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * np.exp(-t * d) for f, a, d in ((643, 0.6, 13), (1097, 0.6, 16), (1723, 0.5, 20), (2611, 0.35, 26), (3989, 0.2, 34)))
+    return tin + band(rng.standard_normal(len(t)), 900, 7000) * np.exp(-t * 95) * 0.9
+
+
+def organ(note, length):
+    """The wedding-hall keyboard bolted to the roof: thin, shiny and slightly too loud."""
+    n = int((length + 0.05) * SR)
+    t = np.arange(n) / SR
+    pitch = D * 2 * 2 ** (STEP[note] / 12) * (1 + 0.006 * np.sin(2 * np.pi * 6.2 * t) * np.clip(t * 8, 0, 1))
+    pitch *= 2 ** (-0.9 * np.exp(-t * 55) / 12)
+    x = np.tanh(1.4 * buzz(pitch, 14)) + 0.7 * np.tanh(1.4 * buzz(pitch * 1.006, 14))
+    return formants(x, ((900, 700, 1.0), (2100, 900, 0.6), (3600, 1200, 0.3))) * ramp(n, 0.006, 0.04)
+
+
+# Two bars written for this scene, in the same hijaz colour as the zaffa but nothing of its line.
+RIFF = [(2.2, "D", 0.09), (2.3, "F#", 0.09), (2.4, "G", 0.18), (3.0, "A", 0.09), (3.1, "G", 0.09), (3.2, "F#", 0.18), (3.4, "G", 0.09),
+        (3.5, "F#", 0.09), (3.6, "Eb", 0.18), (3.8, "D", 0.09)]
+
+
+def tuktuk():
+    beats = json.loads((ROOT / "src/entrance/tuktuk/beats.json").read_text())
+    burst, brake, stop, pop_at, charge, home = (beats[k] for k in ("burst", "brake", "stop", "pop", "charge", "home"))
+    mix = Mix(5.4)
+    mix.add(0.02, engine(4.7,
+            ([0, burst, 1.0, brake, stop, 3.75, 4.05, charge, 4.45, 4.7], [30, 38, 62, 70, 26, 25, 44, 70, 104, 116]),
+            ([0, burst, brake, stop, 3.7, 4.05, charge, 4.4, 4.68, 4.7], [0.08, 0.2, 0.8, 0.3, 0.2, 0.6, 0.8, 1.0, 0.02, 0])), 0.55, 0, 0.16)
+    for i, (at, length) in enumerate(beats["horn"]):
+        # Far away, then in your ear.
+        mix.add(at, toot(length, 0.02 if length > 0.2 else 0), (0.09, 0.12, 0.17, 0.17, 0.2, 0.2, 0.2, 0.22)[i], (-0.4, 0.4, 0, 0, 0, 0, 0, 0)[i], 0.45 if i < 2 else 0.16)
+
+    def crowd(at, x, gain, room):
+        i = int(at * SR)
+        x = x[: len(mix.dry) - i]
+        mix.dry[i : i + len(x)] += x * gain
+        mix.wet[i : i + len(x)] += x * gain * room
+
+    t = axis(0.5)
+    mix.add(burst - 0.06, band(rng.standard_normal(len(t)), 400, 3800) * np.sin(np.pi * t / 0.5) ** 2, 0.18, 0, 0.3)
+    crowd(0.98, shout(0.45, 9, 170, 430, 0.24), 0.3, 0.3)
+    mix.add(beats["bread"], rattle(5, 0.14), 0.3, -0.6, 0.25)
+    mix.add(beats["crates"], rattle(15, 0.42), 0.6, 0.6, 0.25)
+    mix.add(beats["crates"] + 0.02, cluck(0.2, 760), 0.24, 0.5, 0.25)
+    mix.add(beats["crates"] + 0.26, cluck(0.34, 930), 0.26, 0.1, 0.25)
+    mix.add(brake, screech(stop - brake + 0.05), 0.26, 0, 0.25)
+    mix.add(stop, dum(1.25), 0.95, 0, 0.2)
+    mix.add(stop, crash(), 0.12, 0, 0.3)
+    mix.add(stop + 0.07, rattle(4, 0.12), 0.35, -0.6, 0.25)
+    mix.add(pop_at, boing(), 0.36, 0, 0.2)
+
+    for i, (at, kind) in enumerate(beats["hits"]):
+        if kind == "dum":
+            mix.add(at, dum(), 0.72, 0, 0.12)
+            mix.add(at, dum(1.4), 0.5, 0, 0.12)
+        else:
+            mix.add(at, tek(), 0.62, 0.25 if i % 2 else -0.25, 0.14)
+            mix.add(at, claps(6, 0.007), 0.34, -0.3 if i % 2 else 0.3, 0.2)
+    for at in np.arange(pop_at, 3.95, 0.1):
+        mix.add(at, band(rng.standard_normal(int(0.04 * SR)), 6500, 14000) * np.exp(-axis(0.04) * 110), 0.13, 0.3, 0.05)
+    for at, note, length in RIFF:
+        mix.add(at, organ(note, length), 0.17, 0.15, 0.2)
+    crowd(2.66, shout(0.5, 16, 140, 430, 0.16), 0.34, 0.3)
+    for at in beats["words"]:
+        mix.add(at, pop(), 0.42, 0, 0.2)
+    mix.add(beats["plate"], clank(), 0.34, 0, 0.25)
+    mix.add(beats["cap"], click(0.5), 0.2, 0.1, 0.2)
+
+    # Through the screen, a skyful of dust, and one small landing.
+    mix.add(charge, cluck(0.24, 1010), 0.2, -0.6, 0.3)
+    t = axis(0.62)
+    rush = sum(band(rng.standard_normal(len(t)), f, f * 2.4) * np.exp(-(((t / 0.62) - c) / 0.2) ** 2) for f, c in ((2200, 0.28), (1000, 0.5), (420, 0.72)))
+    mix.add(charge + 0.02, rush * ramp(len(t), 0.05, 0.1), 0.42, 0, 0.2)
+    mix.add(charge + 0.32, dum(1.5), 0.6, 0, 0.3)
+    mix.add(home, pop(), 0.42, 0.3, 0.2)
+    mix.add(home + 0.01, toot(0.07), 0.07, 0.4, 0.3)
+    mix.add(home + 0.13, toot(0.09), 0.07, 0.4, 0.3)
+    out = mix.render(decay=0.5, low=240, high=5000, predelay=0.01)
+    out = np.stack([band(out[:, c], 55) for c in range(2)], 1)
+    out = np.tanh(out * 1.15) / 1.15
+    out *= ramp(len(out), 0.002, 0.25)[:, None]
+    save("entrance-tuktuk", out, -16.5, 0.8)
+
+
 zaffa()
 silent()
+tuktuk()

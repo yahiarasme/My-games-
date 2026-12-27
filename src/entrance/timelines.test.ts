@@ -3,6 +3,8 @@ import { AVATARS } from '@/lib/identity'
 import { faceOf } from './anchors'
 import silentBeats from './silent/beats.json'
 import { silent } from './silent'
+import tuktukBeats from './tuktuk/beats.json'
+import { tuktuk } from './tuktuk'
 import zaffaBeats from './zaffa/beats.json'
 import { zaffa } from './zaffa'
 
@@ -15,6 +17,11 @@ it('keeps every beat inside its entrance, in order', () => {
   const cues = [...steps, light, tap, seat, adjust, home]
   expect(cues).toEqual([...cues].sort((a, b) => a - b))
   expect(home * 1000).toBeLessThan(silent.duration)
+  const { burst, bread, crates, brake, stop, pop, cap, words, plate, charge } = tuktukBeats
+  const drive = [burst, bread, crates, brake, stop, pop, cap, ...words, plate, charge, tuktukBeats.home]
+  expect(drive).toEqual([...drive].sort((a, b) => a - b))
+  expect(tuktukBeats.home * 1000).toBeLessThan(tuktuk.duration)
+  for (const [at, length] of tuktukBeats.horn) expect((at! + length!) * 1000).toBeLessThan(tuktuk.duration)
 })
 
 it('knows where to put the sunglasses and the tarboosh on every character', () => {

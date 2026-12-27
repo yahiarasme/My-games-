@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react'
-import { CREAM, GOLD, Hand, INK, Mizmar, RED, STAR, SUN, Tabla, TablaHead, TablaSkin, TEAL } from './props'
+import { STAR } from '../shapes'
+import { CREAM, GOLD, Hand, INK, Mizmar, RED, SUN, Tabla, TablaHead, TablaSkin, TEAL } from './props'
 
 export const BULBS = 12
 export const CONFETTI = 96

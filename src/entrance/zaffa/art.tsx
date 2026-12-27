@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { CREAM, GOLD, Hand, INK, Mizmar, RED, STAR, SUN, Tabla, TablaHead, TablaSkin, Tarboosh, Tassel, TEAL } from './props'
+import { STAR } from '../shapes'
+import { CREAM, GOLD, Hand, INK, Mizmar, RED, SUN, Tabla, TablaHead, TablaSkin, Tarboosh, Tassel, TEAL } from './props'
 import './art.css'
 
 const BULBS = [[10, 34, RED], [31, 47, SUN], [54, 55, TEAL], [80, 59, '#ff6fae'], [106, 57, SUN], [130, 48, TEAL], [150, 34, RED]] as const
