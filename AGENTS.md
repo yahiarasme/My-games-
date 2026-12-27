@@ -24,3 +24,5 @@ Escalate by impact even for small diffs. See docs/eshta/engineering.md for comma
 - Never commit `.env.local`, service-role keys or database passwords.
 
 Update the affected topic for decisions, GAME_RULES.md for rule changes and CHANGELOG.md for behavior changes. Use plan.md for scope and roadmap. Distinguish merged work from verified deployment on games.yahiarasme.com.
+
+For Fakka tasks, use the [issue index](docs/economy/README.md) and the relevant contract. Keep design fixtures separate from backend changes. Suggested model effort never lowers verification requirements.

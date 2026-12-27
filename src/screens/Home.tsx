@@ -6,6 +6,10 @@ import type { GameOptions, LibraryGame } from '@/lib/types'
 import { useState } from 'react'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { AvatarFrame } from '@/components/AvatarFrame'
+import { WalletBalance } from '@/economy/WalletBalance'
+import { FAKKA_ON } from '@/economy/fakka'
+import { useMyFrame } from '@/economy/useMyFrame'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -16,7 +20,8 @@ import { Friends } from '@/components/Character'
 import type { PlayerProfile } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
-export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
+export function Home({ mode, profile, isGuest = true }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile; isGuest?: boolean }) {
+  const myFrame = useMyFrame(FAKKA_ON)
   const [game, setGame] = useState<LibraryGame | null>(null)
   const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30 })
   const [code, setCode] = useState('')
@@ -49,8 +54,10 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
       <Screen brand="home">
         <header className="flex items-center justify-between gap-2 pt-1">
           <Brand compact />
+          <div className="flex-1" />
+          <WalletBalance isGuest={isGuest} />
           <button onClick={() => navigate('/profile')} aria-label="بروفايلي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
-            <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" />
+            <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" /></AvatarFrame>
             <span className="max-w-28 truncate text-[13px] font-semibold">{profile.display_name}</span>
           </button>
         </header>

@@ -12,6 +12,12 @@ import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
 import { navigate } from '@/lib/router'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
+import { FAKKA_ON } from '@/economy/fakka'
+import { useMatchReward } from '@/economy/useMatchReward'
+import { refreshWallet } from '@/economy/useWallet'
+import { Reward } from '@/economy/ui/Reward'
+import { Coin } from '@/economy/ui/Coin'
+import { digits } from '@/economy/ui/digits'
 
 export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
   const { id, session_number: session } = snap.room
@@ -31,6 +37,13 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   const celebrate = useFirstSeen(`final:${snap.room.id}:${snap.room.session_number}`)
   const { busy, error, run } = useAction(refresh)
   const [viewing, setViewing] = useState<PlayerView | null>(null)
+  const reward = useMatchReward(snap.room.id, FAKKA_ON)
+  const [rewardOpen, setRewardOpen] = useState(false)
+  useEffect(() => { if (reward?.state === 'settled') void refreshWallet() }, [reward?.state])
+
+  if (rewardOpen && reward?.state === 'settled')
+    return <Reward scenario="" balance={(reward.balance_after ?? reward.total) - reward.total} receipt={reward.receipt_id ?? `${snap.room.id}:${reward.session}`}
+      live={reward} done={() => setRewardOpen(false)} />
 
   return (
     <Screen brand="final"
@@ -57,6 +70,12 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
         <div className="absolute end-0 top-4"><SoundButton /></div>
         <h1 className="text-3xl font-bold">خلصت يا معلم!</h1>
         <p className="text-ink-soft">{text}</p>
+        {FAKKA_ON && reward?.state === 'pending' && <p role="status" className="mt-2 text-sm text-ink-soft">بنحسب مكافأتك…</p>}
+        {FAKKA_ON && reward?.state === 'settled' && reward.total > 0 && (
+          <Button variant="dark" size="sm" className="mt-2" onClick={() => setRewardOpen(true)}>
+            <Coin size={20} />لمّيت <bdi dir="ltr">{digits(reward.total)}</bdi> فكّة
+          </Button>
+        )}
       </header>
       <Podium players={snap.players} celebrate={celebrate} />
       <Leaderboard players={snap.players} meId={snap.me.player_id} onSelect={setViewing} />

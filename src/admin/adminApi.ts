@@ -4,6 +4,7 @@ import type {
   AdminQuestion,
   ImportResult,
   Overview,
+  CatalogRow,
   PackRow,
   QuestionFilters,
   QuestionInput,
@@ -31,6 +32,7 @@ const MESSAGES: Record<string, string> = {
   not_found: 'العنصر غير موجود. ربما حُذف.',
   import_too_large: 'الملف كبير. الحد ١٠٠٠ سؤال في المرة.',
   invalid_name: 'الاسم غير صالح.',
+  invalid_price: 'السعر لازم يكون رقم صحيح من ١ إلى ١٠٠٠٠٠.',
   invalid_request: 'طلب غير صالح.',
   invalid_login: 'البريد أو كلمة المرور غير صحيحة.',
   network: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مرة أخرى.',
@@ -85,6 +87,11 @@ export const adminApi = {
   savePack: (p: { id?: string; name: string; description?: string; status: QuestionStatus }) =>
     rpc<string>('admin_save_pack', { p_pack: p }),
   deletePack: (id: string) => rpc<void>('admin_delete_pack', { p_id: id }),
+  listCatalog: () => rpc<CatalogRow[]>('admin_list_catalog'),
+  updateCatalogItem: (i: { sku: string; name: string; price: number; active: boolean; sort_order: number }) =>
+    rpc<{ sku: string; price: number; version: number; active: boolean }>('admin_update_catalog_item', {
+      p_sku: i.sku, p_name: i.name, p_price: i.price, p_active: i.active, p_sort_order: i.sort_order,
+    }),
   importQuestions: (rows: QuestionInput[], commit: boolean) =>
     rpc<ImportResult>('admin_import_questions', { p_rows: rows, p_commit: commit }),
 }
