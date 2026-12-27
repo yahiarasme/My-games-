@@ -1,10 +1,12 @@
+import { biker } from './biker'
 import { silent } from './silent'
+import { superstar } from './superstar'
 import { tuktuk } from './tuktuk'
 import type { EntranceDef } from './types'
 import { zaffa } from './zaffa'
 
 /** To add an entrance: a folder with its definition, one line here, and its catalog row. */
-export const ENTRANCES: readonly EntranceDef[] = [tuktuk, zaffa, silent]
+export const ENTRANCES: readonly EntranceDef[] = [tuktuk, zaffa, silent, superstar, biker]
 
 const bySku = new Map(ENTRANCES.map((e) => [e.sku, e]))
 

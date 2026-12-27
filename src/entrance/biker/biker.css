@@ -1,0 +1,125 @@
+@import '@fontsource/lemonada/arabic-700.css';
+@import '@fontsource/lemonada/latin-700.css';
+.bike-shade {
+  position: absolute;
+  inset: 0;
+  background: #070b24;
+  opacity: 0;
+}
+.bike-world,
+.bike-layer {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+/* A bike is a box of no size on its own pivot. */
+.bike-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.bike-part {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.bike-head {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+}
+/* عريس الجنّة already comes with a motorbike. Here he only needs to bring his head. */
+.bike-own .actor-look {
+  transform: translate(-4%, 52%) scale(2.1);
+}
+.bike-own .avatar-frame > img {
+  clip-path: polygon(38% 8%, 73% 8%, 73% 36%, 62% 41%, 40% 41%, 38% 34%);
+}
+.bike-plate {
+  font: 700 21px 'Lemonada', 'Alexandria Variable', sans-serif;
+  fill: #101935;
+  stroke: none;
+}
+.bike-slam {
+  font: 900 31px 'Alexandria Variable', sans-serif;
+  fill: #e8232f;
+  stroke: #101935;
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.bike-sign,
+.bike-title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  display: flex;
+}
+.bike-sign {
+  height: 210px;
+  margin-top: -105px;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: 24px;
+  align-items: center;
+  gap: 2px;
+  font-family: 'Lemonada', 'Alexandria Variable', sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bike-decal {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.bike-words {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  height: 86px;
+  align-items: center;
+}
+.bike-words span {
+  display: inline-block;
+  font-size: 48px;
+  line-height: 1.7;
+  color: #ffe04a;
+  -webkit-text-stroke: 12px #101935;
+  paint-order: stroke fill;
+  text-shadow:
+    0 4px #101935,
+    0 8px #e8232f,
+    0 12px #101935;
+}
+.bike-words span:last-child {
+  color: #fff;
+}
+.bike-name {
+  position: relative;
+  min-width: 150px;
+  padding: 0 24px;
+  text-align: center;
+  color: #101935;
+  background: linear-gradient(100deg, #27e0ff, #8ef0ff 45%, #ff8fd0);
+  border: 5px solid #101935;
+  border-radius: 14px 30px 14px 30px;
+  box-shadow:
+    0 0 0 5px #fff,
+    0 0 0 9px #101935,
+    0 14px 0 2px #101935;
+}
+.bike-name .fit-text {
+  line-height: 1.75;
+}
+.bike-title {
+  justify-content: center;
+  height: 30px;
+  margin-top: -15px;
+  align-items: center;
+}

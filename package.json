@@ -16,6 +16,8 @@
   },
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",
+    "@fontsource/lemonada": "^6.0.1",
+    "@fontsource/rakkas": "^6.0.0",
     "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

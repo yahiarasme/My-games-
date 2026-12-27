@@ -1,8 +1,12 @@
 import { expect, it } from 'vitest'
 import { AVATARS } from '@/lib/identity'
 import { faceOf } from './anchors'
+import bikerBeats from './biker/beats.json'
+import { biker } from './biker'
 import silentBeats from './silent/beats.json'
 import { silent } from './silent'
+import superstarBeats from './superstar/beats.json'
+import { superstar } from './superstar'
 import tuktukBeats from './tuktuk/beats.json'
 import { tuktuk } from './tuktuk'
 import zaffaBeats from './zaffa/beats.json'
@@ -22,6 +26,19 @@ it('keeps every beat inside its entrance, in order', () => {
   expect(drive).toEqual([...drive].sort((a, b) => a - b))
   expect(tuktukBeats.home * 1000).toBeLessThan(tuktuk.duration)
   for (const [at, length] of tuktukBeats.horn) expect((at! + length!) * 1000).toBeLessThan(tuktuk.duration)
+  const star = superstarBeats
+  const premiere = [star.drop, star.bulbs, star.floor, star.open, star.carpet, ...star.posts, star.cross, star.press, ...star.steps, star.leap,
+    star.star, star.bow, star.shades, star.sign, star.name, star.freeze, star.resume, star.capture, star.stamp, star.close, star.home]
+  expect(premiere).toEqual([...premiere].sort((a, b) => a - b))
+  expect(star.home * 1000).toBeLessThan(superstar.duration)
+  // Nobody takes a picture while the picture is frozen.
+  expect(star.flashes.filter((at) => at > star.freeze && at < star.resume)).toEqual([])
+  const bike = bikerBeats
+  const [hidden, one, two, last] = bike.revs
+  const street = [bike.rumble, bike.alarm, bike.pass, bike.gone, hidden, bike.back, bike.slam, bike.skid, bike.reveal, one, two, ...bike.words,
+    bike.name, bike.shades, last, bike.rear, bike.launch, bike.home]
+  expect(street).toEqual([...street].sort((a, b) => a! - b!))
+  for (const [at, length] of bike.horn) expect((at! + length!) * 1000).toBeLessThan(biker.duration)
 })
 
 it('knows where to put the sunglasses and the tarboosh on every character', () => {

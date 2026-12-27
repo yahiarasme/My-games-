@@ -1,0 +1,68 @@
+.star-lens,
+.star-rug,
+.star-lamp,
+.star-spin,
+.star-foil {
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-lamp {
+    animation: star-lamp 1.2s steps(1) infinite;
+  }
+  .star-snap {
+    transform-origin: 0 0;
+    animation: star-snap 3.2s infinite;
+  }
+  .star-sway-l,
+  .star-sway-r {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: star-sway 3.2s ease-in-out infinite;
+  }
+  .star-sway-r {
+    animation-direction: reverse;
+  }
+  .star-hero {
+    transform-origin: 0 0;
+    animation: star-hero 3.2s ease-in-out infinite;
+  }
+  /* A slow quarter turn and one pass of light, then a long rest. */
+  .star-spin {
+    transform-origin: 50% 52%;
+    animation: star-spin 5s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+  }
+  .star-foil {
+    animation: star-foil 5s ease-in-out infinite;
+  }
+}
+.star-snap,
+.star-foil {
+  opacity: 0;
+}
+@keyframes star-lamp {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes star-snap {
+  0%, 40%, 58%, 100% { opacity: 0; transform: scale(0.3); }
+  44% { opacity: 1; transform: scale(1.05); }
+}
+@keyframes star-sway {
+  0%, 100% { transform: skewX(-1.5deg); }
+  50% { transform: skewX(1.5deg); }
+}
+@keyframes star-hero {
+  0%, 100% { transform: rotate(-4deg); }
+  44% { transform: rotate(5deg) scale(1.05); }
+}
+@keyframes star-spin {
+  0%, 62%, 100% { transform: none; }
+  72% { transform: rotate(-14deg) scale(1.06); }
+  84% { transform: rotate(9deg); }
+}
+@keyframes star-foil {
+  0%, 66% { opacity: 0; transform: translateX(-30px); }
+  70% { opacity: 1; }
+  86% { opacity: 1; }
+  92%, 100% { opacity: 0; transform: translateX(34px); }
+}

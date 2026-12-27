@@ -29,7 +29,7 @@ select app_private.post_ledger_entry(:ua, 'ad', 'title-fund-1', 100) is not null
 
 select tests.ok((select array_agg(name order by sort_order) = array['مولّعها','محدش قدّي','برنس الليلة','دماغي لاسعة','المحظوظ']
   and bool_and(price = 50 and version = 1) from public.catalog_items where slot = 'title' and active), 'five titles on sale at 50, in order, with their quotes still valid');
-select tests.ok((select count(*) = 24 and count(distinct sort_order) = 24 from public.catalog_items), 'nothing was deleted and no two items share a place');
+select tests.ok((select count(*) = 26 and count(distinct sort_order) = 26 from public.catalog_items), 'nothing was deleted and no two items share a place');
 
 -- Bought before it was retired.
 insert into public.wallet_inventory(profile_id, sku, request_id) values (:ua, 'title-aksab', gen_random_uuid());
