@@ -14,7 +14,7 @@ import { navigate } from '@/lib/router'
 export function ShopPage({ view, profile }: { view: 'shop' | 'inventory'; profile: PlayerProfile }) {
   return (
     <ShopAvatarContext.Provider value={{ avatar: profile.avatar, seed: profile.id }}>
-      <RpcShopProvider start={view}>
+      <RpcShopProvider key={profile.id} start={view}>
         <Inner />
       </RpcShopProvider>
     </ShopAvatarContext.Provider>

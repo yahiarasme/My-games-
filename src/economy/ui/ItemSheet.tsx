@@ -20,7 +20,8 @@ const EARN = [
 export function ItemSheet() {
   const s = useShop()
   const ref = useRef<HTMLDialogElement>(null)
-  const item = getFrame(s.selected)
+  // No price or balance to show until the first catalog answer arrives.
+  const item = s.status === 'ready' ? getFrame(s.selected) : undefined
   const price = item ? s.priceOf(item.id) : 0
 
   useEffect(() => {
