@@ -67,7 +67,7 @@ with sync_playwright() as p:
 
     # --- Shop: the الاستيكرات tab, an animated preview, a purchase and the two actions.
     a.goto(BASE + "/shop")
-    # Swiping sideways moves between the tabs (right to left: frames, titles, stickers).
+    # Swiping sideways moves between the tabs (they read right to left, so dragging right brings the next one in).
     touch = a.context.new_cdp_session(a)
 
     def swipe(dx, dy=0):
@@ -84,17 +84,17 @@ with sync_playwright() as p:
     tab_is("إطارات")
     swipe(80, 60)
     tab_is("إطارات")  # mostly vertical: a scroll, not a swipe
-    swipe(-120)
-    tab_is("ألقاب")
-    swipe(-120)
-    tab_is("الاستيكرات")
-    swipe(-120)
-    tab_is("الاستيكرات")
     swipe(120)
     tab_is("ألقاب")
     swipe(120)
+    tab_is("الاستيكرات")
+    swipe(120)
+    tab_is("الاستيكرات")
+    swipe(-120)
+    tab_is("ألقاب")
+    swipe(-120)
     tab_is("إطارات")
-    swipe(120)
+    swipe(-120)
     tab_is("إطارات")
     ok("swipe left and right moves between the shop tabs and stops at both ends")
     a.get_by_role("tab", name="الاستيكرات").click()
