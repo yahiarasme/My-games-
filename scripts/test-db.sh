@@ -93,6 +93,9 @@ source scripts/test-ads.sh
 
 echo "== room frames (#111)"
 run -f supabase/tests/room_frames.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
+echo "== lobby entrances"
+run -f supabase/tests/entrances.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 echo "== admin catalog (#106, #107)"
 run -f supabase/tests/admin_catalog.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 if [[ ${1:-} == --fakka ]]; then echo "ALL FAKKA TESTS PASSED"; exit 0; fi

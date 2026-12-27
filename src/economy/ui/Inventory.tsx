@@ -1,5 +1,5 @@
-import { TUKTUK } from '@/entrance/arrivals'
-import { TukArt } from '@/entrance/Entrance'
+import { EntranceThumb } from '@/entrance/Entrance'
+import { getEntrance, isEntranceId } from '@/entrance/registry'
 import { StickerSound } from './StickerSound'
 import { useState } from 'react'
 import type { ReactionKind } from '@/lib/types'
@@ -24,8 +24,9 @@ import { useShop } from './shopStore'
 export function Inventory() {
   const s = useShop()
   const { equipped, title, owned } = s.shop
-  const frames = owned.filter(id => id !== TUKTUK && !isTitleId(id) && !isReactionId(id))
+  const frames = owned.filter(id => !isEntranceId(id) && !isTitleId(id) && !isReactionId(id))
   const titles = owned.filter(isTitleId)
+  const entrances = owned.filter(id => getEntrance(id))
   const st = useStickers()
   // A replacement made while this screen is open pops once; coming back later does not replay it.
   const [seenChange] = useState(st.changed?.at)
@@ -80,16 +81,26 @@ export function Inventory() {
           ))}
         </ul>
       )}
-      {owned.includes(TUKTUK) && <>
+      {entrances.length > 0 && <>
         <h2 className="pt-2 text-lg font-extrabold">دخلة اللمّة</h2>
-        <div className="flex items-center gap-2 rounded-2xl bg-white p-3 ring-2 ring-line">
-          <button type="button" onClick={() => s.open(TUKTUK)} className="flex flex-1 items-center gap-2 text-start">
-            <TukArt size={54} />
-            <span>{s.nameOf(TUKTUK)}<small className="block text-ink-soft">جرّب الدخلة</small></span>
-          </button>
-          <Button size="sm" variant={s.shop.entrance ? 'secondary' : 'primary'} disabled={s.pending}
-            onClick={() => s.setEntrance(s.shop.entrance ? null : TUKTUK)}>{s.shop.entrance ? 'وقّفها' : 'شغّلها'}</Button>
-        </div>
+        <ul className="flex flex-col gap-3">
+          {entrances.map(id => {
+            const on = s.shop.entrance === id
+            return (
+              <li key={id} className={cn('flex items-center gap-2 rounded-2xl bg-white p-3 ring-2', on ? 'ring-ink' : 'ring-line')}>
+                <button type="button" onClick={() => s.open(id)} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+                  <span data-item-art={id} className="shrink-0"><EntranceThumb sku={id} size={54} /></span>
+                  <span className="min-w-0">{s.nameOf(id)}
+                    {on ? <small className="flex items-center gap-1 font-bold text-success"><Check size={14} />شغّالة</small>
+                      : <small className="block text-ink-soft">جرّب الدخلة</small>}
+                  </span>
+                </button>
+                <Button size="sm" variant={on ? 'secondary' : 'primary'} disabled={s.pending} aria-label={`${on ? 'وقّف' : 'شغّل'} ${s.nameOf(id)}`}
+                  onClick={() => s.setEntrance(on ? null : id)}>{on ? 'وقّفها' : s.shop.entrance ? 'غيّر لدي' : 'شغّلها'}</Button>
+              </li>
+            )
+          })}
+        </ul>
       </>}
       <DragGhost />
       {FAKKA_ON && st.status === 'ready' && (

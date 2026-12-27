@@ -1,6 +1,5 @@
 import type { JoinResult, RoomSnapshot } from '@/lib/types'
-
-export const TUKTUK = 'entrance-tuktuk'
+import { getEntrance } from './registry'
 
 // Kept in memory only. Reloading an existing membership is not a join.
 let joined: JoinResult | undefined
@@ -14,7 +13,7 @@ export function arrivals(snap: RoomSnapshot, previous?: Set<string>, local = joi
   return snap.players.filter(
     (p) =>
       p.id !== snap.room.host_player_id &&
-      p.entrance === TUKTUK &&
+      getEntrance(p.entrance) &&
       (previous ? !previous.has(p.id) : ownJoin && p.id === snap.me.player_id),
   )
 }
@@ -23,5 +22,5 @@ export function arrivals(snap: RoomSnapshot, previous?: Set<string>, local = joi
 export function opening(snap: RoomSnapshot, previous?: Set<string>) {
   const cue = snap.room.host_intro_at
   if (!cue || !previous || Date.parse(snap.server_now) - Date.parse(cue) > 4000) return
-  return snap.players.find((p) => p.id === snap.room.host_player_id && p.lobby_entrance === TUKTUK)
+  return snap.players.find((p) => p.id === snap.room.host_player_id && getEntrance(p.lobby_entrance))
 }

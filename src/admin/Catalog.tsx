@@ -1,4 +1,4 @@
-import { avatarUrl } from '@/lib/identity'
+import { EntranceThumb } from '@/entrance/Entrance'
 import { useCallback, useEffect, useState } from 'react'
 import { AvatarFrame } from '@/components/AvatarFrame'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -12,7 +12,7 @@ import type { CatalogRow } from './types'
 import { Banner, Empty, Field, Segmented, TextInput } from './ui'
 
 function Preview({ sku, slot, size }: { sku: string; slot: string; size: 'sm' | 'md' }) {
-  if (slot === 'entrance') return <img alt="" src={avatarUrl('tuktuk')!} className="size-16" />
+  if (slot === 'entrance') return <EntranceThumb sku={sku} size={64} />
   if (slot === 'reaction') return <div className={size === 'md' ? 'size-20' : 'size-16'}><CollectionSticker kind={sku.replace('reaction-', '') as CollectionKind} /></div>
   return (
     <AvatarFrame frameId={sku}>

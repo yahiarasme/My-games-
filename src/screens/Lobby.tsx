@@ -1,6 +1,6 @@
 import { serverNow } from '@/lib/clock'
-import { TUKTUK } from '@/entrance/arrivals'
-import { useLobbyEntrance, TukArt } from '@/entrance/Entrance'
+import { EntranceBadge, useLobbyEntrance } from '@/entrance/Entrance'
+import { openingMs } from '@/entrance/registry'
 import { SoundButton } from '@/components/RoomSound'
 import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -60,7 +60,8 @@ export function Lobby({
   }, [id])
 
   const { animation, count } = useLobbyEntrance(snap, FAKKA_ON)
-  const hostRide = FAKKA_ON && players.some(p => p.id === room.host_player_id && p.lobby_entrance === TUKTUK)
+  // How long the host's own entrance needs before the first question. Zero without one.
+  const hostOpening = FAKKA_ON ? openingMs(players.find(p => p.id === room.host_player_id)?.lobby_entrance) : 0
   const [requested, setRequested] = useState(false)
   const [startAt, setStartAt] = useState<number | null>(null)
   const starting = busy || requested || startAt !== null
@@ -76,11 +77,11 @@ export function Lobby({
       if (difficulties?.length) {
         await api.updateSettings(room.id, room.game_type, rounds, answer_seconds)
       }
-      const cue = hostRide ? await api.prepareHostEntrance(room.id) : null
-      if (cue) setStartAt(Date.parse(cue) + 5800)
+      const cue = hostOpening ? await api.prepareHostEntrance(room.id) : null
+      if (cue) setStartAt(Date.parse(cue) + hostOpening)
       else await api.startGame(room.id)
     })
-  }, [requested, busy, count, hostRide, room, run, isHost])
+  }, [requested, busy, count, hostOpening, room, run, isHost])
 
   useEffect(() => {
     if (!isHost || startAt === null || busy || count) return
@@ -196,14 +197,7 @@ export function Lobby({
                       <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
                         <PlayerAvatar celebrate size="sm" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                       </AvatarFrame>
-                      {FAKKA_ON && p.lobby_entrance === TUKTUK && (
-                        <motion.span role="img" aria-label="دخلة التوكتوك"
-                          className="absolute -bottom-1.5 -start-2 z-10 grid size-6 place-items-center rounded-full bg-reward ring-2 ring-surface motion-reduce:!transform-none"
-                          animate={{ y: [0, -2, 0], rotate: [0, -8, 0] }}
-                          transition={{ duration: 0.55, repeat: Infinity, repeatDelay: 3 }}>
-                          <TukArt size={21} />
-                        </motion.span>
-                      )}
+                      {FAKKA_ON && <EntranceBadge sku={p.lobby_entrance} />}
                       {p.id === room.host_player_id && (
                         <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
                           className="absolute -top-1.5 -end-1.5 z-10 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
