@@ -1,1 +1,1 @@
-export const digits = (n: number) => n.toLocaleString('ar-EG')
+export const digits = (n: number) => n === Infinity ? '∞' : n.toLocaleString('ar-EG')

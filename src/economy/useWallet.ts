@@ -5,13 +5,14 @@ import type { DailyLimits, WalletEntry } from './types'
 
 /** Shared owner snapshot so every chip and the wallet sheet agree. The server is the only source of truth. */
 interface State {
+  unlimited: boolean
   entries: WalletEntry[]
   next: number | null
   limits: DailyLimits | null
   loading: boolean
   failed: boolean
 }
-const EMPTY: State = { entries: [], next: null, limits: null, loading: false, failed: false }
+const EMPTY: State = { unlimited: false, entries: [], next: null, limits: null, loading: false, failed: false }
 let state = EMPTY
 let appliedAt = 0
 let running = 0
@@ -29,7 +30,7 @@ export async function refreshWallet(withLimits = false): Promise<void> {
       const [w, limits] = r.value
       appliedAt = r.at
       confirmBalance(w.balance, r.at)
-      set({ entries: w.entries, next: w.next_cursor, limits: limits ?? state.limits, failed: false })
+      set({ unlimited: w.unlimited === true, entries: w.entries, next: w.next_cursor, limits: limits ?? state.limits, failed: false })
     } else if (r?.value[1] && !state.limits) set({ limits: r.value[1] })
   } catch {
     if (run === running) set({ failed: true })
@@ -64,5 +65,5 @@ export function useWallet(enabled: boolean) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [enabled, owner])
   const refresh = useCallback((withLimits = true) => refreshWallet(withLimits), [])
-  return { ...s, balance, refresh }
+  return { ...s, balance: s.unlimited ? Infinity : balance, refresh }
 }
