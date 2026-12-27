@@ -8,6 +8,7 @@ import type { CatalogItem } from './types'
 
 /** One mirror of the signed-in player's catalog, shared by the shop and every place that shows their frame. */
 export interface CatalogState {
+  unlimited: boolean
   items: CatalogItem[]
   /** Equipped frame (null = free default avatar). */
   frame: FrameId | null
@@ -15,7 +16,7 @@ export interface CatalogState {
   title: string | null
   status: 'loading' | 'ready' | 'error' | 'disabled'
 }
-const EMPTY: CatalogState = { items: [], frame: null, title: null, status: 'loading' }
+const EMPTY: CatalogState = { unlimited: false, items: [], frame: null, title: null, status: 'loading' }
 let state = EMPTY
 let appliedAt = 0
 /** One request id per quote (sku + version), reused on retry so an uncertain outcome never charges twice. */
@@ -37,7 +38,7 @@ export async function loadCatalog(): Promise<boolean> {
     if (r.at > appliedAt) {
       appliedAt = r.at
       confirmBalance(r.value.balance, r.at)
-      set({ items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, status: 'ready' })
+      set({ unlimited: r.value.unlimited === true, items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, status: 'ready' })
     }
     return true
   } catch (e) {

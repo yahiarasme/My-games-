@@ -4,6 +4,8 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Admins see ∞ and can claim kiosk items without spending Fakka.
+
 - Enabled the Fakka wallet, match rewards and frame shop in production. Ads remain disabled.
 - Removed standalone Fakka comparison, frame and shop demos from public assets. The wallet preview is now development-only.
 - Added an isolated, sample-only Fakka preview at /design/fakka/ with no wallet or ad integration.

@@ -10,7 +10,7 @@ const KEEP = 'fakka-selected'
 /** Real shop screen state. Balance, ownership and the equipped frame come from catalogStore, which mirrors the server. */
 export function RpcShopProvider({ start = 'shop', children }: { start?: View; children: ReactNode }) {
   const owner = useOwner()
-  const { items, frame, title, status } = useCatalog()
+  const { items, frame, title, status, unlimited } = useCatalog()
   const balance = useBalance()
   const [view, setView] = useState<View>(start)
   const [selected, setSelected] = useState<FrameId | null>(null)
@@ -43,11 +43,11 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
   }, [])
 
   const shop = useMemo(() => ({
-    balance: balance ?? 0,
+    balance: unlimited ? Infinity : (balance ?? 0),
     owned: items.filter(i => i.owned).map(i => i.sku),
     equipped: frame,
     title,
-  }), [balance, items, frame, title])
+  }), [balance, items, frame, title, unlimited])
 
   const run = async (work: () => Promise<boolean>, done: Notice) => {
     if (busy.current) return
