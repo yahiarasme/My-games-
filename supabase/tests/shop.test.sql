@@ -53,8 +53,8 @@ set role authenticated;
 select tests.login(null);
 select tests.expect_error($$select public.list_catalog()$$, 'not_authenticated');
 select tests.login(:ua);
-select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 21
-                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, twenty-one items, nothing equipped');
+select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 22
+                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, twenty-two items, nothing equipped');
 select tests.ok(not exists (select 1 from jsonb_array_elements(public.list_catalog() -> 'items') i where (i ->> 'owned')::boolean), 'nothing owned at start');
 reset role;
 select tests.ok(not exists (select 1 from public.wallets where profile_id = :ua), 'reading the catalog creates no wallet');
@@ -122,6 +122,7 @@ update public.catalog_items set active = true where sku = 'frame-sun';
 -- Equip, switch, remove ------------------------------------------------------------------------
 set role authenticated;
 select tests.login(:ua);
+select tests.expect_error($$select public.equip_item('entrance', 'entrance-tuktuk')$$, 'not_owned');
 select tests.expect_error($$select public.equip_item('frame', 'frame-lantern')$$, 'not_owned');
 select tests.expect_error($$select public.equip_item('hat', 'frame-tea')$$, 'invalid_request');
 select tests.expect_error($$select public.equip_item('title', 'frame-tea')$$, 'not_owned');

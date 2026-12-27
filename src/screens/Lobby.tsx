@@ -1,3 +1,4 @@
+import { LobbyEntrance } from '@/entrance/Entrance'
 import { SoundButton } from '@/components/RoomSound'
 import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -160,7 +161,7 @@ export function Lobby({
                   className="flex min-h-13 w-full min-w-0 items-center gap-3 rounded-xl text-start">
                   {/* Fixed cell so names line up with or without a frame. */}
                   <span className="grid w-12 shrink-0 place-items-center">
-                    <span className="relative flex">
+                    <span id={'ride-to-' + p.id} className="relative flex">
                       <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
                         <PlayerAvatar celebrate size="sm" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                       </AvatarFrame>
@@ -185,6 +186,7 @@ export function Lobby({
           👀 وإنت بتجاوب، كبير القعدة هيعرف لو خرجت من الصفحة أو لصقت إجابة.
         </p>
       </Card>
+      {FAKKA_ON && <LobbyEntrance key={room.id} snap={snap} />}
       <AnimatePresence>
         {viewing && <PlayerProfileSheet key={viewing.id} roomId={room.id} player={viewing} onClose={() => setViewing(null)} />}
       </AnimatePresence>

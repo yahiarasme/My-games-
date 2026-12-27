@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { errorMessage } from '@/lib/errors'
-import { buyItem, loadCatalog, retryCatalog, useCatalog, wearFrame, wearTitle } from './catalogStore'
+import { buyItem, loadCatalog, retryCatalog, useCatalog, wearFrame, wearTitle, wearEntrance } from './catalogStore'
 import type { FrameId } from './frames'
 import { loadStickers } from './stickerStore'
 import { useBalance, useOwner } from './ownerSync'
@@ -11,7 +11,7 @@ const KEEP = 'fakka-selected'
 /** Real shop screen state. Balance, ownership and the equipped frame come from catalogStore, which mirrors the server. */
 export function RpcShopProvider({ start = 'shop', children }: { start?: View; children: ReactNode }) {
   const owner = useOwner()
-  const { items, frame, title, status, unlimited } = useCatalog()
+  const { items, frame, title, entrance, status, unlimited } = useCatalog()
   const balance = useBalance()
   const [view, setView] = useState<View>(start)
   const [selected, setSelected] = useState<FrameId | null>(null)
@@ -47,8 +47,8 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     balance: unlimited ? Infinity : (balance ?? 0),
     owned: items.filter(i => i.owned).map(i => i.sku),
     equipped: frame,
-    title,
-  }), [balance, items, frame, title, unlimited])
+    title, entrance,
+  }), [balance, items, frame, title, entrance, unlimited])
 
   const run = async (work: () => Promise<boolean>, done: Notice) => {
     if (busy.current) return
@@ -78,6 +78,7 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     }, { kind: 'bought', id }),
     equipFrame: id => run(() => wearFrame(id), { kind: 'equipped', id }),
     removeFrame: () => run(() => wearFrame(null), { kind: 'removed', id: null }),
+    setEntrance: id => run(() => wearEntrance(id), { kind: id ? 'equipped' : 'removed', id }),
     equipTitle: id => run(() => wearTitle(id), { kind: 'equipped', id }),
     removeTitle: () => run(() => wearTitle(null), { kind: 'removed', id: null }),
     earn: () => {}, setBalance: () => {}, failNext: false, setFailNext: () => {}, reset: () => {},

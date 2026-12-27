@@ -7,7 +7,7 @@ import { Coin } from './Coin'
 import { digits } from './digits'
 
 /** The fixture player. Shared by every screen so frames always wrap the same real avatar component. */
-export const FIXTURE = { avatar: 'falafel', seed: 'demo' }
+export const FIXTURE = { avatar: 'falafel', seed: 'demo', name: 'يحيى' }
 /** Whose avatar the frames wrap. The real shop provides the signed-in player; previews keep the fixture. */
 export const ShopAvatarContext = createContext(FIXTURE)
 

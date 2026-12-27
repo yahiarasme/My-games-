@@ -45,7 +45,7 @@ select public.get_room_snapshot(:'code') as snap \gset
 select tests.ok((select p ->> 'frame' = 'frame-tea' from jsonb_array_elements(:'snap'::jsonb -> 'players') p where p ->> 'display_name' = 'أ'), 'room-mate sees the equipped frame');
 select tests.ok((select p -> 'frame' = 'null'::jsonb or not (p ? 'frame') from jsonb_array_elements(:'snap'::jsonb -> 'players') p where p ->> 'display_name' = 'ب'), 'a player without a frame shows none');
 select tests.ok(not exists (select 1 from jsonb_array_elements(:'snap'::jsonb -> 'players') p, jsonb_object_keys(p) k
-                             where k not in ('id', 'display_name', 'avatar', 'role', 'score', 'frame', 'title')), 'player entries carry no wallet, receipt or inventory fields');
+                             where k not in ('id', 'display_name', 'avatar', 'role', 'score', 'frame', 'title', 'entrance')), 'player entries carry no wallet, receipt or inventory fields');
 select tests.ok(:'snap' !~ 'balance|receipt|inventory|wallet', 'snapshot mentions no balance, receipt, inventory or wallet');
 -- Not a member: no snapshot at all.
 select tests.login(:uc);
@@ -99,4 +99,23 @@ select tests.ok(not exists (select 1 from jsonb_array_elements(:'snap2'::jsonb -
 select tests.ok(not exists (select 1 from jsonb_array_elements(:'snap2'::jsonb -> 'players') p where p ->> 'title' is not null), 'with the shop off no title is shared');
 reset role;
 update app_private.shop_rollout set enabled = true;
+
+-- A purchase never auto-activates an entrance. It takes effect on the next membership.
+select app_private.post_ledger_entry(:ua, 'ad', 'tuk-fund', 500);
+set role authenticated;
+select tests.login(:ua);
+select public.purchase_item('entrance-tuktuk', 1, gen_random_uuid()) as receipt \gset
+select tests.ok((:'receipt'::jsonb #>> '{receipt,price}')::int = 500, 'tuk-tuk costs 500');
+select tests.ok(public.list_catalog() #>> '{equipped,entrance}' is null, 'purchase alone does not activate');
+select tests.ok(public.equip_item('entrance','entrance-tuktuk') #>> '{equipped,entrance}' = 'entrance-tuktuk', 'activate');
+select tests.ok(not exists (select from jsonb_array_elements(public.get_room_snapshot(:'code')->'players') p
+ where p->>'entrance' is not null), 'equipping does not replay the current lobby');
+select public.create_room('أ','🦊')->>'code' as next_code \gset
+select tests.login(:ub);
+select public.join_room(:'next_code','ب','🐼');
+select tests.ok((select p->>'entrance'='entrance-tuktuk' and p->>'frame'='frame-tea' and p#>>'{title,sku}'='title-basha'
+ from jsonb_array_elements(public.get_room_snapshot(:'next_code')->'players') p where p->>'display_name'='أ'), 'roommate sees all three cosmetics');
+select tests.login(:ua);
+select tests.ok(public.equip_item('entrance',null)#>>'{equipped,entrance}' is null, 'deactivate entrance');
+reset role;
 select 'ROOM FRAMES TESTS PASSED' as result;

@@ -1,3 +1,5 @@
+import { TUKTUK } from '@/entrance/arrivals'
+import { TukArt } from '@/entrance/Entrance'
 import { StickerSound } from './StickerSound'
 import { useState } from 'react'
 import type { ReactionKind } from '@/lib/types'
@@ -22,7 +24,7 @@ import { useShop } from './shopStore'
 export function Inventory() {
   const s = useShop()
   const { equipped, title, owned } = s.shop
-  const frames = owned.filter(id => !isTitleId(id) && !isReactionId(id))
+  const frames = owned.filter(id => id !== TUKTUK && !isTitleId(id) && !isReactionId(id))
   const titles = owned.filter(isTitleId)
   const st = useStickers()
   // A replacement made while this screen is open pops once; coming back later does not replay it.
@@ -78,6 +80,17 @@ export function Inventory() {
           ))}
         </ul>
       )}
+      {owned.includes(TUKTUK) && <>
+        <h2 className="pt-2 text-lg font-extrabold">دخلة اللمّة</h2>
+        <div className="flex items-center gap-2 rounded-2xl bg-white p-3 ring-2 ring-line">
+          <button type="button" onClick={() => s.open(TUKTUK)} className="flex flex-1 items-center gap-2 text-start">
+            <TukArt size={54} />
+            <span>{s.nameOf(TUKTUK)}<small className="block text-ink-soft">جرّب الدخلة</small></span>
+          </button>
+          <Button size="sm" variant={s.shop.entrance ? 'secondary' : 'primary'} disabled={s.pending}
+            onClick={() => s.setEntrance(s.shop.entrance ? null : TUKTUK)}>{s.shop.entrance ? 'وقّفها' : 'شغّلها'}</Button>
+        </div>
+      </>}
       <DragGhost />
       {FAKKA_ON && st.status === 'ready' && (
         <>

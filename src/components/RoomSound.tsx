@@ -8,6 +8,8 @@ import type { RoomSnapshot } from '@/lib/types'
 
 const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
 
+export function useRoomSoundEnabled() { return useContext(Sound)?.enabled ?? false }
+
 export function SoundButton({ children }: { children?: ReactNode }) {
   const sound = useContext(Sound)
   if (!sound) return children ?? null

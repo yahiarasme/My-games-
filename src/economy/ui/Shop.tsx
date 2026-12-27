@@ -1,3 +1,5 @@
+import { TUKTUK } from '@/entrance/arrivals'
+import { TukArt } from '@/entrance/Entrance'
 import { StickerSound } from './StickerSound'
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
@@ -34,8 +36,8 @@ export function BalanceChip() {
   )
 }
 
-export function statusOf(id: string, shop: { owned: readonly string[]; equipped: string | null; title?: string | null }) {
-  if (shop.equipped === id || shop.title === id) return 'equipped' as const
+export function statusOf(id: string, shop: { owned: readonly string[]; equipped: string | null; title?: string | null; entrance?: string | null }) {
+  if (shop.equipped === id || shop.title === id || shop.entrance === id) return 'equipped' as const
   if (shop.owned.includes(id)) return 'owned' as const
   return 'buy' as const
 }
@@ -46,7 +48,7 @@ function useItem(id: string) {
   const worn = useStickers().equipped.some(e => e.sku === id)
   const status = worn ? 'equipped' as const : statusOf(id, shop)
   const missing = missingFakka(shop.balance, price)
-  const label = { equipped: 'لابسه دلوقتي', owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
+  const label = { equipped: (id === TUKTUK ? 'شغّالة' : 'لابسه دلوقتي'), owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   const name = nameOf(id)
   return { name, price, status, missing, label, aria: `${name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}` }
 }
@@ -113,9 +115,25 @@ function ReactionTile({ id }: { id: string }) {
   )
 }
 
-type Tab = 'frame' | 'title' | 'reaction'
-const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }]
+function EntranceCard() {
+  const { open } = useShop()
+  const item = useItem(TUKTUK)
+  return (
+    <button type="button" aria-label={item.aria} onClick={() => open(TUKTUK)}
+      className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-start ring-2 ring-line">
+      <span data-item-art={TUKTUK}><TukArt /></span>
+      <span className="flex flex-col items-start gap-2">
+        <strong className="text-lg">{item.name}</strong>
+        <Cost item={item} />
+      </span>
+    </button>
+  )
+}
+
+type Tab = 'frame' | 'title' | 'reaction' | 'entrance'
+const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }, { id: 'entrance', label: 'الدخلات' }]
 const TAB_NOTE: Record<Tab, string> = {
+  entrance: 'اختار دخلة تظهر للشلة أول ما تدخل اللمّة.',
   frame: 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.',
   title: 'بيظهر تحت اسمك قدّام الكل، وبيفضل ملكك.',
   reaction: 'ستيكرات متحرّكة بتبعتها على إجابات صحابك، والكل بيشوفها. بتشتريها مرة وتفضل ملكك.',
@@ -154,6 +172,8 @@ function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
           <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
         </div>
       )}
+      {status === 'ready' && tab === 'entrance' && (items.includes(TUKTUK)
+        ? <EntranceCard /> : <p className="text-center text-sm">مفيش دخلات متاحة دلوقتي.</p>)}
       {status === 'ready' && tab === 'frame' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'title' && <ul className={cn('flex flex-col gap-2', laying && 'shelf-in')}>{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'reaction' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
@@ -193,11 +213,11 @@ export function Shop({ tools, greet = false, onGreeted }: {
         {tools}
         <BalanceChip />
       </header>
-      <div role="tablist" aria-label="أقسام الكشك" className="relative grid grid-cols-3 rounded-full bg-white p-1 ring-1 ring-line">
-        <span aria-hidden="true" className="absolute inset-1"><span ref={pill} className="block h-full w-1/3 rounded-full bg-ink" /></span>
+      <div role="tablist" aria-label="أقسام الكشك" className="relative grid grid-cols-4 rounded-full bg-white p-1 ring-1 ring-line">
+        <span aria-hidden="true" className="absolute inset-1"><span ref={pill} className="block h-full w-1/4 rounded-full bg-ink" /></span>
         {TABS.map((t, i) => (
           <button key={t.id} role="tab" aria-selected={index === i} onClick={() => go(i)}
-            className={cn('relative min-h-11 rounded-full text-sm font-bold transition-colors duration-200', index === i ? 'text-white' : 'text-ink-soft')}>{t.label}</button>
+            className={cn('relative min-h-11 rounded-full text-xs min-[390px]:text-sm font-bold transition-colors duration-200', index === i ? 'text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
       <div className="relative -mx-4 -my-1 touch-pan-y overflow-clip py-1" {...touch}>

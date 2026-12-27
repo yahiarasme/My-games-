@@ -4,6 +4,12 @@
 
 **Scope.** This specifies future behavior. All rollout switches stay off. #82 covers zero-start wallets, immutable ledger and private reads only. Calculation (#83), limits (#84), serialized grants (#85), result consumption (#86), purchases (#102) and ads (#113) follow separately. Interface names are logical.
 
+## Lobby entrance (064)
+
+The standard entrance `entrance-tuktuk` costs 500 فكّة. It uses the existing purchase and ownership checks. The optional `entrance` equipment slot is independent of frame, title and reactions. Passing null to equip_item clears that slot. Deploy the updated shop client before listing this SKU.
+
+During the first ten seconds of a membership in LOBBY with the shop enabled, get_room_snapshot may include the entrance SKU equipped by join time. Existing viewers animate new memberships only. A new viewer shows only their own fresh join. The effect ends on leaving the lobby and never delays play.
+
 ## Evidence and decision status
 
 **Confirmed in the repository** at A01 commit `e5544805` (migration numbers below refer to the [migration directory](../../supabase/migrations)). See the audit for exact functions, callers and tests.
