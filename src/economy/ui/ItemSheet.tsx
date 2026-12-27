@@ -1,34 +1,31 @@
 import { Unlock } from './Unlock'
-import { useEffect, useRef } from 'react'
-import { ArrowRight, CirclePlay, Gamepad2, Trophy, X } from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
 import { missingFakka } from '@/economy/shopState'
 import { Coin } from './Coin'
+import { EarnCards } from './EarnCards'
 import { digits } from './digits'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 
-const EARN = [
-  { icon: Gamepad2, title: 'كمّل ماتشات', copy: '٢٠، ١٥، ١٠، ١٠، ٥ فكّة بالترتيب كل يوم.' },
-  { icon: Trophy, title: 'اطلع الأول', copy: '١٠ فكّة لكل فوز.' },
-  { icon: CirclePlay, title: 'اتفرّج على إعلان', copy: '٢٠ فكّة أو ضاعف مكافأة الماتش، من نفس الحد اليومي.' },
-]
-
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
-export function ItemSheet() {
+export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactNode } }) {
   const s = useShop()
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
   const item = s.status === 'ready' ? getFrame(s.selected) : undefined
   const price = item ? s.priceOf(item.id) : 0
 
+  const covered = !!earn?.covered
   useEffect(() => {
     const d = ref.current
-    if (item && d && !d.open) d.showModal()
+    // A real ad closes the sheet to be visible. Bring it back when the ad ends.
+    if (item && !covered && d && !d.open) d.showModal()
     if (!item && d?.open) d.close()
-  }, [item])
+  }, [item, covered])
 
   if (!item) return null
   const missing = missingFakka(s.shop.balance, price)
@@ -56,14 +53,7 @@ export function ItemSheet() {
         {earning ? (
           <section aria-label="طرق جمع فكّة">
             <p className="text-lg font-bold">ألمّ فكّة إزاي؟</p>
-            <ul className="divide-y divide-line">
-              {EARN.filter(e => s.ads || e.icon !== CirclePlay).map(({ icon: Icon, title, copy }) => (
-                <li key={title} className="flex gap-3 py-3">
-                  <Icon size={22} className="mt-1 shrink-0" />
-                  <div><strong className="text-sm">{title}</strong><p className="mt-1 text-sm leading-6 text-ink-soft">{copy}</p></div>
-                </li>
-              ))}
-            </ul>
+            <div className="my-3">{earn?.content ?? <EarnCards />}</div>
             {s.fixtures ? (
               <>
                 <p className="mb-2 rounded-xl bg-bg p-3 text-xs leading-5 text-ink-soft">للمعاينة بس: الزرار ده بيحاكي مكافأة ماتش جديد.</p>

@@ -50,8 +50,6 @@ export interface Store {
   fixtures: boolean
   /** Remember the open item so coming back from earning reopens it. */
   keepSelection: () => void
-  /** Ad placements are not live: hide them. */
-  ads: boolean
 }
 
 export const ShopContext = createContext<Store | null>(null)
@@ -106,7 +104,7 @@ export function ShopProvider({ balance, start = 'shop', children }: { balance: n
     removeFrame: () => run(s => ({ ok: true, state: unequip(s) }), { kind: 'removed', id: null }),
     earn: n => setShop(s => addFakka(s, n)),
     setBalance: n => setShop(s => ({ ...s, balance: Math.max(0, n) })),
-    items: FRAMES.map(f => f.id), priceOf: id => getFrame(id)?.price ?? 0, status: 'ready', reload: () => {}, fixtures: true, ads: true, keepSelection: () => {},
+    items: FRAMES.map(f => f.id), priceOf: id => getFrame(id)?.price ?? 0, status: 'ready', reload: () => {}, fixtures: true, keepSelection: () => {},
     reset: () => { setShop(initial); setSelected(null); setError(null); setNotice(null); setPending(false); busy.current = false; setView('shop') },
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

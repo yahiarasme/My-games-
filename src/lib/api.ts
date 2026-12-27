@@ -4,7 +4,7 @@ import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
 import type { ChatState, Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
-import type { CatalogSnapshot, DailyLimits, EquipResult, MatchReward, PurchaseResult, WalletSnapshot } from '@/economy/types'
+import type { AdAttempt, AdPlacement, AdsState, CatalogSnapshot, DailyLimits, EquipResult, MatchReward, PurchaseResult, WalletSnapshot } from '@/economy/types'
 
 const TIMEOUT_MS = 10_000
 
@@ -29,6 +29,11 @@ export const api = {
     rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
   equipItem: (slot: 'frame', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
   matchReward: (roomId: string) => rpc<MatchReward>('get_match_reward', { p_room_id: roomId }),
+  ads: () => rpc<AdsState>('get_ads', {}),
+  beginAd: (placement: AdPlacement, receipt: string | null) => rpc<AdAttempt>('begin_ad', { p_placement: placement, p_receipt: receipt }),
+  adAttempt: (id: string) => rpc<AdAttempt>('get_ad_attempt', { p_attempt: id }),
+  confirmAd: (id: string) => rpc<AdAttempt>('confirm_ad', { p_attempt: id }),
+  cancelAd: (id: string) => rpc<AdAttempt>('cancel_ad', { p_attempt: id }),
   library: (search: string, offset: number) => rpc<LibraryPage>('list_library', { p_search: search, p_offset: offset }),
   gameCard: (gameId: string) => rpc<GameCard | { id?: undefined; cover: string | null }>('library_cover', { p_game_id: gameId }),
   profile: () => rpc<PlayerProfile | null>('get_player_profile', {}),

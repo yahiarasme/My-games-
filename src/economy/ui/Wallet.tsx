@@ -1,7 +1,8 @@
-import { useState, type RefObject } from 'react'
-import { X, Gamepad2, Trophy, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
+import { useState, type ReactNode, type RefObject } from 'react'
+import { X, Gamepad2, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
 import { Coin } from './Coin'
 import { digits } from './digits'
+import { EarnCards } from './EarnCards'
 import { Button } from '@/components/ui/button'
 import { getFrame } from '@/economy/frames'
 import type { DailyLimits, WalletEntry } from '@/economy/types'
@@ -15,6 +16,8 @@ export interface WalletLive {
   retry: () => void
   /** Present while an older page exists. */
   more: (() => void) | null
+  /** Ways to earn with real progress. */
+  earn?: ReactNode
 }
 
 export type WalletSection = 'history' | 'earn'
@@ -25,9 +28,15 @@ const when = (iso: string) =>
 
 function describe(e: WalletEntry) {
   if (e.kind === 'purchase') return { icon: Gift, title: 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
-  if (e.kind === 'ad') return { icon: CirclePlay, title: e.doubled ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
+  if (e.kind === 'ad') return { icon: CirclePlay, title: e.components.double ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
   return { icon: Gamepad2, title: Number(e.components.welcome) > 0 ? 'أول ماتش' : 'مكافأة ماتش' }
 }
+
+const fixtureAd = (
+  <p className="flex items-center gap-3 rounded-2xl bg-ink p-3 font-bold text-white">
+    <CirclePlay size={36} />شاهد إعلان<span className="ms-auto flex items-center gap-1"><bdi dir="ltr">+{digits(20)}</bdi><Coin size={32} /></span>
+  </p>
+)
 
 const ledger = [
   { icon: CirclePlay, title: 'اتفرّجت على إعلان', time: 'النهارده · ٩:٣٠ م', value: 20 },
@@ -42,6 +51,7 @@ export function Wallet({
   scenario,
   live,
   section,
+  onClose,
 }: {
   dialog: RefObject<HTMLDialogElement | null>
   amount: number
@@ -50,49 +60,25 @@ export function Wallet({
   live?: WalletLive
   /** Show one part only, named in the title. Without it, tabs switch between the two. */
   section?: WalletSection
+  onClose?: () => void
 }) {
   const [earnTab, setEarnTab] = useState(false)
   const methods = section ? section === 'earn' : earnTab
   const [localFailed, setFailed] = useState(scenario === 'error')
   const failed = live ? live.failed : localFailed
   const capped = scenario === 'capped'
-  const ads = !live && scenario !== 'unavailable' && scenario !== 'offline'
+  const ads = scenario !== 'unavailable' && scenario !== 'offline'
   const empty = live ? live.entries.length === 0 : amount === 0
-  const entries = [
-    {
-      icon: Gamepad2,
-      title: 'كمّل ماتشات',
-      copy: '٢٠، ١٥، ١٠، ١٠، ٥ فكّة بالترتيب. الماتشات مع بوتات مبتتحسبش.',
-      left: live ? live.limits?.games.remaining : empty ? 5 : 3,
-      max: 5,
-    },
-    {
-      icon: Trophy,
-      title: 'اطلع الأول',
-      copy: '١٠ فكّة لكل فوز، حتى لو خلّصت مكافآت الماتشات.',
-      left: live ? live.limits?.wins.remaining : 3,
-      max: 3,
-    },
-    ...(ads
-      ? [
-          {
-            icon: CirclePlay,
-            title: 'اتفرّج على إعلان',
-            copy: '٢٠ فكّة أو ضاعف مكافأة اللعب والفوز بعد الماتش. الاتنين من نفس الحد.',
-            left: empty ? 5 : 4,
-            max: 5,
-          },
-        ]
-      : []),
-  ]
   const rows = live
     ? live.entries.map(e => ({ ...describe(e), time: when(e.posted_at), value: e.delta }))
     : ledger
   return (
     <dialog
       ref={dialog}
+      onClose={onClose}
       aria-labelledby="wallet-title"
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl bg-white text-ink backdrop:bg-ink/60 overscroll-contain"
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl bg-white text-ink backdrop:bg-ink/60 overscroll-contain data-[section=earn]:bg-bg"
+      data-section={section}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close()
       }}
@@ -112,7 +98,7 @@ export function Wallet({
           </Button>
         </header>
         <div className="px-4">
-          <div className="flex items-center justify-center gap-4 rounded-2xl bg-ink py-4 text-white">
+          {section !== 'earn' && <div className="flex items-center justify-center gap-4 rounded-2xl bg-ink py-4 text-white">
             <Coin size={56} />
             <div>
               <p className="text-sm">رصيدك</p>
@@ -120,8 +106,8 @@ export function Wallet({
                 <bdi className="text-reward">{digits(amount)}</bdi> فكّة
               </p>
             </div>
-          </div>
-          {guest && (
+          </div>}
+          {guest && section !== 'earn' && (
             <p className="my-3 flex gap-2 rounded-xl bg-bg p-3 text-sm leading-6">
               <ShieldCheck className="shrink-0" size={20} />
               بتلعب كضيف؟ اربط حسابك بجوجل من البروفايل عشان ترجع رصيدك لو غيّرت موبايلك.
@@ -141,29 +127,7 @@ export function Wallet({
           </div>}
           {scenario === 'offline' && <p role="status">إنت أوفلاين. ده آخر رصيد محفوظ.</p>}
           {methods ? (
-            <>
-              <p className={section ? 'mt-3 text-sm leading-6 text-ink-soft' : 'text-sm leading-6 text-ink-soft'}>المتبقي لحد نص الليل بتوقيت القاهرة</p>
-              <ul className="divide-y divide-line">
-                {entries.map(({ title, icon: Icon, copy, max, left }) => (
-                  <li className="py-3" key={title}>
-                    <div className="flex items-center gap-2 text-sm font-bold">
-                      <Icon size={20} />
-                      {title}
-                      {left !== undefined && <span className="ms-auto text-info">
-                        {digits(capped ? 0 : left)} من {digits(max)}
-                      </span>}
-                    </div>
-                    <p className="mt-2 text-sm leading-6 text-ink-soft">{copy}</p>
-                  </li>
-                ))}
-              </ul>
-              {empty && !live?.loading && !live?.failed && (
-                <p className="flex gap-2 text-sm">
-                  <Gift />
-                  ٥٠ فكّة ترحيب لأول ماتش مؤهّل، مرة واحدة بس.
-                </p>
-              )}
-            </>
+            live?.earn ?? <EarnCards games={capped ? 5 : empty ? 0 : 2} wins={capped ? 3 : 0} welcome={empty} ad={ads && fixtureAd} />
           ) : failed ? (
             <div role="alert" className="space-y-3 py-5 text-center">
               السجل محمّلش.

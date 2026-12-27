@@ -75,7 +75,7 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     items: items.map(i => i.sku),
     priceOf: id => items.find(i => i.sku === id)?.price ?? 0,
     status, reload: retryCatalog,
-    fixtures: false, ads: false,
+    fixtures: false,
     keepSelection: () => { try { if (selected) sessionStorage.setItem(KEEP, selected) } catch { /* optional */ } },
   }
   return <ShopContext.Provider value={store}>{children}</ShopContext.Provider>

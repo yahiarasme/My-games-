@@ -4,6 +4,7 @@ import { getFrame, type FrameItem } from '@/economy/frames'
 import { missingFakka } from '@/economy/shopState'
 import { cn } from '@/lib/cn'
 import { Coin } from './Coin'
+import { KioskIcon } from './KioskIcon'
 import { digits } from './digits'
 import { FramedAvatar, Price } from './FrameTile'
 import { useShop } from './shopStore'
@@ -57,8 +58,8 @@ export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
   return (
     <>
-      <header className="flex items-center justify-between gap-2 pt-1">
-        <h1 className="me-auto text-2xl font-extrabold">الكشك</h1>
+      <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
+        <h1 className="me-auto flex items-center gap-1 text-2xl font-extrabold max-[374px]:text-lg!"><KioskIcon className="max-[374px]:size-7" />الكشك</h1>
         {tools}
         <BalanceChip />
       </header>

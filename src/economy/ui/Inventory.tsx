@@ -2,6 +2,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getFrame } from '@/economy/frames'
 import { cn } from '@/lib/cn'
+import { KioskIcon } from './KioskIcon'
 import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
@@ -12,7 +13,7 @@ export function Inventory() {
   return (
     <>
       <header className="flex items-center justify-between gap-2 pt-1">
-        <Button variant="ghost" size="sm" onClick={() => s.setView('shop')}><ArrowRight size={18} />الكشك</Button>
+        <Button variant="ghost" size="sm" onClick={() => s.setView('shop')}><ArrowRight size={18} /><KioskIcon size={24} />الكشك</Button>
         <BalanceChip />
       </header>
       <h1 className="text-2xl font-extrabold">مقتنياتي</h1>
