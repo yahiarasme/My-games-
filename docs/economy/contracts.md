@@ -60,6 +60,8 @@ Derive the local date with `(event_at AT TIME ZONE 'Africa/Cairo')::date`. Reset
 
 **Static frame purchase, balance 80, example price 75.**
 
+Admin exception: wallet and catalog return an owner-only `unlimited` flag alongside the real balance. Admin quotes have zero price and a negative version. The server checks the role and version on each new claim. Free receipts live in inventory with null sequence and no ledger entry. Ownership survives demotion. Stale quotes require a refresh.
+
 1. `purchase(sku, version, request_id)` authenticates the owner and validates input. Lock wallet. Check committed purchase by request ID before current catalog checks. Same SKU/version returns the original receipt and item even after a price change. Different inputs fail.
 2. Lock catalog row, verify active SKU, version and current server price. Check unique ownership under the wallet lock and sufficient funds. Stale version, unavailable item, duplicate ownership or insufficient funds leaves no debit or grant.
 3. Insert ownership, append −75 with the request binding and set balance to 5 in one commit. Return receipt and item. A second tap with a fresh ID sees ownership. A racing purchase of another SKU sees the remaining 5.

@@ -94,7 +94,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
-              {!owned && missing === 0 && <Row label="هيفضل معاك" value={<bdi dir="ltr">{digits(after)}</bdi>} />}
+              {!owned && price > 0 && missing === 0 && <Row label="هيفضل معاك" value={<bdi dir="ltr">{digits(after)}</bdi>} />}
             </dl>
             {s.error && <p role="alert" className="w-full rounded-xl bg-bg p-3 text-sm font-semibold text-error">{s.error}</p>}
             {owned ? (
@@ -110,7 +110,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
               </>
             ) : (
               <Button block disabled={s.pending} onClick={() => s.buy(item.id)}>
-                {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : `اشتريه بـ ${digits(price)} فكّة`}
+                {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : price === 0 ? 'خده ببلاش' : `اشتريه بـ ${digits(price)} فكّة`}
               </Button>
             )}
             <Button block variant="ghost" size="md" disabled={s.pending} onClick={s.close}>مش دلوقتي</Button>

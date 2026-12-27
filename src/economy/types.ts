@@ -13,7 +13,7 @@ export interface WalletEntry {
   event_at: string
   posted_at: string
 }
-export interface WalletSnapshot { balance: number; entries: WalletEntry[]; next_cursor: number | null }
+export interface WalletSnapshot { unlimited?: boolean; balance: number; entries: WalletEntry[]; next_cursor: number | null }
 
 export interface DailyLimits {
   day: string
@@ -33,12 +33,12 @@ export interface CatalogItem {
   owned: boolean
   equipped: boolean
 }
-export interface CatalogSnapshot { balance: number; items: CatalogItem[]; equipped: { frame: string | null; title: string | null } }
+export interface CatalogSnapshot { unlimited?: boolean; balance: number; items: CatalogItem[]; equipped: { frame: string | null; title: string | null } }
 export interface PurchaseResult {
   replayed: boolean
   sku: string
   balance: number
-  receipt: { receipt_id: string; seq: number; delta: number; price: number; balance_after: number; posted_at: string }
+  receipt: { receipt_id: string; seq: number | null; delta: number; price: number; balance_after: number; posted_at: string }
 }
 export interface EquipResult { equipped: { frame: string | null; title: string | null } }
 
