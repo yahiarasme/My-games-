@@ -11,13 +11,15 @@ import { closeStickerSheet, useStickerTarget } from './stickerSheet'
 import './stickers.css'
 
 /** A sticker at the size players meet it in the picker. Every sticker gets the same box. */
-export function StickerTile({ kind, label, onClick, disabled, className, pop }: {
+export function StickerTile({ kind, label, onClick, disabled, className, pop, drop }: {
   kind: ReactionKind; label?: string; onClick?: () => void; disabled?: boolean; className?: string; pop?: boolean
+  /** Highlight while a dragged sticker is over this tile. */
+  drop?: boolean
 }) {
   const name = reactionLabels[kind]
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label ?? name}
-      className={cn('flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl bg-white p-2 text-center ring-2 ring-line disabled:opacity-60', className)}>
+      className={cn('flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl bg-white p-2 text-center ring-2 ring-line transition-transform disabled:opacity-60', drop && 'scale-105 ring-[var(--orange)]', className)}>
       <span className={cn('[&_svg]:size-16', pop && 'sticker-pop')}><ReactionSticker kind={kind} /></span>
       <span className="text-xs font-bold leading-4">{name}</span>
     </button>

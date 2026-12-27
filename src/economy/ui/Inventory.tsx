@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactionKind } from '@/lib/types'
 import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { isReactionId } from '@/economy/reactions'
@@ -11,6 +12,9 @@ import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
 import { TitleTag } from '@/components/TitleTag'
 import { StickerTile } from './StickerSheet'
+import { DragGhost, DragHandle, useDropTarget } from './StickerDrag'
+import { replaceSticker } from '@/economy/stickerStore'
+import { errorMessage } from '@/lib/errors'
 import { openStickerSheet, wantShopTab } from './stickerSheet'
 import { useShop } from './shopStore'
 
@@ -22,6 +26,15 @@ export function Inventory() {
   const st = useStickers()
   // A replacement made while this screen is open pops once; coming back later does not replay it.
   const [seenChange] = useState(st.changed?.at)
+  const dropOn = useDropTarget()
+  const [dragError, setDragError] = useState<string | null>(null)
+  const [moving, setMoving] = useState(false)
+  const dropped = async (slot: 1 | 2 | 3, kind: ReactionKind) => {
+    if (moving) return
+    setMoving(true)
+    setDragError(null)
+    try { await replaceSticker(slot, kind) } catch (e) { setDragError(errorMessage(e)) } finally { setMoving(false) }
+  }
   const rest = st.owned.filter(o => o.equipped_slot === null)
   return (
     <>
@@ -64,18 +77,21 @@ export function Inventory() {
           ))}
         </ul>
       )}
+      <DragGhost />
       {FAKKA_ON && st.status === 'ready' && (
         <>
           <h2 className="pt-2 text-lg font-extrabold">استيكراتك في اللعب</h2>
           <ul className="grid grid-cols-3 gap-2">
             {st.equipped.map(e => (
-              <li key={e.slot}>
-                <StickerTile kind={e.kind} label={`${e.name}، اضغط تغيّره`} onClick={() => openStickerSheet({ slot: e.slot })}
+              <li key={e.slot} className="relative" data-drop-slot={e.slot}>
+                <StickerTile kind={e.kind} label={`${e.name}، اضغط تغيّره`} onClick={() => openStickerSheet({ slot: e.slot })} drop={dropOn === 'slot:' + e.slot}
                   pop={st.changed?.slot === e.slot && st.changed.kind === e.kind && st.changed.at !== seenChange}
                   className="ring-ink" key={e.kind + (st.changed?.at ?? 0)} />
+                <DragHandle kind={e.kind} slot={e.slot} label={`اسحب ${e.name} على استيكر من الباقي`} disabled={moving} onDrop={dropped} />
               </li>
             ))}
           </ul>
+          {dragError && <p role="alert" className="rounded-xl bg-white p-3 text-sm font-semibold text-error">{dragError}</p>}
           <h2 className="pt-2 text-lg font-extrabold">باقي استيكراتك</h2>
           {rest.length === 0 ? (
             <div className="rounded-2xl bg-white p-5 text-center">
@@ -83,7 +99,12 @@ export function Inventory() {
             </div>
           ) : (
             <ul className="grid grid-cols-3 gap-2">
-              {rest.map(o => <li key={o.kind}><StickerTile kind={o.kind} onClick={() => openStickerSheet({ kind: o.kind })} /></li>)}
+              {rest.map(o => (
+                <li key={o.kind} className="relative" data-drop-kind={o.kind}>
+                  <StickerTile kind={o.kind} onClick={() => openStickerSheet({ kind: o.kind })} drop={dropOn === 'kind:' + o.kind} />
+                  <DragHandle kind={o.kind} slot={null} label={`اسحب ${o.name} على استيكر من اللي لابسهم`} disabled={moving} onDrop={dropped} />
+                </li>
+              ))}
             </ul>
           )}
         </>

@@ -100,7 +100,7 @@ with sync_playwright() as p:
     ok("inventory: three worn in order, the new one in the rest grid")
 
     # --- Replace: an unworn sticker asks «هتبدّله بمين؟».
-    rest.first.get_by_role("button").click()
+    rest.first.get_by_role("button").first.click()
     expect(a.get_by_role("heading", name="هتبدّله بمين؟")).to_be_visible()
     a.wait_for_timeout(300)
     a.screenshot(path=f"{OUT}/stickers-replace-incoming.png")
@@ -123,7 +123,7 @@ with sync_playwright() as p:
     stale = a.context.new_page()
     stale.goto(BASE + "/shop/inventory")
     expect(stale.get_by_role("heading", name="استيكراتك في اللعب")).to_be_visible()
-    a.locator("h2", has_text="استيكراتك في اللعب").locator("xpath=following-sibling::ul[1]/li").nth(1).get_by_role("button").click()
+    a.locator("h2", has_text="استيكراتك في اللعب").locator("xpath=following-sibling::ul[1]/li").nth(1).get_by_role("button").first.click()
     expect(a.get_by_role("heading", name="اختار استيكر مكانه")).to_be_visible()
     a.screenshot(path=f"{OUT}/stickers-replace-slot.png")
     a.get_by_role("dialog").get_by_role("button", name="عفارم عليك").click()
@@ -134,7 +134,7 @@ with sync_playwright() as p:
     srow = stale.locator("h2", has_text="استيكراتك في اللعب").locator("xpath=following-sibling::ul[1]/li")
     expect(srow).to_have_text(["حرام عليك", "يا نهار أبيض", "أحلى فتي"])
     sql(f"insert into public.sticker_equipped(profile_id, slot, kind) values ('{uid}', 1, 'chicken')")
-    srow.nth(0).get_by_role("button").click()
+    srow.nth(0).get_by_role("button").first.click()
     stale.get_by_role("dialog").get_by_role("button", name="عفارم عليك").click()
     expect(stale.get_by_role("alert")).to_contain_text("ستيكراتك اتغيّرت")
     stale.screenshot(path=f"{OUT}/stickers-stale.png")
@@ -156,6 +156,41 @@ with sync_playwright() as p:
     a.set_viewport_size({"width": 390, "height": 844})
     ok("always three stickers, no overflow at 320 and 390")
 
+    # --- Drag by the grip: a rest sticker onto a worn tile, then a worn sticker onto a rest tile.
+    def centre(loc):
+        box = loc.bounding_box()
+        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+    def drag(handle, target, shot=None):
+        hx, hy = centre(handle)
+        a.mouse.move(hx, hy)
+        a.mouse.down()
+        tx, ty = centre(target)
+        a.mouse.move((hx + tx) / 2, (hy + ty) / 2, steps=6)
+        a.mouse.move(tx, ty, steps=6)
+        if shot:
+            a.wait_for_timeout(150)
+            a.screenshot(path=f"{OUT}/{shot}.png")
+        a.mouse.up()
+
+    a.evaluate("window.scrollTo(0, [...document.querySelectorAll('h2')].find(h => h.textContent.includes('استيكراتك في اللعب')).getBoundingClientRect().top + scrollY - 70)")
+    a.wait_for_timeout(200)
+    worn = a.locator("[data-drop-slot]")
+    pool = a.locator("[data-drop-kind]")
+    assert equipped() == ""
+    drag(pool.first.get_by_role("button", name=re.compile("^اسحب")), worn.nth(2), "stickers-dragging")
+    expect(row).to_have_text(["حرام عليك", "عفارم عليك", "يا نهار أبيض"])
+    expect(rest).to_have_text(["أحلى فتي"])
+    assert equipped() == ",".join(["chicken"]) or sql(f"select string_agg(slot::text || kind, ',' order by slot) from public.sticker_equipped where profile_id = '{uid}'") == "3chicken"
+    drag(worn.nth(2).get_by_role("button", name=re.compile("^اسحب")), pool.first, "stickers-dragging-back")
+    expect(row).to_have_text(["حرام عليك", "عفارم عليك", "أحلى فتي"])
+    assert equipped() == ""
+    # Dropping on nothing changes nothing.
+    hx, hy = centre(pool.first.get_by_role("button", name=re.compile("^اسحب")))
+    a.mouse.move(hx, hy); a.mouse.down(); a.mouse.move(hx, hy - 400, steps=5); a.mouse.up()
+    expect(row).to_have_text(["حرام عليك", "عفارم عليك", "أحلى فتي"])
+    ok("drag by the grip swaps a rest sticker with a worn one, both ways; a stray drop does nothing")
+
     # --- Empty drawer shows the shortcut back to the shop's sticker tab.
     sql(f"delete from public.sticker_equipped where profile_id = '{uid}'")
     fresh = phone("fresh")
@@ -172,7 +207,7 @@ with sync_playwright() as p:
 
     # --- Multiplayer: A reacts with the sticker it wears; B and C own nothing and still see it.
     a.goto(BASE + "/shop/inventory")
-    a.locator("h2", has_text="باقي استيكراتك").locator("xpath=following-sibling::ul[1]/li").filter(has_text="يا نهار أبيض").get_by_role("button").click()
+    a.locator("h2", has_text="باقي استيكراتك").locator("xpath=following-sibling::ul[1]/li").filter(has_text="يا نهار أبيض").get_by_role("button").first.click()
     a.get_by_role("button", name="بدّل عفارم عليك").click()
     expect(row).to_have_text(["حرام عليك", "يا نهار أبيض", "أحلى فتي"])
     a.goto(BASE)
