@@ -81,6 +81,8 @@ source scripts/test-completed-matches.sh
 
 echo "== serialized reward grants"
 source scripts/test-reward-grants.sh
+
+source scripts/test-shop.sh
 if [[ ${1:-} == --fakka ]]; then echo "ALL FAKKA TESTS PASSED"; exit 0; fi
 
 echo "== concurrency: 20 players submit at once, each retrying twice"
