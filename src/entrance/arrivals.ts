@@ -12,6 +12,16 @@ export function rememberJoin(result: JoinResult) {
 export function arrivals(snap: RoomSnapshot, previous?: Set<string>, local = joined) {
   const ownJoin = local?.room_id === snap.room.id && local.player_id === snap.me.player_id
   return snap.players.filter(
-    (p) => p.entrance === TUKTUK && (previous ? !previous.has(p.id) : ownJoin && p.id === snap.me.player_id),
+    (p) =>
+      p.id !== snap.room.host_player_id &&
+      p.entrance === TUKTUK &&
+      (previous ? !previous.has(p.id) : ownJoin && p.id === snap.me.player_id),
   )
+}
+
+// Never replay an already-running opening to a tab loading its initial snapshot.
+export function opening(snap: RoomSnapshot, previous?: Set<string>) {
+  const cue = snap.room.host_intro_at
+  if (!cue || !previous || Date.parse(snap.server_now) - Date.parse(cue) > 4000) return
+  return snap.players.find((p) => p.id === snap.room.host_player_id && p.lobby_entrance === TUKTUK)
 }

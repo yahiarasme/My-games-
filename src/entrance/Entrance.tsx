@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'motion/react'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
@@ -8,7 +8,7 @@ import { useShop } from '@/economy/ui/shopStore'
 import { Button } from '@/components/ui/button'
 import { avatarUrl } from '@/lib/identity'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
-import { arrivals } from './arrivals'
+import { arrivals, opening, TUKTUK } from './arrivals'
 
 type Ride = typeof import('./Ride').default
 function useRide() {
@@ -31,8 +31,8 @@ function useRide() {
   return { Ride: ride, failed }
 }
 
-function Arrival({ player, room, done }: { player: PlayerView; room: string; done: () => void }) {
-  const first = useFirstSeen('entrance:' + room + ':' + player.id)
+function Arrival({ player, event, done }: { player: PlayerView; event: string; done: () => void }) {
+  const first = useFirstSeen(event)
   const enabled = useRoomSoundEnabled()
   const reduce = useReducedMotion()
   const { Ride, failed } = useRide()
@@ -50,14 +50,28 @@ function Arrival({ player, room, done }: { player: PlayerView; room: string; don
   return skip || !Ride ? null : createPortal(<Ride player={player} sound={enabled} done={done} />, document.body)
 }
 
-export function LobbyEntrance({ snap }: { snap: RoomSnapshot }) {
+type Entry = { event: string; player: PlayerView }
+
+export function useLobbyEntrance(snap: RoomSnapshot, enabled: boolean) {
   const previous = useRef<Set<string> | undefined>(undefined)
-  const [queue, setQueue] = useState<PlayerView[]>([])
+  const lastCue = useRef<string | null | undefined>(undefined)
+  const [queue, setQueue] = useState<Entry[]>([])
   useEffect(() => {
-    const incoming = arrivals(snap, previous.current)
+    const cue = snap.room.host_intro_at
+    const host = cue !== lastCue.current && opening(snap, previous.current)
+    const guests = arrivals(snap, previous.current)
     previous.current = new Set(snap.players.map((p) => p.id))
-    if (incoming.length && !document.hidden) setQueue((q) => [...q, ...incoming])
-  }, [snap])
+    lastCue.current = cue
+    if (!enabled || document.hidden) return
+    const incoming = guests.map((player) => ({ player, event: 'entrance:' + snap.room.id + ':' + player.id }))
+    if (host) incoming.push({ player: host, event: 'opening:' + snap.room.id + ':' + cue })
+    setQueue((q) => {
+      const active = q.filter((item) =>
+        snap.players.some((p) => p.id === item.player.id && p.lobby_entrance === TUKTUK),
+      )
+      return incoming.length || active.length !== q.length ? [...active, ...incoming] : q
+    })
+  }, [snap, enabled])
   useEffect(() => {
     const clear = () => {
       if (document.hidden) setQueue([])
@@ -65,12 +79,32 @@ export function LobbyEntrance({ snap }: { snap: RoomSnapshot }) {
     document.addEventListener('visibilitychange', clear)
     return () => document.removeEventListener('visibilitychange', clear)
   }, [])
-  const [done] = useState(() => () => setQueue((q) => q.slice(1)))
   const next = queue[0]
+  const done = useCallback(() => setQueue((q) => (q[0] === next ? q.slice(1) : q)), [next])
+  return { count: queue.length, animation: next && <Arrival key={next.event} {...next} done={done} /> }
+}
+
+export function EntranceReplay({ player, busy }: { player: PlayerView; busy: boolean }) {
+  const [playing, setPlaying] = useState(false)
+  const { Ride, failed } = useRide()
+  const sound = useRoomSoundEnabled()
   useEffect(() => {
-    if (next && !snap.players.some((p) => p.id === next.id)) done()
-  }, [next, snap.players, done])
-  return next ? <Arrival key={next.id} player={next} room={snap.room.id} done={done} /> : null
+    if (busy) setPlaying(false)
+  }, [busy])
+  if (failed) return <p role="alert">تعذّر تحميل الدخلة. افتح البروفايل تاني.</p>
+  return (
+    <div className="flex shrink-0 flex-col gap-2">
+      {playing && !busy && Ride && (
+        <div className="relative h-64 overflow-hidden rounded-2xl bg-bg">
+          <Ride player={player} preview sound={sound} done={() => setPlaying(false)} />
+        </div>
+      )}
+      <Button variant="secondary" size="sm" disabled={!Ride || busy} onClick={() => setPlaying((v) => !v)}>
+        <TukArt size={28} />
+        {playing ? 'وقّف الدخلة' : 'شوف الدخلة'}
+      </Button>
+    </div>
+  )
 }
 
 export function TukArt({ size = 88 }: { size?: number }) {

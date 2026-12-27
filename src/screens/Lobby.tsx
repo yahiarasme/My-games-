@@ -1,4 +1,6 @@
-import { LobbyEntrance } from '@/entrance/Entrance'
+import { serverNow } from '@/lib/clock'
+import { TUKTUK } from '@/entrance/arrivals'
+import { useLobbyEntrance, TukArt } from '@/entrance/Entrance'
 import { SoundButton } from '@/components/RoomSound'
 import { Clock3, Crown, Layers, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -57,17 +59,46 @@ export function Lobby({
     }
   }, [id])
 
-  if (isHost && route.name === 'room' && route.settings) {
+  const { animation, count } = useLobbyEntrance(snap, FAKKA_ON)
+  const hostRide = FAKKA_ON && players.some(p => p.id === room.host_player_id && p.lobby_entrance === TUKTUK)
+  const [requested, setRequested] = useState(false)
+  const [startAt, setStartAt] = useState<number | null>(null)
+  const starting = busy || requested || startAt !== null
+  const profile = players.find(p => p.id === viewing?.id)
+
+  // Drain the full guest animations before the host opening. Only the host that
+  // pressed Start may continue. A refresh still leaves the normal start button.
+  useEffect(() => {
+    if (!isHost || !requested || busy || count) return
+    setRequested(false)
+    void run(async () => {
+      const { rounds, answer_seconds, difficulties } = room.settings
+      if (difficulties?.length) {
+        await api.updateSettings(room.id, room.game_type, rounds, answer_seconds)
+      }
+      const cue = hostRide ? await api.prepareHostEntrance(room.id) : null
+      if (cue) setStartAt(Date.parse(cue) + 5800)
+      else await api.startGame(room.id)
+    })
+  }, [requested, busy, count, hostRide, room, run, isHost])
+
+  useEffect(() => {
+    if (!isHost || startAt === null || busy || count) return
+    const timer = window.setTimeout(() => {
+      setStartAt(null)
+      void run(() => api.startGame(room.id))
+    }, Math.max(0, startAt - serverNow()))
+    return () => window.clearTimeout(timer)
+  }, [isHost, startAt, busy, count, room.id, run])
+
+  useEffect(() => {
+    if (!isHost) { setRequested(false); setStartAt(null) }
+    if (room.host_intro_at) setViewing(null)
+  }, [isHost, room.host_intro_at])
+
+  if (isHost && route.name === 'room' && route.settings && !starting) {
     return <RoomSettingsPage snap={snap} refresh={refresh} />
   }
-  const start = () => run(async () => {
-    // Older lobbies can retain a filter across replays, even without a settings edit.
-    const { rounds, answer_seconds, difficulties } = room.settings
-    if (difficulties?.length) {
-      await api.updateSettings(room.id, room.game_type, rounds, answer_seconds)
-    }
-    await api.startGame(room.id)
-  })
   const name = room.settings.library_name ?? game.name
 
   return (
@@ -81,8 +112,8 @@ export function Lobby({
                 {error}
               </p>
             )}
-            <Button block onClick={start} disabled={busy}>
-              {busy ? 'لحظة…' : players.length < 2 ? 'نجرّب لوحدنا؟' : 'يلا نبدأ'}
+            <Button block onClick={() => setRequested(true)} disabled={starting}>
+              {requested && count ? 'هنبدأ بعد الدخلات' : startAt !== null ? 'دخلة الكبير' : starting ? 'لحظة…' : players.length < 2 ? 'نجرّب لوحدنا؟' : 'يلا نبدأ'}
             </Button>
           </div>
         ) : (
@@ -106,7 +137,7 @@ export function Lobby({
         <Brand compact />
         <SoundButton />
         {isHost && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+          <Button size="sm" variant="secondary" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
             <Settings size={17} aria-hidden /> الإعدادات
           </Button>
         )}
@@ -165,6 +196,14 @@ export function Lobby({
                       <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
                         <PlayerAvatar celebrate size="sm" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                       </AvatarFrame>
+                      {FAKKA_ON && p.lobby_entrance === TUKTUK && (
+                        <motion.span role="img" aria-label="دخلة التوكتوك"
+                          className="absolute -bottom-1.5 -start-2 z-10 grid size-6 place-items-center rounded-full bg-reward ring-2 ring-surface motion-reduce:!transform-none"
+                          animate={{ y: [0, -2, 0], rotate: [0, -8, 0] }}
+                          transition={{ duration: 0.55, repeat: Infinity, repeatDelay: 3 }}>
+                          <TukArt size={21} />
+                        </motion.span>
+                      )}
                       {p.id === room.host_player_id && (
                         <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
                           className="absolute -top-1.5 -end-1.5 z-10 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
@@ -186,9 +225,9 @@ export function Lobby({
           👀 وإنت بتجاوب، كبير القعدة هيعرف لو خرجت من الصفحة أو لصقت إجابة.
         </p>
       </Card>
-      {FAKKA_ON && <LobbyEntrance key={room.id} snap={snap} />}
+      {animation}
       <AnimatePresence>
-        {viewing && <PlayerProfileSheet key={viewing.id} roomId={room.id} player={viewing} onClose={() => setViewing(null)} />}
+        {profile && <PlayerProfileSheet key={profile.id} roomId={room.id} player={profile} entranceBusy={FAKKA_ON ? count > 0 : undefined} onClose={() => setViewing(null)} />}
       </AnimatePresence>
     </Screen>
   )

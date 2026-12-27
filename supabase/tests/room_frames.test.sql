@@ -45,7 +45,7 @@ select public.get_room_snapshot(:'code') as snap \gset
 select tests.ok((select p ->> 'frame' = 'frame-tea' from jsonb_array_elements(:'snap'::jsonb -> 'players') p where p ->> 'display_name' = 'أ'), 'room-mate sees the equipped frame');
 select tests.ok((select p -> 'frame' = 'null'::jsonb or not (p ? 'frame') from jsonb_array_elements(:'snap'::jsonb -> 'players') p where p ->> 'display_name' = 'ب'), 'a player without a frame shows none');
 select tests.ok(not exists (select 1 from jsonb_array_elements(:'snap'::jsonb -> 'players') p, jsonb_object_keys(p) k
-                             where k not in ('id', 'display_name', 'avatar', 'role', 'score', 'frame', 'title', 'entrance')), 'player entries carry no wallet, receipt or inventory fields');
+                             where k not in ('id', 'display_name', 'avatar', 'role', 'score', 'frame', 'title', 'entrance', 'lobby_entrance')), 'player entries carry no wallet, receipt or inventory fields');
 select tests.ok(:'snap' !~ 'balance|receipt|inventory|wallet', 'snapshot mentions no balance, receipt, inventory or wallet');
 -- Not a member: no snapshot at all.
 select tests.login(:uc);
@@ -115,6 +115,28 @@ select tests.login(:ub);
 select public.join_room(:'next_code','ب','🐼');
 select tests.ok((select p->>'entrance'='entrance-tuktuk' and p->>'frame'='frame-tea' and p#>>'{title,sku}'='title-basha'
  from jsonb_array_elements(public.get_room_snapshot(:'next_code')->'players') p where p->>'display_name'='أ'), 'roommate sees all three cosmetics');
+select tests.login(:ua);
+select public.get_room_snapshot(:'next_code')#>>'{room,id}' as rid \gset
+select public.prepare_host_entrance(:'rid') as cue \gset
+select tests.ok(public.prepare_host_entrance(:'rid')=:'cue'::timestamptz,'opening is idempotent');
+reset role;
+update public.players set joined_at=now()-interval '1 minute' where room_id=:'rid';
+set role authenticated;
+select tests.login(:ub);
+select public.get_room_snapshot(:'next_code') as opened \gset
+select tests.ok((:'opened'::jsonb#>>'{room,host_intro_at}')::timestamptz=:'cue'::timestamptz
+ and :'opened'::jsonb#>>'{room,phase}'='LOBBY' and :'opened'::jsonb->>'round' is null,'opening precedes question');
+select tests.ok((select p->>'lobby_entrance'='entrance-tuktuk' and p->>'entrance' is null
+ from jsonb_array_elements(:'opened'::jsonb->'players') p where p->>'display_name'='أ'), 'badge outlives arrival');
+reset role;
+update app_private.shop_rollout set enabled=false;
+set role authenticated;
+select tests.login(:ua);
+select tests.ok(public.get_room_snapshot(:'next_code')::text not like '%entrance-tuktuk%'
+ and public.get_room_snapshot(:'next_code')#>>'{room,host_intro_at}' is null,'rollout hides entrance and cue');
+reset role;
+update app_private.shop_rollout set enabled=true;
+set role authenticated;
 select tests.login(:ua);
 select tests.ok(public.equip_item('entrance',null)#>>'{equipped,entrance}' is null, 'deactivate entrance');
 reset role;

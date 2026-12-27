@@ -79,6 +79,8 @@ select tests.expect_error(format('select public.get_room_snapshot(%L)', :'code')
 
 -- Host-only controls -------------------------------------------------------------
 select tests.login(:g1);
+select tests.ok(not has_function_privilege('anon','public.prepare_host_entrance(uuid)','execute'),'anonymous cannot announce opening');
+select tests.expect_error(format('select public.prepare_host_entrance(%L)', :'room_id'), 'host_only');
 select tests.expect_error(format('select public.start_game(%L)', :'room_id'), 'host_only');
 select tests.expect_error(format('select public.update_room_settings(%L, ''closest'', 3, 30)', :'room_id'), 'host_only');
 
@@ -86,7 +88,9 @@ select tests.login(:host);
 select tests.expect_error(format('select public.update_room_settings(%L, ''majority'', 3, 30)', :'room_id'), 'game_not_supported');
 select tests.expect_error(format('select public.update_room_settings(%L, ''closest'', 50, 30)', :'room_id'), 'invalid_settings');
 select public.update_room_settings(:'room_id', 'closest', 3, 30);
+select tests.ok(public.prepare_host_entrance(:'room_id') is null, 'ordinary start needs no opening');
 select public.start_game(:'room_id');
+select tests.expect_error(format('select public.prepare_host_entrance(%L)', :'room_id'), 'invalid_phase');
 
 -- Round 1: answering ------------------------------------------------------------
 select s as snap from (select public.get_room_snapshot(:'code') s) x \gset
