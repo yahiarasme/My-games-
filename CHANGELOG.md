@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- After a release, a tab left open moves to the new version by itself: when it comes back to the front or changes page, at most once a minute, and never in a room, with a sheet open or with something typed.
 - Titles are now five, each with its own art and motion: مولّعها (fire), محدش قدّي (a flexing arm), برنس الليلة (Cairo at night), دماغي لاسعة (a zapped brain) and المحظوظ (a die that lands on six), still 50 فكّة. Before buying, players see their own room row wearing the title. الباشا, الريّس, جاي أكسب and غلطان بثقة are retired: owners keep and can wear them. The dots of a final ي are no longer cut. Requires migration 067.
 - Entrance previews in الكشك and in a player's profile now fill the screen, like the lobby, and the avatar lands back on the sheet. A button or Escape stops them.
 - Two new lobby entrances in الكشك at 500 فكّة each: الزفّة البلدي (a street wedding, 5.5 seconds) and في صمت (a noir arrival, 5 seconds), each with its own art, original synthesized sound, preview, badge and exit. A player wears one of the three and can switch or turn it off from the item or مقتنياتي. All of them share the tuk-tuk’s queue, host opening and private replay; the tuk-tuk is redrawn in the same style (the next line). Requires migration 066 (not applied live), which also enables row level security on `lobby_openings`.

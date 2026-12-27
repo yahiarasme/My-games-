@@ -42,6 +42,9 @@ export function navigate(path: string, opts: { replace?: boolean } = {}) {
   window.scrollTo(0, 0)
 }
 
+export const routeNow = () => current
+export const onNavigate = (l: () => void) => { listeners.add(l) }
+
 export function useRoute(): Route {
   return useSyncExternalStore(
     (l) => {
