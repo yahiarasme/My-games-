@@ -44,15 +44,16 @@ reset role;
 update app_private.shop_rollout set enabled = true;
 
 -- Catalog ------------------------------------------------------------------------------------
-select tests.ok((select count(*) = 6 and count(*) filter (where price = 75) = 4 and count(*) filter (where price = 200) = 2 from public.catalog_items),
-                'six approved frames: four at 75, two at 200');
-select tests.ok((select array_agg(sku order by sort_order) = array['frame-tea','frame-nile','frame-falafel','frame-lantern','frame-sun','frame-spark'] from public.catalog_items), 'catalog ids preserved');
+select tests.ok((select count(*) filter (where slot = 'frame') = 6 and count(*) filter (where slot = 'frame' and price = 75) = 4 and count(*) filter (where slot = 'frame' and price = 200) = 2
+                      and count(*) filter (where slot = 'title') = 6 and count(*) filter (where slot = 'title' and price = 50) = 6 from public.catalog_items),
+                'six approved frames (four at 75, two at 200) and six titles at 50');
+select tests.ok((select array_agg(sku order by sort_order) = array['frame-tea','frame-nile','frame-falafel','frame-lantern','frame-sun','frame-spark'] from public.catalog_items where slot = 'frame'), 'catalog ids preserved');
 set role authenticated;
 select tests.login(null);
 select tests.expect_error($$select public.list_catalog()$$, 'not_authenticated');
 select tests.login(:ua);
-select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 6
-                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, six items, nothing equipped');
+select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 12
+                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, twelve items, nothing equipped');
 select tests.ok(not exists (select 1 from jsonb_array_elements(public.list_catalog() -> 'items') i where (i ->> 'owned')::boolean), 'nothing owned at start');
 reset role;
 select tests.ok(not exists (select 1 from public.wallets where profile_id = :ua), 'reading the catalog creates no wallet');
@@ -122,6 +123,7 @@ set role authenticated;
 select tests.login(:ua);
 select tests.expect_error($$select public.equip_item('frame', 'frame-lantern')$$, 'not_owned');
 select tests.expect_error($$select public.equip_item('hat', 'frame-tea')$$, 'invalid_request');
+select tests.expect_error($$select public.equip_item('title', 'frame-tea')$$, 'not_owned');
 select tests.expect_error($$select public.equip_item('frame', 'nope')$$, 'not_owned');
 select tests.ok(public.equip_item('frame', 'frame-tea') -> 'equipped' ->> 'frame' = 'frame-tea', 'equip an owned frame');
 select tests.ok(public.equip_item('frame', 'frame-nile') -> 'equipped' ->> 'frame' = 'frame-nile', 'switch replaces the single equipped frame');

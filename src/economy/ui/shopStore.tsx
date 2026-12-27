@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FrameId } from '@/economy/frames'
 import { FRAMES, getFrame } from '@/economy/frames'
-import { addFakka, equip, purchase, unequip, type ShopFailure, type ShopState } from '@/economy/shopState'
+import { TITLES, getTitle } from '@/economy/titles'
+import { addFakka, equip, purchase, unequip, unequipTitle, type ShopFailure, type ShopState } from '@/economy/shopState'
 
 /** Store contract shared by الكشك, the item sheet and مقتنياتي. The fixture provider below is local only; the real one is RpcShopProvider. */
 export type View = 'shop' | 'inventory'
@@ -11,9 +12,9 @@ export type Notice = { kind: 'bought' | 'equipped' | 'removed'; id: FrameId | nu
 const DELAY_MS = 600
 
 export const REQUEST_ERRORS: Record<ShopFailure | 'request_failed', string> = {
-  unknown_item: 'الإطار ده مش موجود دلوقتي.',
-  already_owned: 'الإطار ده بتاعك خلاص.',
-  not_owned: 'لازم تشتري الإطار الأول.',
+  unknown_item: 'ده مش موجود دلوقتي.',
+  already_owned: 'ده بتاعك خلاص.',
+  not_owned: 'لازم تشتريه الأول.',
   insufficient_balance: 'رصيدك مش كفاية.',
   request_failed: 'العملية متمّتش. رصيدك زي ما هو، جرّب تاني.',
 }
@@ -34,6 +35,8 @@ export interface Store {
   buy: (id: FrameId) => Promise<void>
   equipFrame: (id: FrameId) => Promise<void>
   removeFrame: () => Promise<void>
+  equipTitle: (id: string) => Promise<void>
+  removeTitle: () => Promise<void>
   earn: (n: number) => void
   failNext: boolean
   setFailNext: (v: boolean) => void
@@ -43,6 +46,8 @@ export interface Store {
   items: readonly FrameId[]
   /** Server price for an item (fixture: catalog price). */
   priceOf: (id: FrameId) => number
+  /** Display name for any item (the server's catalog name in production). */
+  nameOf: (id: string) => string
   /** Loading state of the catalog snapshot. */
   status: 'loading' | 'ready' | 'error' | 'disabled'
   reload: () => void
@@ -61,7 +66,7 @@ export const useShop = () => {
 }
 
 export function ShopProvider({ balance, start = 'shop', children }: { balance: number; start?: View; children: ReactNode }) {
-  const initial = useMemo<ShopState>(() => ({ balance, owned: [], equipped: null }), [balance])
+  const initial = useMemo<ShopState>(() => ({ balance, owned: [], equipped: null, title: null }), [balance])
   const [shop, setShop] = useState(initial)
   const [view, setView] = useState<View>(start)
   const [selected, setSelected] = useState<FrameId | null>(null)
@@ -102,9 +107,13 @@ export function ShopProvider({ balance, start = 'shop', children }: { balance: n
     buy: id => run(s => purchase(s, id), { kind: 'bought', id }),
     equipFrame: id => run(s => equip(s, id), { kind: 'equipped', id }),
     removeFrame: () => run(s => ({ ok: true, state: unequip(s) }), { kind: 'removed', id: null }),
+    equipTitle: id => run(s => equip(s, id), { kind: 'equipped', id }),
+    removeTitle: () => run(s => ({ ok: true, state: unequipTitle(s) }), { kind: 'removed', id: null }),
     earn: n => setShop(s => addFakka(s, n)),
     setBalance: n => setShop(s => ({ ...s, balance: Math.max(0, n) })),
-    items: FRAMES.map(f => f.id), priceOf: id => getFrame(id)?.price ?? 0, status: 'ready', reload: () => {}, fixtures: true, keepSelection: () => {},
+    items: [...FRAMES.map(f => f.id), ...TITLES.map(t => t.id)],
+    priceOf: id => getFrame(id)?.price ?? getTitle(id)?.price ?? 0,
+    nameOf: id => getFrame(id)?.name ?? getTitle(id)?.name ?? '', status: 'ready', reload: () => {}, fixtures: true, keepSelection: () => {},
     reset: () => { setShop(initial); setSelected(null); setError(null); setNotice(null); setPending(false); busy.current = false; setView('shop') },
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

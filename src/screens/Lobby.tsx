@@ -8,6 +8,7 @@ import { GameInfo } from '@/components/GameLibrary'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
+import { TitleTag } from '@/components/TitleTag'
 import { FAKKA_ON } from '@/economy/fakka'
 import { PlayerProfileSheet } from '@/components/PlayerProfileSheet'
 import { RoomCode } from '@/components/RoomCode'
@@ -175,6 +176,7 @@ export function Lobby({
                 >
                   {p.display_name}
                 </span>
+                {FAKKA_ON && p.title && <TitleTag>{p.title}</TitleTag>}
                 {p.id === room.host_player_id && (
                   <span aria-hidden className="rounded-full bg-reward px-2 text-xs font-bold">كبير القعدة</span>
                 )}

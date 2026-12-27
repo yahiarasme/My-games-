@@ -1,15 +1,18 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { getFrame } from '@/economy/frames'
+import { isTitleId } from '@/economy/titles'
 import { cn } from '@/lib/cn'
 import { KioskIcon } from './KioskIcon'
 import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
+import { TitleTag } from '@/components/TitleTag'
 import { useShop } from './shopStore'
 
 export function Inventory() {
   const s = useShop()
-  const { equipped, owned } = s.shop
+  const { equipped, title, owned } = s.shop
+  const frames = owned.filter(id => !isTitleId(id))
+  const titles = owned.filter(isTitleId)
   return (
     <>
       <header className="flex items-center justify-between gap-2 pt-1">
@@ -21,18 +24,35 @@ export function Inventory() {
       <ul className="flex flex-col gap-3">
         <Row id={null} name="صورتي من غير إطار" note="الأساسي ومجاني" active={equipped === null} pending={s.pending}
           action={equipped === null ? null : { label: 'البس من غير إطار', run: () => s.removeFrame() }} />
-        {owned.map(id => (
-          <Row key={id} id={id} name={getFrame(id)!.name} note="ملكك" active={equipped === id} pending={s.pending}
+        {frames.map(id => (
+          <Row key={id} id={id} name={s.nameOf(id)} note="ملكك" active={equipped === id} pending={s.pending}
             action={equipped === id ? { label: 'شيل الإطار', run: () => s.removeFrame() }
               : { label: equipped ? 'غيّر لده' : 'البسه', run: () => s.equipFrame(id) }} />
         ))}
       </ul>
-      {owned.length === 0 && (
+      {frames.length === 0 && (
         <div className="rounded-2xl bg-white p-5 text-center">
           <p className="font-bold">لسه معاكش إطارات</p>
           <p className="mt-1 mb-3 text-sm text-ink-soft">اشتري أول إطار من الكشك وهيظهر هنا.</p>
           <Button variant="secondary" size="md" onClick={() => s.setView('shop')}>روح للكشك</Button>
         </div>
+      )}
+      <h2 className="pt-2 text-lg font-extrabold">ألقابي</h2>
+      {titles.length === 0 ? (
+        <p className="rounded-2xl bg-white p-4 text-center text-sm text-ink-soft">لسه معاكش ألقاب. تلاقي ألقاب في الكشك بـ ٥٠ فكّة.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {titles.map(id => (
+            <li key={id} className={cn('flex items-center gap-3 rounded-2xl bg-white p-3 ps-4 pe-4 ring-2', title === id ? 'ring-ink' : 'ring-line')}>
+              <div className="min-w-0 flex-1">
+                <TitleTag className="text-sm">{s.nameOf(id)}</TitleTag>
+                {title === id && <span className="mt-1 flex items-center gap-1 text-xs font-bold text-success"><Check size={14} />لابسه دلوقتي</span>}
+              </div>
+              <Button size="sm" variant={title === id ? 'secondary' : 'primary'} disabled={s.pending}
+                onClick={() => (title === id ? s.removeTitle() : s.equipTitle(id))}>{title === id ? 'شيل اللقب' : 'البسه'}</Button>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   )

@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
-import { getFrame, type FrameItem } from '@/economy/frames'
+import { useState } from 'react'
+import { getFrame } from '@/economy/frames'
+import { isTitleId } from '@/economy/titles'
 import { missingFakka } from '@/economy/shopState'
 import { cn } from '@/lib/cn'
 import { Coin } from './Coin'
 import { KioskIcon } from './KioskIcon'
 import { digits } from './digits'
-import { FramedAvatar, Price } from './FrameTile'
+import { FramedAvatar, Price, TitledAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 import { Button } from '@/components/ui/button'
 
@@ -21,29 +23,36 @@ export function BalanceChip() {
   )
 }
 
-export function statusOf(item: FrameItem, shop: { owned: readonly string[]; equipped: string | null }) {
-  if (shop.equipped === item.id) return 'equipped' as const
-  if (shop.owned.includes(item.id)) return 'owned' as const
+export function statusOf(id: string, shop: { owned: readonly string[]; equipped: string | null; title?: string | null }) {
+  if (shop.equipped === id || shop.title === id) return 'equipped' as const
+  if (shop.owned.includes(id)) return 'owned' as const
   return 'buy' as const
 }
 
-function Tile({ item }: { item: FrameItem }) {
-  const { shop, open, priceOf } = useShop()
-  const price = priceOf(item.id)
-  const status = statusOf(item, shop)
+function Tile({ id }: { id: string }) {
+  const { shop, open, priceOf, nameOf } = useShop()
+  const price = priceOf(id)
+  const name = nameOf(id)
+  const title = isTitleId(id)
+  const frame = getFrame(id)
+  const status = statusOf(id, shop)
   const missing = missingFakka(shop.balance, price)
   const label = { equipped: 'لابسه دلوقتي', owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   return (
     <li>
       <button
-        onClick={() => open(item.id)}
-        aria-label={`${item.name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}`}
-        className={cn('flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-6 text-center ring-2',
-          status === 'equipped' ? 'ring-ink' : 'ring-line')}
+        onClick={() => open(id)}
+        aria-label={`${name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}`}
+        className={cn('flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 ring-2',
+          title ? 'justify-center' : 'pt-6', status === 'equipped' ? 'ring-ink' : 'ring-line')}
       >
-        <FramedAvatar frameId={item.id} />
-        <strong className="mt-2 text-sm">{item.name}</strong>
-        {item.kind === 'moving' && <span className="text-xs text-info">متحرّك</span>}
+        {title ? <TitledAvatar frameId={shop.equipped} title={name} size="md" /> : (
+          <>
+            <FramedAvatar frameId={id} />
+            <strong className="mt-2 text-sm">{name}</strong>
+            {frame?.kind === 'moving' && <span className="text-xs text-info">متحرّك</span>}
+          </>
+        )}
         {status === 'buy' ? <Price price={price} /> : (
           <span className="rounded-full bg-[var(--success-surface)] px-2 py-0.5 text-xs font-bold text-success">{label}</span>
         )}
@@ -53,9 +62,13 @@ function Tile({ item }: { item: FrameItem }) {
   )
 }
 
+type Tab = 'frame' | 'title'
+const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }]
+
 /** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
 export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
+  const [tab, setTab] = useState<Tab>('frame')
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
@@ -63,7 +76,15 @@ export function Shop({ tools }: { tools?: ReactNode }) {
         {tools}
         <BalanceChip />
       </header>
-      <p className="text-sm leading-6 text-ink-soft">إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.</p>
+      <div role="tablist" aria-label="أقسام الكشك" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
+        {TABS.map(t => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+            className={cn('min-h-11 rounded-full text-sm font-bold', tab === t.id ? 'bg-ink text-white' : 'text-ink-soft')}>{t.label}</button>
+        ))}
+      </div>
+      <p className="text-sm leading-6 text-ink-soft">
+        {tab === 'frame' ? 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.' : 'لقب يظهر تحت اسمك قدّام اللاعبين. مرة واحدة وبيفضل ملكك.'}
+      </p>
       {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
       {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
       {status === 'error' && (
@@ -72,7 +93,7 @@ export function Shop({ tools }: { tools?: ReactNode }) {
           <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
         </div>
       )}
-      {status === 'ready' && <ul className="grid grid-cols-2 gap-3">{items.map(id => getFrame(id)).filter((f): f is FrameItem => !!f).map(f => <Tile key={f.id} item={f} />)}</ul>}
+      {status === 'ready' && <ul className="grid grid-cols-2 gap-3">{items.filter(id => isTitleId(id) === (tab === 'title') && (isTitleId(id) || getFrame(id))).map(id => <Tile key={id} id={id} />)}</ul>}
       <Button block variant="dark" size="md" onClick={() => setView('inventory')}>
         <Backpack size={20} />
         مقتنياتي

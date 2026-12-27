@@ -27,7 +27,7 @@ export const api = {
   catalog: () => rpc<CatalogSnapshot>('list_catalog', {}),
   purchaseItem: (sku: string, version: number, requestId: string) =>
     rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
-  equipItem: (slot: 'frame', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
+  equipItem: (slot: 'frame' | 'title', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
   matchReward: (roomId: string) => rpc<MatchReward>('get_match_reward', { p_room_id: roomId }),
   ads: () => rpc<AdsState>('get_ads', {}),
   beginAd: (placement: AdPlacement, receipt: string | null) => rpc<AdAttempt>('begin_ad', { p_placement: placement, p_receipt: receipt }),

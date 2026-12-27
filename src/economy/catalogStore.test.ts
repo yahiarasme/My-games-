@@ -35,7 +35,7 @@ const flush = () => new Promise(r => setTimeout(r))
 function catalog(balance: number, owned: string[] = [], frame: string | null = null, version = 1): CatalogSnapshot {
   return {
     balance,
-    equipped: { frame },
+    equipped: { frame, title: null },
     items: ['frame-tea', 'frame-nile'].map(sku => ({
       sku, slot: 'frame', name: sku, tier: 'standard', price: 75, version, owned: owned.includes(sku), equipped: sku === frame,
     })),
@@ -132,6 +132,25 @@ describe('purchase', () => {
     api.catalog.mockRejectedValue(lost())
     await expect(s.buyFrame('frame-tea')).rejects.toMatchObject({ code: 'already_owned' })
     expect(s.view().owned).toEqual(['frame-tea'])
+  })
+})
+
+describe('titles', () => {
+  it('wears a title without touching the frame, and the other way round', async () => {
+    const snap = catalog(100, ['frame-tea'], 'frame-tea')
+    snap.items.push({ sku: 'title-osta', slot: 'title', name: 'الأسطى', tier: 'standard', price: 50, version: 1, owned: true, equipped: false })
+    const s = await boot(snap)
+    api.catalog.mockRejectedValue(lost())
+    api.equipItem.mockResolvedValueOnce({ equipped: { frame: 'frame-tea', title: 'title-osta' } })
+    expect(await s.wearTitle('title-osta')).toBe(true)
+    await flush()
+    expect(api.equipItem).toHaveBeenLastCalledWith('title', 'title-osta')
+    expect(s.getCatalog()).toMatchObject({ frame: 'frame-tea', title: 'title-osta' })
+    expect(s.getCatalog().items.filter(i => i.equipped).map(i => i.sku).sort()).toEqual(['frame-tea', 'title-osta'])
+    api.equipItem.mockResolvedValueOnce({ equipped: { frame: null, title: 'title-osta' } })
+    expect(await s.wearFrame(null)).toBe(true)
+    await flush()
+    expect(s.getCatalog().items.filter(i => i.equipped).map(i => i.sku)).toEqual(['title-osta'])
   })
 })
 

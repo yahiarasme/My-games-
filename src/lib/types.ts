@@ -28,6 +28,8 @@ export interface PlayerView {
   score: number
   /** Equipped frame SKU. Present only while the shop is on; never anything else about the wallet. */
   frame?: string | null
+  /** Equipped title text (not a SKU). Same rule: only while the shop is on. */
+  title?: string | null
 }
 
 export type ReactionKind = "pro" | "laugh" | "doubt"
