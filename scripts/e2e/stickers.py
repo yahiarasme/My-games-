@@ -104,7 +104,7 @@ with sync_playwright() as p:
         assert sound.value.ok
         expect(a.get_by_role("dialog")).to_have_count(0)
 
-    expect(a.locator("main li button[title='اسمع الصوت']")).to_have_count(6)
+    expect(a.locator("main li").get_by_text("اسمع الصوت", exact=True)).to_have_count(6)
     hear(a, "يا نهار أبيض", "chicken")
     no_overflow(a, "stickers tab")
     a.wait_for_timeout(500)
