@@ -69,4 +69,12 @@ set role anon;
 select tests.expect_error($$select public.get_match_reward('99999999-0000-0000-0000-0000000000d1')$$, 'permission denied');
 reset role;
 select tests.ok(not exists (select 1 from app_private.reconcile_wallets() where profile_id = :ua), 'reading credited nothing');
+-- Leave nothing behind: later suites assert there are no pre-launch participation rows.
+alter table app_private.match_reward_decisions disable trigger match_decisions_immutable;
+alter table app_private.match_participation disable trigger participation_immutable;
+delete from app_private.match_reward_decisions where room_id = :room;
+delete from app_private.match_participation where room_id = :room;
+delete from public.player_match_results where room_id = :room;
+alter table app_private.match_reward_decisions enable trigger match_decisions_immutable;
+alter table app_private.match_participation enable trigger participation_immutable;
 select 'MATCH RECEIPT TESTS PASSED' as result;
