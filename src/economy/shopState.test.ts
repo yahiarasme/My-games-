@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { FRAMES } from './frames'
+import { REACTIONS } from './reactions'
 import { TITLES } from './titles'
 import { addFakka, equip, missingFakka, purchase, unequip, unequipTitle, type ShopState } from './shopState'
 
 const start: ShopState = { balance: 100, owned: [], equipped: null, title: null }
 const [tea, , , , sun] = FRAMES
+
+describe('premium reactions', () => {
+  it('cost 100 and are owned, not worn', () => {
+    expect(REACTIONS.map(r => r.price)).toEqual([100, 100, 100])
+    const r = purchase(start, REACTIONS[0].sku)
+    expect(r).toMatchObject({ ok: true, state: { balance: 0, owned: [REACTIONS[0].sku], equipped: null, title: null } })
+    expect(purchase({ ...start, balance: 99 }, REACTIONS[1].sku)).toEqual({ ok: false, reason: 'insufficient_balance', missing: 1 })
+  })
+})
 
 describe('shop state', () => {
   it('shows the exact deficit', () => {

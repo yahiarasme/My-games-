@@ -1,7 +1,8 @@
 import { getFrame, type FrameId } from './frames'
+import { getReaction } from './reactions'
 import { getTitle } from './titles'
 
-const priceOfSku = (id: string) => getFrame(id)?.price ?? getTitle(id)?.price
+const priceOfSku = (id: string) => getFrame(id)?.price ?? getTitle(id)?.price ?? getReaction(id)?.price
 
 /** Pure shop rules used by the fixture prototype. The server stays authoritative in production. */
 export interface ShopState {

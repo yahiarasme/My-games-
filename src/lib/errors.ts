@@ -41,7 +41,7 @@ const MESSAGES: Record<string, string> = {
   request_conflict: 'الطلب ده اتبعت قبل كده بحاجة تانية. جرّب من الأول.',
   price_changed: 'السعر اتغيّر. راجع السعر الجديد وأكّد تاني.',
   already_owned: 'الإطار ده بتاعك خلاص.',
-  not_owned: 'لازم تشتري الإطار الأول.',
+  not_owned: 'لازم تشتريه الأول.',
   item_unavailable: 'الإطار ده مش متاح دلوقتي.',
   shop_disabled: 'الكشك لسه مفتحش.',
   ads_disabled: 'الإعلانات مش متاحة دلوقتي.',

@@ -1,18 +1,21 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
 import { cn } from '@/lib/cn'
 import { KioskIcon } from './KioskIcon'
 import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
 import { TitleTag } from '@/components/TitleTag'
+import { PremiumSticker } from '@/components/stickers/PremiumStickers'
 import { useShop } from './shopStore'
 
 export function Inventory() {
   const s = useShop()
   const { equipped, title, owned } = s.shop
-  const frames = owned.filter(id => !isTitleId(id))
+  const frames = owned.filter(id => !isTitleId(id) && !isReactionId(id))
   const titles = owned.filter(isTitleId)
+  const reactions = owned.filter(isReactionId)
   return (
     <>
       <header className="flex items-center justify-between gap-2 pt-1">
@@ -50,6 +53,22 @@ export function Inventory() {
               </div>
               <Button size="sm" variant={title === id ? 'secondary' : 'primary'} disabled={s.pending}
                 onClick={() => (title === id ? s.removeTitle() : s.equipTitle(id))}>{title === id ? 'شيل اللقب' : 'البسه'}</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h2 className="pt-2 text-lg font-extrabold">ستيكراتي</h2>
+      {reactions.length === 0 ? (
+        <p className="rounded-2xl bg-white p-4 text-center text-sm text-ink-soft">لسه معاكش ستيكرات. تلاقيها في الكشك بـ ١٠٠ فكّة.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {reactions.map(id => (
+            <li key={id} className="flex items-center gap-3 rounded-2xl bg-white p-3 pe-4 ring-2 ring-line">
+              <span className="[&_svg]:size-16">{getReaction(id) && <PremiumSticker kind={getReaction(id)!.kind} />}</span>
+              <div className="min-w-0 flex-1">
+                <strong className="block truncate text-sm">{s.nameOf(id)}</strong>
+                <span className="text-xs text-ink-soft">بتبعته وانت بتتفاعل على إجابات صحابك</span>
+              </div>
             </li>
           ))}
         </ul>

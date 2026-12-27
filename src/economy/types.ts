@@ -25,7 +25,7 @@ export interface DailyLimits {
 
 export interface CatalogItem {
   sku: string
-  slot: 'frame' | 'title'
+  slot: 'frame' | 'title' | 'reaction'
   name: string
   tier: 'standard' | 'premium'
   price: number
