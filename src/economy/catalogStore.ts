@@ -13,10 +13,11 @@ export interface CatalogState {
   /** Equipped frame (null = free default avatar). */
   frame: FrameId | null
   /** Equipped title SKU. */
+  entrance: string | null
   title: string | null
   status: 'loading' | 'ready' | 'error' | 'disabled'
 }
-const EMPTY: CatalogState = { unlimited: false, items: [], frame: null, title: null, status: 'loading' }
+const EMPTY: CatalogState = { unlimited: false, items: [], frame: null, title: null, entrance: null, status: 'loading' }
 let state = EMPTY
 let appliedAt = 0
 /** One request id per quote (sku + version), reused on retry so an uncertain outcome never charges twice. */
@@ -38,7 +39,7 @@ export async function loadCatalog(): Promise<boolean> {
     if (r.at > appliedAt) {
       appliedAt = r.at
       confirmBalance(r.value.balance, r.at)
-      set({ unlimited: r.value.unlimited === true, items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, status: 'ready' })
+      set({ unlimited: r.value.unlimited === true, items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, entrance: r.value.equipped.entrance ?? null, status: 'ready' })
     }
     return true
   } catch (e) {
@@ -94,20 +95,20 @@ export async function buyItem(sku: FrameId): Promise<boolean> {
 
 export const buyFrame = buyItem
 
-/** Equips an owned item in its slot, or removes the current one with null. One frame and one title at a time. */
-async function wear(slot: 'frame' | 'title', sku: string | null): Promise<boolean> {
+/** Equips an owned item in its slot, or removes the current one with null. Slots are independent. */
+async function wear(slot: 'frame' | 'title' | 'entrance', sku: string | null): Promise<boolean> {
   const wearer = getOwner()
   try {
     const r = await ownerWrite(() => api.equipItem(slot, sku), ({ value, at }) => {
-      const { frame, title = null } = value.equipped
+      const { frame, title = null, entrance = null } = value.equipped
       appliedAt = at
-      set({ frame, title, items: state.items.map(i => ({ ...i, equipped: i.sku === (i.slot === 'title' ? title : frame) })) })
+      set({ frame, title, entrance, items: state.items.map(i => ({ ...i, equipped: i.sku === (i.slot === 'entrance' ? entrance : i.slot === 'title' ? title : frame) })) })
     })
     void loadCatalog()
     return r !== null
   } catch (e) {
     if (!uncertain(e)) void loadCatalog()
-    else if ((await loadCatalog()) && (slot === 'title' ? state.title : state.frame) === sku) return true
+    else if ((await loadCatalog()) && state[slot] === sku) return true
     else if (wearer !== getOwner()) return false
     throw e
   }
@@ -115,5 +116,7 @@ async function wear(slot: 'frame' | 'title', sku: string | null): Promise<boolea
 
 /** Equips an owned frame, or removes the current one with null. */
 export const wearFrame = (sku: FrameId | null) => wear('frame', sku)
+/** Independent of frame and title. */
+export const wearEntrance = (sku: string | null) => wear('entrance', sku)
 /** Equips an owned title, or removes the current one with null. */
 export const wearTitle = (sku: string | null) => wear('title', sku)

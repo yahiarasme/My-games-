@@ -29,6 +29,8 @@ export interface PlayerView {
   score: number
   /** Equipped frame SKU. Present only while the shop is on; never anything else about the wallet. */
   frame?: string | null
+  /** Only visible for a fresh lobby join with the shop enabled. */
+  entrance?: string | null
   /** Equipped title badge. Same rule: only while the shop is on. */
   title?: WornTitle | null
 }

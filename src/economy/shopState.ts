@@ -11,6 +11,7 @@ export interface ShopState {
   /** null means the free default avatar with no frame. */
   equipped: FrameId | null
   /** Worn title SKU, null when none. */
+  entrance?: string | null
   title: string | null
 }
 

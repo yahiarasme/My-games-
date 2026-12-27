@@ -1,3 +1,4 @@
+import { rememberJoin } from '@/entrance/arrivals'
 import { ApiError, toApiError } from './errors'
 import { ensureSession, isConfigured, supabase } from './supabase'
 import type { PlayerProfile } from './identity'
@@ -28,7 +29,7 @@ export const api = {
   catalog: () => rpc<CatalogSnapshot>('list_catalog', {}),
   purchaseItem: (sku: string, version: number, requestId: string) =>
     rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
-  equipItem: (slot: 'frame' | 'title', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
+  equipItem: (slot: 'frame' | 'title' | 'entrance', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
   stickers: () => rpc<StickerSnapshot>('get_stickers', {}),
   replaceSticker: (r: ReplaceStickerRequest) =>
     rpc<ReplaceStickerResult>('replace_sticker', { p_slot: r.slot, p_kind: r.kind, p_expected: r.expected }),
@@ -49,8 +50,8 @@ export const api = {
   createRoom: (id: string, options: GameOptions) =>
     rpc<JoinResult>('host_profile_game', {
       p_game_id: id, p_rounds: options.rounds, p_answer_seconds: options.seconds, p_difficulties: [],
-    }),
-  joinRoom: (code: string) => rpc<JoinResult>('join_profile_room', { p_code: code }),
+    }).then(rememberJoin),
+  joinRoom: (code: string) => rpc<JoinResult>('join_profile_room', { p_code: code }).then(rememberJoin),
 
   snapshot: (code: string) => rpc<RoomSnapshot>('get_room_snapshot', { p_code: code }),
 

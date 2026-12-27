@@ -18,7 +18,7 @@ import { navigate } from '@/lib/router'
 /** الكشك and مقتنياتي backed by the server. Hidden unless VITE_FAKKA=on. */
 export function ShopPage({ view, profile, isGuest }: { view: 'shop' | 'inventory'; profile: PlayerProfile; isGuest: boolean }) {
   return (
-    <ShopAvatarContext.Provider value={{ avatar: profile.avatar, seed: profile.id }}>
+    <ShopAvatarContext.Provider value={{ avatar: profile.avatar, seed: profile.id, name: profile.display_name }}>
       <RpcShopProvider key={profile.id} start={view}>
         <Inner isGuest={isGuest} />
       </RpcShopProvider>
