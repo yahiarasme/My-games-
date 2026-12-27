@@ -6,6 +6,7 @@ import { Brand } from '@/components/Brand'
 import { LegalFooter } from '@/components/LegalFooter'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
+import { KioskIcon } from '@/economy/ui/KioskIcon'
 import { WalletBalance } from '@/economy/WalletBalance'
 import { FAKKA_ON } from '@/economy/fakka'
 import { useMyFrame } from '@/economy/useMyFrame'
@@ -114,11 +115,11 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
       </div>
     </section>
 
-    {FAKKA_ON && <div className="chunky flex items-center justify-between gap-2 bg-surface p-3">
-      <h2 className="font-bold">رصيدك من فكّة</h2>
-      <WalletBalance isGuest={isGuest} />
-      <Button variant="secondary" size="sm" onClick={() => navigate('/shop')}>الكشك</Button>
-      <Button variant="secondary" size="sm" onClick={() => navigate('/shop/inventory')}>مقتنياتي</Button>
+    {FAKKA_ON && <div className="chunky flex flex-wrap items-center justify-between gap-2 bg-surface p-3">
+      <h2 className="me-auto font-bold">رصيدك من فكّة</h2>
+      <WalletBalance />
+      <Button variant="secondary" size="sm" className="flex-1" onClick={() => navigate('/shop')}><KioskIcon size={24} />الكشك</Button>
+      <Button variant="secondary" size="sm" className="flex-1" onClick={() => navigate('/shop/inventory')}>مقتنياتي</Button>
     </div>}
 
     {loading}

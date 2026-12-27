@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
 import { getFrame, type FrameItem } from '@/economy/frames'
 import { missingFakka } from '@/economy/shopState'
 import { cn } from '@/lib/cn'
 import { Coin } from './Coin'
+import { KioskIcon } from './KioskIcon'
 import { digits } from './digits'
 import { FramedAvatar, Price } from './FrameTile'
 import { useShop } from './shopStore'
@@ -51,12 +53,14 @@ function Tile({ item }: { item: FrameItem }) {
   )
 }
 
-export function Shop() {
+/** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
+export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
   return (
     <>
-      <header className="flex items-center justify-between gap-2 pt-1">
-        <h1 className="text-2xl font-extrabold">الكشك</h1>
+      <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
+        <h1 className="me-auto flex items-center gap-1 text-2xl font-extrabold max-[374px]:text-lg!"><KioskIcon className="max-[374px]:size-7" />الكشك</h1>
+        {tools}
         <BalanceChip />
       </header>
       <p className="text-sm leading-6 text-ink-soft">إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.</p>

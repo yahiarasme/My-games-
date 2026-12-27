@@ -1,19 +1,18 @@
 .avatar-frame { position: relative; display: inline-flex; flex-shrink: 0; }
 .avatar-frame__layer { position: absolute; inset: calc((1 - var(--frame-scale, 1.3)) * 50%); pointer-events: none; border-radius: 9999px; }
 .avatar-frame__layer img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.frame-details,.frame-polish { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden }
-.frame-polish {mask-size:100% 100%}
-.frame-details,.frame-polish {display:none}
+.frame-details,.frame-polish { position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+.frame-polish {overflow:hidden;mask-size:100% 100%}
+.frame-details {overflow:visible}
+.frame-polish {display:none}
 @media(prefers-reduced-motion:no-preference){
-  .frame-details,.frame-polish {display:block}
+  .frame-polish {display:block}
   .frame-polish::before {content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 36%,#fff8caa6 48%,transparent 56%);animation:frame-sheen 4s infinite}
   [data-frame="frame-sun"] .frame-polish::before,[data-frame="frame-spark"] .frame-polish::before {animation-duration:2.8s}
-  .frame-light {animation:frame-lamp 2.1s ease-in-out infinite}
-  .water-line,.wing-light {stroke-dasharray:30 155;animation:frame-wave 2.6s linear infinite}
+  .water-line {stroke-dasharray:30 155;animation:frame-wave 2.6s linear infinite}
   .tea-steam,.sesame {animation:frame-rise 2.4s ease-in-out infinite}
-  .sesame {animation-duration:2s}
+  .sesame {animation-duration:1.8s}
   @keyframes frame-rise {0%,100%{opacity:0;transform:translateY(0)}25%{opacity:1}60%{opacity:0;transform:translateY(-28px)}}
   @keyframes frame-wave {from{stroke-dashoffset:185}to{stroke-dashoffset:0}}
-  @keyframes frame-lamp {0%,100%{opacity:.04}50%{opacity:.9}}
   @keyframes frame-sheen {0%,55%{transform:translateX(-90%)}100%{transform:translateX(90%)}}
 }

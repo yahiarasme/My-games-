@@ -1,8 +1,9 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { FRAME_SCALE, getFrame, type FrameId } from '@/economy/frames'
 import { cn } from '@/lib/cn'
-import { FrameDetails } from './FrameDetails'
+import { FrameMotion, useFrameSheet, useReducedMotion } from './FrameMotion'
 import './avatarFrame.css'
+import './frameMotion.css'
 
 function subscribe(listener: () => void) {
   document.addEventListener('visibilitychange', listener)
@@ -18,19 +19,20 @@ export function AvatarFrame({ frameId, children, className }: {
   const frame = getFrame(frameId)
   const active = useSyncExternalStore(subscribe, visible, () => false)
   const art = frame?.art
+  const reduced = useReducedMotion()
+  const moving = active && !reduced && frame?.kind === 'moving'
+  const sheet = useFrameSheet(frame?.id, art?.src, moving)
   return (
     <span className={cn('avatar-frame', className)} style={{ '--frame-scale': FRAME_SCALE } as React.CSSProperties}>
       {children}
       {frame && art?.type === 'image' && (
-        <span className="avatar-frame__layer" aria-hidden="true" data-frame={frame.id}>
+        <span className={cn('avatar-frame__layer', sheet && 'is-moving')} aria-hidden="true" data-frame={frame.id}>
           <picture>
             {art.still && <source media="(prefers-reduced-motion: reduce)" srcSet={art.still} />}
             <img src={art.src} alt="" draggable={false} decoding="async" />
           </picture>
-          {active && frame.kind === 'moving' && <>
-            <span className="frame-polish" style={{ maskImage: `url(${art.src})` }} />
-            <FrameDetails id={frame.id} />
-          </>}
+          {sheet && <FrameMotion id={frame.id} sheet={sheet} />}
+          {moving && <span className="frame-polish" style={{ maskImage: `url(${art.src})` }} />}
         </span>
       )}
     </span>

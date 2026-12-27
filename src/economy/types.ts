@@ -1,4 +1,4 @@
-/** Shapes returned by the Fakka RPCs (see supabase/migrations 42, 44, 47 and 48). */
+/** Shapes returned by the Fakka RPCs (see supabase/migrations 42, 44, 47, 48 and 52). */
 export interface WalletEntry {
   receipt_id: string
   seq: number
@@ -48,5 +48,19 @@ export type MatchReward =
   | {
       state: 'settled'; session: number; rank: number
       base: number; victory: number; welcome: number; doubleable: number; total: number
-      receipt_id: string | null; seq: number | null; balance_after: number | null; settled_at: string
+      receipt_id: string | null; doubled: boolean; seq: number | null; balance_after: number | null; settled_at: string
     }
+
+export type AdPlacement = 'direct' | 'double'
+export interface AdAttempt {
+  attempt_id: string
+  placement: AdPlacement
+  receipt_id: string | null
+  amount: number
+  provider: string
+  confirm: 'callback' | 'client'
+  status: 'reserved' | 'credited' | 'canceled' | 'expired'
+  expires_at: string
+  balance: number
+}
+export type AdsState = { enabled: false } | { enabled: true; amount: number; limit: number; remaining: number; open: AdAttempt[] }

@@ -22,7 +22,7 @@ export function LobbyPreview({
   play: () => void
   name: string
 }) {
-  const wallet = <Balance amount={amount} open={open} />
+  const wallet = <Balance opens="المحفظة" amount={amount} open={open} />
   const logo = <img src="/brand/eshta.png" alt="قِشطة" className="w-16 shrink-0" />
   if (profile)
     return (

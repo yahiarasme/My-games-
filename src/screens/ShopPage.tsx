@@ -1,7 +1,10 @@
 import { ArrowRight } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
+import { useAds } from '@/economy/ads/adStore'
+import { EarnLive } from '@/economy/EarnLive'
 import { RpcShopProvider } from '@/economy/RpcShopProvider'
+import { WalletTools } from '@/economy/WalletTools'
 import { Inventory } from '@/economy/ui/Inventory'
 import { ItemSheet } from '@/economy/ui/ItemSheet'
 import { ShopAvatarContext } from '@/economy/ui/FrameTile'
@@ -11,24 +14,25 @@ import type { PlayerProfile } from '@/lib/identity'
 import { navigate } from '@/lib/router'
 
 /** الكشك and مقتنياتي backed by the server. Hidden unless VITE_FAKKA=on. */
-export function ShopPage({ view, profile }: { view: 'shop' | 'inventory'; profile: PlayerProfile }) {
+export function ShopPage({ view, profile, isGuest }: { view: 'shop' | 'inventory'; profile: PlayerProfile; isGuest: boolean }) {
   return (
     <ShopAvatarContext.Provider value={{ avatar: profile.avatar, seed: profile.id }}>
       <RpcShopProvider key={profile.id} start={view}>
-        <Inner />
+        <Inner isGuest={isGuest} />
       </RpcShopProvider>
     </ShopAvatarContext.Provider>
   )
 }
 
-function Inner() {
+function Inner({ isGuest }: { isGuest: boolean }) {
   const { view } = useShop()
+  const ads = useAds(true)
   return (
     <Screen brand="profile" className="gap-4 pb-8" footer={
       <Button variant="ghost" size="md" block onClick={() => navigate('/')}><ArrowRight size={18} />رجوع للرئيسية</Button>
     }>
-      {view === 'shop' ? <Shop /> : <Inventory />}
-      <ItemSheet />
+      {view === 'shop' ? <Shop tools={<WalletTools isGuest={isGuest} />} /> : <Inventory />}
+      <ItemSheet earn={{ covered: ads.phase === 'playing', content: <EarnLive /> }} />
     </Screen>
   )
 }

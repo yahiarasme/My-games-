@@ -9,6 +9,7 @@ import { Home } from '@/screens/Home'
 import { ProfileHub } from '@/screens/ProfileHub'
 import { RoomPage } from '@/screens/RoomPage'
 import { ShopPage } from '@/screens/ShopPage'
+import { AdHost } from '@/economy/ads/AdHost'
 import { FAKKA_ON } from '@/economy/fakka'
 
 // Admin code is loaded only when someone opens /admin, so players never download it.
@@ -40,10 +41,11 @@ export default function App() {
           {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
             ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
             : (route.name === 'shop' || route.name === 'inventory') && FAKKA_ON
-              ? <ShopPage view={route.name} profile={profile}/>
-              : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile} isGuest={isGuest}/>}
+              ? <ShopPage view={route.name} profile={profile} isGuest={isGuest}/>
+              : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile}/>}
         </ProfileGate>
       )}
+      {isConfigured && FAKKA_ON && route.name !== 'admin' && <AdHost />}
     </MotionConfig>
   )
 }

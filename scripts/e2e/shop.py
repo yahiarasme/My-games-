@@ -59,26 +59,40 @@ with sync_playwright() as p:
     # No money yet: chip reads 0 once a wallet exists, so seed 70 like a first match without a win.
     sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'e2e-fund-1', 70)")
     a.reload()
-    expect(a.get_by_label("رصيدك ٧٠ فكّة، افتح المحفظة")).to_be_visible()
+    expect(a.get_by_label("رصيدك ٧٠ فكّة، افتح الكشك")).to_be_visible()
     ok("home shows the confirmed balance 70")
     no_overflow(a, "home with chip")
 
-    # Wallet sheet is real: history and quotas come from the server.
-    a.get_by_label("رصيدك ٧٠ فكّة، افتح المحفظة").click()
-    expect(a.get_by_text("مكافأة ماتش").or_(a.get_by_text("اتفرّجت على إعلان")).first).to_be_visible()
-    a.get_by_text("افتح الكشك").click()
+    # The coin goes straight to the shop.
+    a.get_by_label("رصيدك ٧٠ فكّة، افتح الكشك").click()
     a.wait_for_url(re.compile(r"/shop$"))
     expect(a.get_by_role("heading", name="الكشك")).to_be_visible()
     expect(a.locator("main li button")).to_have_count(6)
     no_overflow(a, "shop 390")
     a.wait_for_function("[...document.images].every(i => i.complete)")
     a.screenshot(path=f"{OUT}/shop-live.png")
-    ok("wallet sheet opens the shop with six frames")
+    ok("the coin opens the shop with six frames")
+
+    # Its two icons: how to earn (server quotas) and the history (server ledger).
+    a.get_by_role("button", name="ألمّ فكّة إزاي؟").click()
+    expect(a.get_by_role("heading", name="ألمّ فكّة إزاي؟")).to_be_visible()
+    expect(a.get_by_role("list", name="مكافآت الماتشات").get_by_text("الجاية")).to_have_count(1)
+    expect(a.get_by_text("اتفرّجت على إعلان")).to_have_count(0)
+    a.wait_for_timeout(300)
+    a.screenshot(path=f"{OUT}/shop-earn.png")
+    a.get_by_label("اقفل ألمّ فكّة إزاي؟").click()
+    a.get_by_role("button", name="سجل العمليات").click()
+    expect(a.get_by_role("heading", name="سجل العمليات")).to_be_visible()
+    expect(a.get_by_text("اتفرّجت على إعلان")).to_be_visible()
+    a.wait_for_timeout(300)
+    a.screenshot(path=f"{OUT}/shop-history.png")
+    a.get_by_label("اقفل سجل العمليات").click()
+    ok("earning and history open from the shop header")
 
     # Insufficient: exact deficit, earning route keeps the item.
     a.get_by_role("button", name=re.compile("إطار الشاي")).click()
     expect(a.get_by_text("فاضلك ٥ فكّة").first).to_be_visible()
-    a.get_by_role("button", name="ألمّ فكّة").click()
+    a.get_by_role("button", name="ألمّ فكّة", exact=True).click()
     expect(a.get_by_text("ألمّ فكّة إزاي؟")).to_be_visible()
     assert a.get_by_text("جرّب أكسب").count() == 0 and a.get_by_text("اتفرّج على إعلان").count() == 0
     ok("deficit shown, earning methods hide fixtures and ads")
@@ -89,7 +103,7 @@ with sync_playwright() as p:
 
     # Top up (simulating a match payout), reopen and buy with a double tap.
     sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'e2e-fund-2', 5)")
-    a.get_by_label("اقفل").click()
+    a.get_by_label("اقفل", exact=True).click()
     a.reload()
     a.get_by_role("button", name=re.compile("إطار الشاي")).click()
     buy = a.get_by_role("button", name="اشتريه بـ ٧٥ فكّة")
@@ -147,7 +161,14 @@ with sync_playwright() as p:
     sign_in(n, "منى", "قشطة")
     n.goto(BASE + "/shop")
     n.get_by_role("heading", name="الكشك").wait_for()
+    # A new player has no Fakka yet and can still read how to earn it.
+    n.get_by_role("button", name="ألمّ فكّة إزاي؟").wait_for()
     no_overflow(n, "shop 320")
+    n.get_by_role("button", name="ألمّ فكّة إزاي؟").click()
+    expect(n.get_by_text("هدية أول ماتش")).to_be_visible()
+    n.wait_for_timeout(500)
+    no_overflow(n, "earn 320")
+    n.screenshot(path=f"{OUT}/shop-320.png")
     ok("no overflow at 320")
     browser.close()
 
