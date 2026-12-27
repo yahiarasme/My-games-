@@ -31,6 +31,7 @@ export interface PlayerView {
   frame?: string | null
   /** Only visible for a fresh lobby join with the shop enabled. */
   entrance?: string | null
+  lobby_entrance?: string | null
   /** Equipped title badge. Same rule: only while the shop is on. */
   title?: WornTitle | null
 }
@@ -130,6 +131,7 @@ export interface RoomSnapshot {
     game_type: GameTypeId
     settings: RoomSettings
     host_player_id: string | null
+    host_intro_at?: string | null
     /** set when the server handed the host role to another player */
     host_transferred_at?: string | null
     state_version: number

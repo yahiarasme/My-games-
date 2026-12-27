@@ -1,3 +1,5 @@
+import { EntranceReplay } from '@/entrance/Entrance'
+import { TUKTUK } from '@/entrance/arrivals'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
@@ -21,7 +23,8 @@ import type { GameTypeId, PlayerView } from '@/lib/types'
  * Read-only profile of a player in the same room: name, avatar, a few aggregates and badges.
  * Opens from the lobby and the final standings. The server checks that both are in this room.
  */
-export function PlayerProfileSheet({ roomId, player, onClose }: {
+export function PlayerProfileSheet({ roomId, player, onClose, entranceBusy }: {
+  entranceBusy?: boolean
   roomId: string
   /** Snapshot entry, shown at once while the profile loads. */
   player: PlayerView
@@ -69,6 +72,7 @@ export function PlayerProfileSheet({ roomId, player, onClose }: {
         <Button ref={close} variant="ghost" size="icon" onClick={onClose} aria-label="اقفل"><X size={20}/></Button>
       </div>
 
+      {entranceBusy !== undefined && player.lobby_entrance === TUKTUK && <EntranceReplay player={player} busy={entranceBusy} />}
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 p-3">
         <p className="text-sm">{error}</p>
         <Button variant="secondary" size="sm" onClick={() => { setError(null); setAttempt(a => a + 1) }}>جرّب تاني</Button>

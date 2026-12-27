@@ -72,6 +72,7 @@ export const api = {
   changeGame: (roomId: string, gameId: string, rounds: number, answerSeconds: number) =>
     rpc<void>('change_room_game', { p_room_id: roomId, p_game_id: gameId, p_rounds: rounds, p_answer_seconds: answerSeconds }),
 
+  prepareHostEntrance: (roomId: string) => rpc<string | null>('prepare_host_entrance', { p_room_id: roomId }),
   startGame: (roomId: string) => rpc<void>('start_game', { p_room_id: roomId }),
 
   revealClue: (roundId: string, expected: number) =>
