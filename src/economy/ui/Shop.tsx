@@ -58,8 +58,8 @@ export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <h1 className="me-auto flex max-[359px]:w-full items-center gap-1 text-2xl font-extrabold"><KioskIcon />الكشك</h1>
+      <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
+        <h1 className="me-auto flex items-center gap-1 text-2xl font-extrabold max-[374px]:text-lg!"><KioskIcon className="max-[374px]:size-7" />الكشك</h1>
         {tools}
         <BalanceChip />
       </header>
