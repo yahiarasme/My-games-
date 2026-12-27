@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useStickers } from '@/economy/stickerStore'
 import { takeShopTab } from './stickerSheet'
+import './stickers.css'
 import { getFrame } from '@/economy/frames'
 import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
@@ -118,6 +119,13 @@ const TAB_NOTE: Record<Tab, string> = {
 export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
   const [tab, setTab] = useState<Tab>(() => takeShopTab() ?? 'frame')
+  // Swipe sideways to move between the tabs. The tabs read right to left, so a swipe to the left goes to the next one.
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const swipe = (dx: number, dy: number) => {
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    const next = TABS[TABS.findIndex(t => t.id === tab) + (dx < 0 ? 1 : -1)]
+    if (next) setTab(next.id)
+  }
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
@@ -131,20 +139,28 @@ export function Shop({ tools }: { tools?: ReactNode }) {
             className={cn('min-h-11 rounded-full text-sm font-bold', tab === t.id ? 'bg-ink text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
-      <p className="text-sm leading-6 text-ink-soft">
-        {TAB_NOTE[tab]}
-      </p>
-      {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
-      {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
-      {status === 'error' && (
-        <div role="alert" className="space-y-3 rounded-2xl bg-white p-5 text-center">
-          <p className="font-bold">الكشك محمّلش.</p>
-          <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
-        </div>
-      )}
-      {status === 'ready' && tab === 'frame' && <ul className="grid grid-cols-2 gap-3">{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
-      {status === 'ready' && tab === 'title' && <ul className="flex flex-col gap-2">{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
-      {status === 'ready' && tab === 'reaction' && <ul className="grid grid-cols-2 gap-3">{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
+      <div key={tab} className="shop-swipe-in flex min-h-[60dvh] touch-pan-y flex-col gap-4"
+        onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+        onTouchEnd={e => {
+          const from = touch.current
+          touch.current = null
+          if (from) swipe(e.changedTouches[0].clientX - from.x, e.changedTouches[0].clientY - from.y)
+        }}>
+        <p className="text-sm leading-6 text-ink-soft">
+          {TAB_NOTE[tab]}
+        </p>
+        {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
+        {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
+        {status === 'error' && (
+          <div role="alert" className="space-y-3 rounded-2xl bg-white p-5 text-center">
+            <p className="font-bold">الكشك محمّلش.</p>
+            <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
+          </div>
+        )}
+        {status === 'ready' && tab === 'frame' && <ul className="grid grid-cols-2 gap-3">{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
+        {status === 'ready' && tab === 'title' && <ul className="flex flex-col gap-2">{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
+        {status === 'ready' && tab === 'reaction' && <ul className="grid grid-cols-2 gap-3">{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
+      </div>
       <Button block variant="dark" size="md" onClick={() => setView('inventory')}>
         <Backpack size={20} />
         مقتنياتي
