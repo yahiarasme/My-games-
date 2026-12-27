@@ -36,7 +36,8 @@ export function WalletTools({ isGuest }: { isGuest: boolean }) {
         guest={isGuest}
         scenario=""
         section={section}
-        onClose={() => { if (getAds().phase !== 'playing') setOpen(false) }}
+        // The browser reports a close late: by then the player may have opened the other section already.
+        onClose={() => { if (!dialog.current?.open && getAds().phase !== 'playing') setOpen(false) }}
         live={{
           entries: w.entries, limits: w.limits, failed: w.failed, loading: w.loading,
           retry: () => void w.refresh(true),

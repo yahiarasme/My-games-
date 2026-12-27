@@ -18,6 +18,7 @@ import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 import { useStickers } from '@/economy/stickerStore'
 import { openStickerSheet } from './stickerSheet'
+import { flyIn, handOver, slideAway } from './sheetMotion'
 
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
 export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactNode } }) {
@@ -36,12 +37,16 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
 
   const covered = !!earn?.covered
   const has = !!item
+  const id = item?.id
   useEffect(() => {
     const d = ref.current
     // A real ad closes the sheet to be visible. Bring it back when the ad ends.
-    if (has && !covered && d && !d.open) d.showModal()
+    if (has && !covered && d && !d.open) {
+      d.showModal()
+      if (id) flyIn(d, id)
+    }
     if (!has && d?.open) d.close()
-  }, [has, covered])
+  }, [has, covered, id])
 
   if (!item) return null
   const missing = missingFakka(s.shop.balance, price)
@@ -49,7 +54,8 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const stickerKind = getReaction(item.id)?.kind
   const equipped = s.shop.equipped === item.id || s.shop.title === item.id || (!!stickerKind && stickers.equipped.some(e => e.kind === stickerKind))
   // Hand over to the replacement sheet: the item sheet closes first so only one sheet is ever open.
-  const useNow = () => { if (!stickerKind) return; s.close(); openStickerSheet({ kind: stickerKind }) }
+  const useNow = () => { if (!stickerKind) return; handOver(); s.close(); openStickerSheet({ kind: stickerKind }) }
+  const close = () => { if (!s.pending) slideAway(ref.current, s.close) }
   const wear = () => (isTitle ? s.equipTitle(item.id) : s.equipFrame(item.id))
   const takeOff = () => (isTitle ? s.removeTitle() : s.removeFrame())
   const after = s.shop.balance - price
@@ -59,16 +65,16 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
     <dialog
       ref={ref}
       aria-labelledby="item-title"
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink backdrop:bg-ink/60"
-      onCancel={e => { e.preventDefault(); s.close() }}
-      onClick={e => { if (e.target === e.currentTarget) s.close() }}
+      className="sheet-up fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white text-ink backdrop:bg-ink/60"
+      onCancel={e => { e.preventDefault(); close() }}
+      onClick={e => { if (e.target === e.currentTarget) close() }}
     >
       <div className="px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
         <header className="flex items-center justify-between py-2">
           {earning ? (
             <Button variant="ghost" size="sm" onClick={() => s.setSheet('item')}><ArrowRight size={18} />رجوع لـ {item.name}</Button>
           ) : <h2 id="item-title" className="text-xl font-bold">{item.name}</h2>}
-          <Button aria-label="اقفل" size="icon" variant="ghost" onClick={s.close}><X /></Button>
+          <Button aria-label="اقفل" size="icon" variant="ghost" onClick={close}><X /></Button>
         </header>
 
         {earning ? (
@@ -98,11 +104,11 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
               <Button block disabled={s.pending} onClick={wear}>البسه دلوقتي</Button>
             )}
             {isReaction && !equipped && <Button block onClick={useNow}>استخدمه دلوقتي</Button>}
-            <Button block variant="secondary" size="md" onClick={s.close}>{isReaction && !equipped ? 'خليه في مقتنياتي' : 'تمام'}</Button>
+            <Button block variant="secondary" size="md" onClick={close}>{isReaction && !equipped ? 'خليه في مقتنياتي' : 'تمام'}</Button>
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className={isReaction ? "pt-2" : "py-5"}>{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            <div className={isReaction ? "pt-2" : "py-5"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</span></div>
             {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
             <p className="text-sm text-ink-soft">{isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
@@ -133,7 +139,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
                 {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : price === 0 ? 'خده ببلاش' : `اشتريه بـ ${digits(price)} فكّة`}
               </Button>
             )}
-            <Button block variant="ghost" size="md" disabled={s.pending} onClick={s.close}>مش دلوقتي</Button>
+            <Button block variant="ghost" size="md" disabled={s.pending} onClick={close}>مش دلوقتي</Button>
           </section>
         )}
       </div>
