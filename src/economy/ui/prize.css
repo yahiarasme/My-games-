@@ -1,0 +1,19 @@
+.coin-flight { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; pointer-events: none }
+.coin-flight img { position: absolute; top: 0; left: 0; width: 26px; height: 26px; max-width: none }
+.prize > i { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px }
+.prize > i::after { content: ""; display: block; width: 6px; height: 13px; border-radius: 4px; background: currentColor; opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  /* The burst waits for the coins; a free item bursts at once. */
+  .prize { --land: 0s }
+  .prize[data-paid] { --land: .58s }
+  .prize-pop { animation: prize-pop .62s var(--land) cubic-bezier(.3, 1.4, .5, 1) }
+  .prize > i::after { animation: prize-ray .56s calc(var(--land) + .08s) ease-out }
+  .prize .frame-unlock .avatar-frame__layer { animation-delay: var(--land) }
+  .prize .frame-unlock > i::after { animation-delay: calc(var(--land) + .32s) }
+  @keyframes prize-pop { 0% { transform: none } 18% { transform: scale(.74) rotate(-9deg) } 100% { transform: none } }
+  @keyframes prize-ray {
+    from { opacity: 0; transform: translateY(-54px) scale(.3) }
+    35% { opacity: 1 }
+    to { opacity: 0; transform: translateY(-108px) scale(.6) }
+  }
+}

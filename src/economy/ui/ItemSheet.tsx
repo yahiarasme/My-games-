@@ -1,9 +1,9 @@
 import { StickerSound } from './StickerSound'
 import { Unlock } from './Unlock'
+import { Prize } from './Prize'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/cn'
 import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
 import { getReaction, isReactionId } from '@/economy/reactions'
@@ -92,10 +92,15 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
-            {isReaction ? sticker('my-2 [&_svg]:size-40')
-              : isTitle
-              ? <TitleTag title={{ sku: item.id, name: item.name }} className={cn('my-6 text-3xl', s.notice.kind === 'bought' && 'title-land')} />
-              : s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
+            {s.notice.kind === 'bought' && owned ? (
+              <Prize key={item.id} paid={price > 0} rays={!frame}>
+                {isReaction ? sticker('block my-2 [&_svg]:size-40')
+                  : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
+                  : <Unlock id={item.id} />}
+              </Prize>
+            ) : isReaction ? sticker('my-2 [&_svg]:size-40')
+              : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
+              : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
             <p className="text-lg font-bold">
               {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>

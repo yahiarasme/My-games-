@@ -2,8 +2,8 @@
 .frame-unlock .avatar-frame {transform:scale(1.32)}
 @media(prefers-reduced-motion:no-preference){
   .frame-unlock .avatar-frame__layer {animation:unlock-frame .76s both}
-  .frame-unlock i {position:absolute;width:6px;height:6px}
-  .frame-unlock i::after {content:"";display:block;width:6px;height:13px;border-radius:4px;background:currentColor;animation:unlock-dash .54s .32s both}
+  .frame-unlock > i {position:absolute;width:6px;height:6px}
+  .frame-unlock > i::after {content:"";display:block;width:6px;height:13px;border-radius:4px;background:currentColor;animation:unlock-dash .54s .32s both}
   @keyframes unlock-frame {
     0%{opacity:0;transform:scale(1.55) rotate(-28deg)}
     47%{opacity:1;transform:scale(.91) rotate(4deg)}

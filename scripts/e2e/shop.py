@@ -110,6 +110,11 @@ with sync_playwright() as p:
     expect(buy).to_be_enabled()
     buy.dblclick()
     expect(a.get_by_text("الإطار بقى بتاعك!")).to_be_visible()
+    # The celebration must not restyle the frame's own pieces: its ring stays full size.
+    ring = a.locator(".prize .frame-base")
+    ring.wait_for()
+    assert ring.evaluate("e => e.offsetWidth") > 80
+    expect(a.locator(".coin-flight")).to_have_count(0)
     assert sql(f"select count(*) from public.wallet_inventory where profile_id = '{uid}'") == "1"
     assert sql(f"select balance from public.wallets where profile_id = '{uid}'") == "0"
     assert sql("select count(*) from app_private.reconcile_wallets()") == "0"
