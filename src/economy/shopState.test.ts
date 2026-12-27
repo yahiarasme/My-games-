@@ -65,16 +65,16 @@ describe('shop state', () => {
   })
 
   it('sells titles at 50 and wears one next to a frame', () => {
-    const basha = TITLES[3]
-    const bought = purchase({ ...start, balance: 125 }, basha.id)
+    const prince = TITLES[2]
+    const bought = purchase({ ...start, balance: 125 }, prince.id)
     if (!bought.ok) throw new Error('buy title')
     expect(bought.state.balance).toBe(75)
     const f = purchase(bought.state, tea.id); if (!f.ok) throw new Error('buy frame')
     const a = equip(f.state, tea.id); if (!a.ok) throw new Error('frame')
-    const b = equip(a.state, basha.id); if (!b.ok) throw new Error('title')
-    expect(b.state).toMatchObject({ equipped: tea.id, title: basha.id })
+    const b = equip(a.state, prince.id); if (!b.ok) throw new Error('title')
+    expect(b.state).toMatchObject({ equipped: tea.id, title: prince.id })
     expect(unequipTitle(b.state)).toMatchObject({ equipped: tea.id, title: null })
-    expect(unequip(b.state)).toMatchObject({ equipped: null, title: basha.id })
-    expect(equip(start, basha.id)).toEqual({ ok: false, reason: 'not_owned' })
+    expect(unequip(b.state)).toMatchObject({ equipped: null, title: prince.id })
+    expect(equip(start, prince.id)).toEqual({ ok: false, reason: 'not_owned' })
   })
 })

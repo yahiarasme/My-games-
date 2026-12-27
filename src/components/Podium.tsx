@@ -35,7 +35,7 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
                 <PlayerAvatar celebrate={celebrate && place === 0} avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
               </AvatarFrame>
               <span className="w-full truncate text-center text-sm font-semibold">{p.display_name}</span>
-              {FAKKA_ON && p.title && <TitleTag title={p.title} />}
+              {FAKKA_ON && p.title && <TitleTag title={p.title} compact />}
               <div
                 className={`flex w-full flex-col items-center justify-start rounded-t-2xl border-2 border-ink pt-2 ${STEP_HEIGHT[Math.min(place, 2)]} ${STEP_COLOR[Math.min(place, 2)]}`}
               >

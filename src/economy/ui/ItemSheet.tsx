@@ -17,6 +17,7 @@ import { digits } from './digits'
 import { TitleTag } from '@/components/TitleTag'
 import { CollectionSticker } from '@/components/stickers/CollectionSticker'
 import { FramedAvatar } from './FrameTile'
+import { TitlePreview } from './TitlePreview'
 import { useShop } from './shopStore'
 import { useStickers } from '@/economy/stickerStore'
 import { openStickerSheet } from './stickerSheet'
@@ -117,8 +118,9 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
             {entrance ? <EntrancePreview sku={entrance.sku} /> : <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>}
+            {isTitle && <TitlePreview title={{ sku: item.id, name: item.name }} />}
             {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
-            <p className="text-sm text-ink-soft">{entrance ? entrance.note.replace(/\.$/, '') : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <p className="text-sm text-ink-soft">{entrance ? entrance.note.replace(/\.$/, '') : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر مع اسمك قدّام الكل' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
