@@ -7,7 +7,7 @@ import { KioskIcon } from './KioskIcon'
 import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
 import { TitleTag } from '@/components/TitleTag'
-import { PremiumSticker } from '@/components/stickers/PremiumStickers'
+import { CollectionSticker } from '@/components/stickers/CollectionSticker'
 import { useShop } from './shopStore'
 
 export function Inventory() {
@@ -64,7 +64,7 @@ export function Inventory() {
         <ul className="flex flex-col gap-3">
           {reactions.map(id => (
             <li key={id} className="flex items-center gap-3 rounded-2xl bg-white p-3 pe-4 ring-2 ring-line">
-              <span className="[&_svg]:size-16">{getReaction(id) && <PremiumSticker kind={getReaction(id)!.kind} />}</span>
+              <span className="[&_svg]:size-16">{getReaction(id) && <CollectionSticker kind={getReaction(id)!.kind} />}</span>
               <div className="min-w-0 flex-1">
                 <strong className="block truncate text-sm">{s.nameOf(id)}</strong>
                 <span className="text-xs text-ink-soft">بتبعته وانت بتتفاعل على إجابات صحابك</span>

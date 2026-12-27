@@ -9,7 +9,7 @@ const [tea, , , , sun] = FRAMES
 
 describe('premium reactions', () => {
   it('cost 100 and are owned, not worn', () => {
-    expect(REACTIONS.map(r => r.price)).toEqual([100, 100, 100])
+    expect(REACTIONS.map(r => r.price)).toEqual([100, 100, 100, 100, 100, 100])
     const r = purchase(start, REACTIONS[0].sku)
     expect(r).toMatchObject({ ok: true, state: { balance: 0, owned: [REACTIONS[0].sku], equipped: null, title: null } })
     expect(purchase({ ...start, balance: 99 }, REACTIONS[1].sku)).toEqual({ ok: false, reason: 'insufficient_balance', missing: 1 })

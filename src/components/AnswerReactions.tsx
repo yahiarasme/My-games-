@@ -5,20 +5,20 @@ import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import { OnionSticker } from './OnionSticker'
 import { CamelBravo } from "./CamelBravo"
 import { TeaSticker } from "./TeaAndBean"
-import { PremiumSticker, premiumLabels } from './stickers/PremiumStickers'
+import { CollectionSticker, collectionLabels } from './stickers/CollectionSticker'
 import { isPremiumKind } from '@/economy/reactions'
 import { usePremiumReactions } from '@/economy/usePremiumReactions'
 import { Coin } from '@/economy/ui/Coin'
 import reactionStyles from './reactions.css?inline'
 
 const freeLabels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
-const labels: Record<ReactionKind, string> = { ...freeLabels, ...premiumLabels }
+const labels: Record<ReactionKind, string> = { ...freeLabels, ...collectionLabels }
 const freeKinds = Object.keys(freeLabels) as ReactionKind[]
 const empty: AnswerReaction[] = []
 export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<void> } | null>(null)
 
 function Sticker({ kind }: { kind: ReactionKind }) {
-  if (isPremiumKind(kind)) return <PremiumSticker kind={kind} />
+  if (isPremiumKind(kind)) return <CollectionSticker kind={kind} />
   if (kind === 'pro') return <OnionSticker />
   return kind === "laugh" ? <TeaSticker /> : <CamelBravo />
 }

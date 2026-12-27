@@ -33,7 +33,7 @@ export interface PlayerView {
   title?: WornTitle | null
 }
 
-export type PremiumReactionKind = "chicken" | "donkey" | "croc"
+export type PremiumReactionKind = "chicken" | "donkey" | "croc" | "cat" | "frog" | "rooster"
 export type ReactionKind = "pro" | "laugh" | "doubt" | PremiumReactionKind
 export interface AnswerReaction { kind: ReactionKind; total: number; mine: boolean }
 

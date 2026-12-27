@@ -147,7 +147,7 @@ function RealPicker() {
             <div className="text-xs text-ink-soft">سلمى</div>
             <div className="text-lg font-black">كشري</div>
             <AnswerReactions target="t" name="سلمى" mine={false} reactions={[
-              { kind: 'chicken', total: 2, mine: false }, { kind: 'croc', total: 1, mine: false }, { kind: 'laugh', total: 1, mine: true }]} />
+              { kind: 'rooster', total: 2, mine: false }, { kind: 'frog', total: 1, mine: false }, { kind: 'laugh', total: 1, mine: true }]} />
           </li>
         </ul>
       </main>

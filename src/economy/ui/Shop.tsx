@@ -10,7 +10,7 @@ import { Coin } from './Coin'
 import { KioskIcon } from './KioskIcon'
 import { digits } from './digits'
 import { TitleTag } from '@/components/TitleTag'
-import { PremiumSticker } from '@/components/stickers/PremiumStickers'
+import { CollectionSticker } from '@/components/stickers/CollectionSticker'
 import { FramedAvatar, Price } from './FrameTile'
 import { useShop } from './shopStore'
 import { Button } from '@/components/ui/button'
@@ -95,7 +95,7 @@ function ReactionTile({ id }: { id: string }) {
     <li>
       <button onClick={() => open(id)} aria-label={item.aria}
         className="flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 ring-2 ring-line">
-        <span className="[&_svg]:size-24">{reaction && <PremiumSticker kind={reaction.kind} />}</span>
+        <span className="[&_svg]:size-24">{reaction && <CollectionSticker kind={reaction.kind} />}</span>
         <strong className="text-sm">{item.name}</strong>
         <Cost item={item} />
       </button>
