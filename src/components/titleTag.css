@@ -80,9 +80,7 @@
 @keyframes tt-circuit {to{offset-distance:100%}}
 @keyframes tt-pulse {0%,45%,100%{opacity:.18}14%,66%{opacity:.8}23%,77%{opacity:.34}}
 .tt-fx :is(.tt-fireline,.tt-reflection,.tt-glint,.tt-current,.tt-charge):not(.tt-late) {animation-delay:var(--phase)}
-.title-land {animation:tt-land .45s ease-out both}
-@keyframes tt-land {from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {
-  .title-tag .tt-fx *,.title-tag .tt-plate::after,.title-land {animation:none}
+  .title-tag .tt-fx *,.title-tag .tt-plate::after {animation:none}
   .tt-reflection {opacity:.4}
 }

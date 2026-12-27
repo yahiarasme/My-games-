@@ -1,0 +1,31 @@
+/* The shutter covers the shelves, never more than one screen, so a long list does not make it race upwards. */
+.shutter { position: absolute; inset: 0; z-index: 10; height: min(100%, 100dvh); overflow: hidden }
+.shutter-door {
+  position: absolute;
+  inset: 0;
+  border-bottom: 10px solid #ffc11c;
+  background: repeating-linear-gradient(#2a3c63 0 18px, #1d2d50 18px 22px);
+}
+.shutter-awning { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; height: 44px; animation: awning-drop .32s cubic-bezier(.3, 1.6, .5, 1) backwards }
+.shutter-awning i { flex: 1; border: 2px solid var(--navy); border-top: 0; border-radius: 0 0 16px 16px; background: #fff6e2 }
+.shutter-awning i:nth-child(odd) { background: var(--orange) }
+.shutter.is-up .shutter-door { animation: door-up .52s .4s cubic-bezier(.645, .045, .355, 1) both }
+.shutter.is-up .shutter-awning { animation: awning-drop .32s cubic-bezier(.3, 1.6, .5, 1) backwards, awning-away .24s .98s cubic-bezier(.22, 1, .36, 1) forwards }
+@keyframes awning-drop { from { transform: translateY(-110%) } }
+@keyframes door-up { to { transform: translateY(-102%) } }
+@keyframes awning-away { to { transform: translateY(-110%) } }
+
+/* عم كشك pops up behind his own counter line. */
+.kiosk-rise { animation: kiosk-rise .42s .2s cubic-bezier(.3, 1.6, .5, 1) backwards }
+@keyframes kiosk-rise { from { transform: translateY(100%); clip-path: inset(0 0 100% 0) } to { transform: none; clip-path: inset(-20% 0 0 0) } }
+
+/* The goods are laid out on the shelf once, right after loading. */
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-in > li { animation: shelf-in .32s cubic-bezier(.22, 1, .36, 1) backwards }
+  .shelf-in > li:nth-child(2) { animation-delay: .04s }
+  .shelf-in > li:nth-child(3) { animation-delay: .08s }
+  .shelf-in > li:nth-child(4) { animation-delay: .12s }
+  .shelf-in > li:nth-child(5) { animation-delay: .16s }
+  .shelf-in > li:nth-child(n + 6) { animation-delay: .2s }
+  @keyframes shelf-in { from { opacity: 0; transform: translateY(14px) scale(.97) } }
+}

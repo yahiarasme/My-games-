@@ -1,11 +1,13 @@
 import { StickerSound } from './StickerSound'
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStickers } from '@/economy/stickerStore'
 import { takeShopTab } from './stickerSheet'
 import './sheetMotion.css'
 import { useSwipeTabs } from './swipeTabs'
+import { Shutter, useOpening } from './Shutter'
+import { useSpending } from './Prize'
 import { getFrame } from '@/economy/frames'
 import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
@@ -22,11 +24,12 @@ import { Button } from '@/components/ui/button'
 
 export function BalanceChip() {
   const { shop } = useShop()
+  const shown = useSpending(shop.balance)
   return (
-    <p className="flex min-h-11 items-center gap-1 rounded-full bg-ink px-3 text-sm font-bold text-white" role="status"
+    <p data-balance className="flex min-h-11 items-center gap-1 rounded-full bg-ink px-3 text-sm font-bold text-white" role="status"
       aria-label={'رصيدك ' + digits(shop.balance) + ' فكّة'}>
       <Coin />
-      <bdi dir="ltr">{digits(shop.balance)}</bdi>
+      <bdi dir="ltr">{digits(shown)}</bdi>
     </p>
   )
 }
@@ -118,14 +121,32 @@ const TAB_NOTE: Record<Tab, string> = {
   reaction: 'ستيكرات متحرّكة بتبعتها على إجابات صحابك، والكل بيشوفها. بتشتريها مرة وتفضل ملكك.',
 }
 
-function Page({ tab }: { tab: Tab }) {
+/** The shape of the shelf while the catalog loads. */
+function Skeleton({ rows }: { rows: boolean }) {
+  return (
+    <div role="status">
+      <span className="sr-only">ثانية…</span>
+      <div aria-hidden="true" className={rows ? 'flex flex-col gap-2' : 'grid grid-cols-2 gap-3'}>
+        {Array.from({ length: rows ? 5 : 4 }, (_, i) => (
+          <div key={i} className={cn('flex items-center rounded-2xl bg-white/65', rows ? 'min-h-18 justify-between px-4' : 'min-h-44 flex-col justify-center gap-3')}>
+            <i className={cn('rounded-full bg-line', rows ? 'h-7 w-28' : 'size-20')} />
+            {!rows && <i className="h-3 w-20 rounded-full bg-line" />}
+            <i className="h-3 w-11 rounded-full bg-line" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
   const { items, status, reload } = useShop()
   return (
     <>
       <p className="text-sm leading-6 text-ink-soft">
         {TAB_NOTE[tab]}
       </p>
-      {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
+      {status === 'loading' && <Skeleton rows={tab === 'title'} />}
       {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
       {status === 'error' && (
         <div role="alert" className="space-y-3 rounded-2xl bg-white p-5 text-center">
@@ -133,26 +154,34 @@ function Page({ tab }: { tab: Tab }) {
           <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
         </div>
       )}
-      {status === 'ready' && tab === 'frame' && <ul className="grid grid-cols-2 gap-3">{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
-      {status === 'ready' && tab === 'title' && <ul className="flex flex-col gap-2">{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
-      {status === 'ready' && tab === 'reaction' && <ul className="grid grid-cols-2 gap-3">{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
+      {status === 'ready' && tab === 'frame' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
+      {status === 'ready' && tab === 'title' && <ul className={cn('flex flex-col gap-2', laying && 'shelf-in')}>{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
+      {status === 'ready' && tab === 'reaction' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
     </>
   )
 }
 
 /** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
 export function Shop({ tools }: { tools?: ReactNode }) {
-  const { setView } = useShop()
+  const { setView, status } = useShop()
   // Pulling the page sideways moves it with the finger; the tab to the left is the next one.
   const [first] = useState(() => {
     const wanted = takeShopTab() ?? 'frame'
     return TABS.findIndex(t => t.id === wanted)
   })
   const { index, moving, go, track, pill, touch } = useSwipeTabs(TABS.length, first)
+  const [opening, opened] = useOpening()
+  // The goods are laid out once, when loading ends in front of the player. The shutter is an entrance of its own.
+  const [laying, setLaying] = useState(status !== 'ready' && !opening)
+  useEffect(() => {
+    if (status !== 'ready' || !laying) return
+    const t = setTimeout(() => setLaying(false), 700)
+    return () => clearTimeout(t)
+  }, [status, laying])
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">
-        <h1 className="me-auto flex items-center gap-1 text-2xl font-extrabold max-[374px]:text-lg!"><KioskIcon className="max-[374px]:size-7" />الكشك</h1>
+        <h1 className="me-auto flex items-center gap-1 text-2xl font-extrabold max-[374px]:text-lg!"><KioskIcon className={cn('max-[374px]:size-7', opening && 'kiosk-rise')} />الكشك</h1>
         {tools}
         <BalanceChip />
       </header>
@@ -163,12 +192,13 @@ export function Shop({ tools }: { tools?: ReactNode }) {
             className={cn('relative min-h-11 rounded-full text-sm font-bold transition-colors duration-200', index === i ? 'text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
-      <div className="-mx-4 -my-1 touch-pan-y overflow-clip py-1" {...touch}>
+      <div className="relative -mx-4 -my-1 touch-pan-y overflow-clip py-1" {...touch}>
+        {opening && <Shutter ready={status !== 'loading'} done={opened} />}
         <div ref={track} className="relative">
           {TABS.map((t, i) => (i === index || moving) && (
             <div key={t.id} inert={i !== index} style={i === index ? undefined : { transform: `translateX(${(index - i) * 100}%)` }}
               className={cn('flex min-h-[60dvh] flex-col gap-4 px-4', i !== index && 'absolute inset-x-0 top-0')}>
-              <Page tab={t.id} />
+              <Page tab={t.id} laying={laying} />
             </div>
           ))}
         </div>
