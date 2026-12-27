@@ -87,6 +87,8 @@ source scripts/test-reward-grants.sh
 
 source scripts/test-shop.sh
 
+source scripts/test-stickers.sh
+
 source scripts/test-ads.sh
 
 echo "== room frames (#111)"

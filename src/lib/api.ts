@@ -4,6 +4,7 @@ import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
 import type { ChatState, Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
 
+import type { ReplaceStickerRequest, ReplaceStickerResult, StickerSnapshot } from '@/economy/stickers'
 import type { AdAttempt, AdPlacement, AdsState, CatalogSnapshot, DailyLimits, EquipResult, MatchReward, PurchaseResult, WalletSnapshot } from '@/economy/types'
 
 const TIMEOUT_MS = 10_000
@@ -28,6 +29,9 @@ export const api = {
   purchaseItem: (sku: string, version: number, requestId: string) =>
     rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
   equipItem: (slot: 'frame' | 'title', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
+  stickers: () => rpc<StickerSnapshot>('get_stickers', {}),
+  replaceSticker: (r: ReplaceStickerRequest) =>
+    rpc<ReplaceStickerResult>('replace_sticker', { p_slot: r.slot, p_kind: r.kind, p_expected: r.expected }),
   matchReward: (roomId: string) => rpc<MatchReward>('get_match_reward', { p_room_id: roomId }),
   ads: () => rpc<AdsState>('get_ads', {}),
   beginAd: (placement: AdPlacement, receipt: string | null) => rpc<AdAttempt>('begin_ad', { p_placement: placement, p_receipt: receipt }),
