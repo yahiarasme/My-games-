@@ -29,12 +29,15 @@ function store(key: string, value: string | null) {
 const POS_KEY = 'qeshta:chat-pos'
 const EDGE = 8
 const DRAG_THRESHOLD = 6
+/** In the lobby the button rests in the footer row (the lobby leaves room for it), so it never covers the players. */
+const LOBBY_DROP = 120
 
 /**
  * The chat button sits at its usual spot until the player drags it somewhere else.
  * The move is kept as an offset from that spot (per phone) and clamped to the screen.
+ * `drop` lowers the resting spot; a position the player chose always wins over it.
  */
-function useDraggable() {
+function useDraggable(drop: number) {
   const ref = useRef<HTMLButtonElement>(null)
   const x = useMotionValue(0)
   const y = useMotionValue(0)
@@ -47,6 +50,7 @@ function useDraggable() {
   }), [])
 
   useEffect(() => {
+    x.set(0); y.set(drop)
     try {
       const saved = JSON.parse(stored(POS_KEY) ?? 'null') as { x: number; y: number } | null
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) { x.set(saved.x); y.set(saved.y) }
@@ -60,7 +64,7 @@ function useDraggable() {
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [x, y, clamp])
+  }, [x, y, clamp, drop])
 
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return
@@ -125,7 +129,7 @@ export function RoomChat({ snap }: { snap: RoomSnapshot }) {
 
   const unread = chat && !open ? chat.messages.filter(m => m.id > seen && m.player_id !== me.player_id).length : 0
   const badge = quiet ? 0 : unread
-  const dragger = useDraggable()
+  const dragger = useDraggable(room.phase === 'LOBBY' ? LOBBY_DROP : 0)
 
   if (!visible) return null
   return (

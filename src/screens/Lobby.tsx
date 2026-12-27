@@ -74,7 +74,7 @@ export function Lobby({
       screenKey="lobby"
       footer={
         isHost ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pe-17">
             {error && (
               <p role="alert" className="text-center text-sm text-error">
                 {error}
@@ -85,7 +85,7 @@ export function Lobby({
             </Button>
           </div>
         ) : (
-          <p className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
+          <p className="me-17 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
             مستنيين الكبير يبدأ
             <span className="inline-flex gap-1" aria-hidden>
               {[0, 1, 2].map((i) => (
@@ -145,41 +145,37 @@ export function Lobby({
         <h2 className="font-bold">
           الشلة <span className="num text-ink-soft">({players.length}/20)</span>
         </h2>
-        <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
+        <ul className="-my-1 flex flex-col divide-y divide-line">
           <AnimatePresence initial={false}>
             {players.map((p) => (
               <motion.li
                 key={p.id}
-                layout
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 26 }}
-                className="flex min-w-0 flex-col items-center"
+                layout="position"
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 24 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 34 }}
               >
                 <button type="button" onClick={() => setViewing(p)} aria-label={`بروفايل ${p.display_name}`}
-                  className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1">
-                <span className="relative flex">
-                  <AvatarFrame frameId={FAKKA_ON ? p.frame : null} className={FAKKA_ON && p.frame ? 'm-2' : undefined}>
-                    <PlayerAvatar celebrate avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
-                  </AvatarFrame>
-                  {p.id === room.host_player_id && (
-                    <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
-                      className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
-                      <Crown size={14} strokeWidth={2.5} aria-hidden />
+                  className="flex min-h-13 w-full min-w-0 items-center gap-3 rounded-xl text-start">
+                  {/* Fixed cell so names line up with or without a frame. */}
+                  <span className="grid w-12 shrink-0 place-items-center">
+                    <span className="relative flex">
+                      <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
+                        <PlayerAvatar celebrate size="sm" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                      </AvatarFrame>
+                      {p.id === room.host_player_id && (
+                        <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
+                          className="absolute -top-1.5 -end-1.5 z-10 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">
+                          <Crown size={13} strokeWidth={2.5} aria-hidden />
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span
-                  title={p.display_name}
-                  className={cn('w-full truncate text-center text-sm', p.id === me.player_id && 'font-bold')}
-                >
-                  {p.display_name}
-                </span>
-                {FAKKA_ON && p.title && <TitleTag title={p.title} />}
-                {p.id === room.host_player_id && (
-                  <span aria-hidden className="rounded-full bg-reward px-2 text-xs font-bold">كبير القعدة</span>
-                )}
+                  </span>
+                  <span title={p.display_name} className={cn('min-w-0 flex-1 truncate text-sm', p.id === me.player_id && 'font-bold')}>
+                    {p.display_name}
+                  </span>
+                  {FAKKA_ON && p.title && <TitleTag title={p.title} className="max-w-1/2 shrink-0" />}
                 </button>
               </motion.li>
             ))}
