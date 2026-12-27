@@ -45,7 +45,7 @@ export function Inventory() {
           {titles.map(id => (
             <li key={id} className={cn('flex items-center gap-3 rounded-2xl bg-white p-3 ps-4 pe-4 ring-2', title === id ? 'ring-ink' : 'ring-line')}>
               <div className="min-w-0 flex-1">
-                <TitleTag className="text-sm">{s.nameOf(id)}</TitleTag>
+                <TitleTag title={{ sku: id, name: s.nameOf(id) }} className="text-base" />
                 {title === id && <span className="mt-1 flex items-center gap-1 text-xs font-bold text-success"><Check size={14} />لابسه دلوقتي</span>}
               </div>
               <Button size="sm" variant={title === id ? 'secondary' : 'primary'} disabled={s.pending}

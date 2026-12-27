@@ -176,7 +176,7 @@ export function Lobby({
                 >
                   {p.display_name}
                 </span>
-                {FAKKA_ON && p.title && <TitleTag>{p.title}</TitleTag>}
+                {FAKKA_ON && p.title && <TitleTag title={p.title} />}
                 {p.id === room.host_player_id && (
                   <span aria-hidden className="rounded-full bg-reward px-2 text-xs font-bold">كبير القعدة</span>
                 )}

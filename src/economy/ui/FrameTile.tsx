@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
-import { TitleTag } from '@/components/TitleTag'
 import type { FrameId } from '@/economy/frames'
 import { cn } from '@/lib/cn'
 import { Coin } from './Coin'
@@ -18,18 +17,6 @@ export function FramedAvatar({ frameId, size = 'lg' }: { frameId: FrameId | null
     <AvatarFrame frameId={frameId}>
       <PlayerAvatar avatar={who.avatar} seed={who.seed} size={size} />
     </AvatarFrame>
-  )
-}
-
-/** The player's avatar with the worn frame and a title on a name plate, as others will see them. */
-export { TitleTag }
-
-export function TitledAvatar({ frameId, title, size = 'lg' }: { frameId: FrameId | null; title: string; size?: 'md' | 'lg' | 'xl' }) {
-  return (
-    <span className="flex flex-col items-center gap-1.5">
-      <span className="m-2"><FramedAvatar frameId={frameId} size={size} /></span>
-      <TitleTag className="text-sm">{title}</TitleTag>
-    </span>
   )
 }
 

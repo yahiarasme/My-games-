@@ -1,7 +1,7 @@
 """Fakka shop end to end (rollout switches on for this database only).
 
 Real SQL behind the stand-in. Phone A buys and equips frames from a funded wallet, B sees A's frame
-in the room, a double tap buys once, nothing negative, equip survives reload, no overflow at 320 and
+in the room, then A's title badge, a double tap buys once, nothing negative, equip survives reload, no overflow at 320 and
 390. Needs VITE_FAKKA=on in .env.local. Run after scripts/e2e/reset-db.sh.
 """
 import os
@@ -156,6 +156,26 @@ with sync_playwright() as p:
     expect(b.locator('[data-frame="frame-tea"]')).to_have_count(0, timeout=20000)
     ok("removing the frame updates the other phone; ownership kept")
 
+    # Titles: rows of badges, bought and worn, then seen by the room-mate under the name.
+    sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'e2e-fund-3', 50)")
+    a2.goto(BASE + "/shop")
+    a2.get_by_role("tab", name="ألقاب").click()
+    expect(a2.locator("main li [data-title]")).to_have_count(9)
+    a2.get_by_role("button", name=re.compile("مولّعها")).click()
+    a2.get_by_role("button", name="اشتريه بـ ٥٠ فكّة").click()
+    expect(a2.get_by_text("اللقب بقى بتاعك!")).to_be_visible()
+    a2.get_by_role("button", name="البسه دلوقتي").click()
+    expect(a2.get_by_text("لبست اللقب")).to_be_visible()
+    assert sql(f"select sku from public.wallet_equipped where profile_id = '{uid}' and slot = 'title'") == "title-mewalaaha"
+    expect(b.locator('[data-title="title-mewalaaha"]')).to_be_visible(timeout=20000)
+    b.screenshot(path=f"{OUT}/room-title.png")
+    no_overflow(b, "lobby with a title")
+    a2.goto(BASE + "/shop/inventory")
+    a2.get_by_role("button", name="شيل اللقب").click()
+    expect(b.locator('[data-title]')).to_have_count(0, timeout=20000)
+    assert sql(f"select count(*) from public.wallet_inventory where profile_id = '{uid}'") == "2"
+    ok("room-mate sees the title badge; removing it updates them and keeps ownership")
+
     # Narrow phone.
     n = phone("narrow", 320)
     sign_in(n, "منى", "قشطة")
@@ -164,6 +184,8 @@ with sync_playwright() as p:
     # A new player has no Fakka yet and can still read how to earn it.
     n.get_by_role("button", name="ألمّ فكّة إزاي؟").wait_for()
     no_overflow(n, "shop 320")
+    n.get_by_role("tab", name="ألقاب").click()
+    no_overflow(n, "titles 320")
     n.get_by_role("button", name="ألمّ فكّة إزاي؟").click()
     expect(n.get_by_text("هدية أول ماتش")).to_be_visible()
     n.wait_for_timeout(500)

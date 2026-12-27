@@ -72,24 +72,24 @@ reset role;
 select app_private.post_ledger_entry(:ua, 'ad', 'fund2', 100) is not null as x \gset
 set role authenticated;
 select tests.login(:ua);
-select public.purchase_item('title-osta', 1, gen_random_uuid()) is not null as x \gset
+select public.purchase_item('title-basha', 1, gen_random_uuid()) is not null as x \gset
 reset role;
 select state_version as v2 from public.rooms where id = :'room' \gset
 set role authenticated;
 select tests.login(:ua);
-select tests.ok(public.equip_item('title', 'title-osta') -> 'equipped' ->> 'title' = 'title-osta'
+select tests.ok(public.equip_item('title', 'title-basha') -> 'equipped' ->> 'title' = 'title-basha'
                 and public.list_catalog() -> 'equipped' ->> 'frame' = 'frame-tea', 'a title and a frame are worn together');
 reset role;
 select tests.ok((select state_version > :v2 from public.rooms where id = :'room'), 'wearing a title bumps the room');
 set role authenticated;
 select tests.login(:ub);
 select public.get_room_snapshot(:'code') as snap3 \gset
-select tests.ok((select p ->> 'title' = 'الأسطى' and p ->> 'frame' = 'frame-tea' from jsonb_array_elements(:'snap3'::jsonb -> 'players') p where p ->> 'display_name' = 'أ'), 'room-mate sees the title text beside the frame');
+select tests.ok((select p -> 'title' = jsonb_build_object('sku', 'title-basha', 'name', 'الباشا') and p ->> 'frame' = 'frame-tea' from jsonb_array_elements(:'snap3'::jsonb -> 'players') p where p ->> 'display_name' = 'أ'), 'room-mate sees the title SKU and name beside the frame');
 select tests.ok((select p -> 'title' = 'null'::jsonb from jsonb_array_elements(:'snap3'::jsonb -> 'players') p where p ->> 'display_name' = 'ب'), 'a player without a title shows none');
 select tests.login(:ua);
 select tests.ok(public.equip_item('title', null) -> 'equipped' -> 'title' = 'null'::jsonb
                 and public.list_catalog() -> 'equipped' ->> 'frame' = 'frame-tea', 'removing the title keeps the frame');
-select public.equip_item('title', 'title-osta') is not null as x \gset
+select public.equip_item('title', 'title-basha') is not null as x \gset
 reset role;
 update app_private.shop_rollout set enabled = false;
 set role authenticated;

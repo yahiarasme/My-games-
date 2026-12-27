@@ -87,7 +87,7 @@ export function Leaderboard({
                     {p.display_name}
                     {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
                   </span>
-                  {FAKKA_ON && p.title && <TitleTag>{p.title}</TitleTag>}
+                  {FAKKA_ON && p.title && <TitleTag title={p.title} />}
                 </span>
               </>
               return onSelect

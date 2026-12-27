@@ -1,7 +1,7 @@
--- فكّة: ألقاب في الكشك بعد الإطارات. A title is a short line of text under the player's name.
+-- فكّة: ألقاب في الكشك بعد الإطارات. A title is a short animated badge under the player's name.
 --  * Same wallet, ledger, ownership and equip rules as frames; price 50 (docs/economy/rules.md "Title").
 --  * New slot 'title'. One equipped item per slot, so a player wears one frame and one title.
---  * Room snapshots share only the equipped title's text, the same way they share the frame.
+--  * Room snapshots share only the equipped title's SKU (its badge look) and name, the same way they share the frame.
 -- Rollout switches are untouched: titles follow the shop switch like frames.
 
 do $slot$
@@ -18,13 +18,15 @@ alter table public.catalog_items add constraint catalog_items_slot_check check (
 alter table public.wallet_equipped add constraint wallet_equipped_slot_check check (slot in ('frame', 'title'));
 
 insert into public.catalog_items (sku, slot, name, tier, price, sort_order) values
-  ('title-ibn-balad', 'title', 'ابن البلد',   'standard', 50, 7),
-  ('title-gaw',       'title', 'صاحب الجو',   'standard', 50, 8),
-  ('title-osta',      'title', 'الأسطى',      'standard', 50, 9),
-  ('title-omda',      'title', 'عمدة الحتة',  'standard', 50, 10),
-  ('title-demagh',   'title', 'دماغ تقيلة',  'standard', 50, 11),
-  ('title-harif',     'title', 'حريف',        'standard', 50, 12)
-on conflict do nothing;
+  ('title-mewalaaha', 'title', 'مولّعها', 'standard', 50, 7),
+  ('title-mahadesh', 'title', 'محدش قدّي', 'standard', 50, 8),
+  ('title-aksab', 'title', 'جاي أكسب', 'standard', 50, 9),
+  ('title-basha', 'title', 'الباشا', 'standard', 50, 10),
+  ('title-rayes', 'title', 'الريّس', 'standard', 50, 11),
+  ('title-prince', 'title', 'برنس الليلة', 'standard', 50, 12),
+  ('title-lasaa', 'title', 'دماغه لاسعة', 'standard', 50, 13),
+  ('title-ghaltan', 'title', 'غلطان بثقة', 'standard', 50, 14),
+  ('title-hazz', 'title', 'بكسب بالحظ', 'standard', 50, 15);
 
 -- Owner snapshot: now also says which title is worn.
 create or replace function public.list_catalog()
@@ -74,14 +76,14 @@ begin
 end;
 $$;
 
--- Room snapshot: players also carry `title`, the equipped title's text (null when none or shop off).
+-- Room snapshot: players also carry `title`, the equipped title's SKU and name (null when none or shop off).
 do $patch$
 declare
   original text := pg_get_functiondef('public.get_room_snapshot(text)'::regprocedure);
   needle text := $n$(select e.sku from public.wallet_equipped e where e.profile_id = p.auth_user_id and e.slot = 'frame') end) order by p.joined_at), '[]')$n$;
   replacement text := $r$(select e.sku from public.wallet_equipped e where e.profile_id = p.auth_user_id and e.slot = 'frame') end,
            'title', case when exists (select 1 from app_private.shop_rollout where enabled) then
-             (select c.name from public.wallet_equipped e join public.catalog_items c on c.sku = e.sku
+             (select jsonb_build_object('sku', c.sku, 'name', c.name) from public.wallet_equipped e join public.catalog_items c on c.sku = e.sku
                where e.profile_id = p.auth_user_id and e.slot = 'title') end) order by p.joined_at), '[]')$r$;
 begin
   if cardinality(string_to_array(original, needle)) <> 2 then raise exception 'Unexpected snapshot players list'; end if;

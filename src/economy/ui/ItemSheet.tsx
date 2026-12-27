@@ -2,6 +2,7 @@ import { Unlock } from './Unlock'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/cn'
 import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
 import { isTitleId } from '@/economy/titles'
@@ -9,7 +10,8 @@ import { missingFakka } from '@/economy/shopState'
 import { Coin } from './Coin'
 import { EarnCards } from './EarnCards'
 import { digits } from './digits'
-import { FramedAvatar, TitledAvatar } from './FrameTile'
+import { TitleTag } from '@/components/TitleTag'
+import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
@@ -74,7 +76,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
             {isTitle
-              ? <TitledAvatar frameId={s.shop.equipped} title={item.name} size="xl" />
+              ? <TitleTag title={{ sku: item.id, name: item.name }} className={cn('my-6 text-3xl', s.notice.kind === 'bought' && 'title-land')} />
               : s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
             <p className="text-lg font-bold">
               {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
@@ -87,8 +89,8 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className="py-5">{isTitle ? <TitledAvatar frameId={s.shop.equipped} title={item.name} size="xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
-            <p className="text-sm text-ink-soft">{isTitle ? 'لقب تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <div className="py-5">{isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            <p className="text-sm text-ink-soft">{isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
