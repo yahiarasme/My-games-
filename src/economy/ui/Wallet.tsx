@@ -15,9 +15,10 @@ export interface WalletLive {
   retry: () => void
   /** Present while an older page exists. */
   more: (() => void) | null
-  /** Optional shortcut to الكشك. */
-  openShop?: () => void
 }
+
+export type WalletSection = 'history' | 'earn'
+const TITLES: Record<WalletSection, string> = { history: 'سجل العمليات', earn: 'ألمّ فكّة إزاي؟' }
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
@@ -40,14 +41,18 @@ export function Wallet({
   guest,
   scenario,
   live,
+  section,
 }: {
   dialog: RefObject<HTMLDialogElement | null>
   amount: number
   guest: boolean
   scenario: string
   live?: WalletLive
+  /** Show one part only, named in the title. Without it, tabs switch between the two. */
+  section?: WalletSection
 }) {
-  const [methods, setMethods] = useState(false)
+  const [earnTab, setEarnTab] = useState(false)
+  const methods = section ? section === 'earn' : earnTab
   const [localFailed, setFailed] = useState(scenario === 'error')
   const failed = live ? live.failed : localFailed
   const capped = scenario === 'capped'
@@ -58,14 +63,14 @@ export function Wallet({
       icon: Gamepad2,
       title: 'كمّل ماتشات',
       copy: '٢٠، ١٥، ١٠، ١٠، ٥ فكّة بالترتيب. الماتشات مع بوتات مبتتحسبش.',
-      left: live?.limits ? live.limits.games.remaining : empty ? 5 : 3,
+      left: live ? live.limits?.games.remaining : empty ? 5 : 3,
       max: 5,
     },
     {
       icon: Trophy,
       title: 'اطلع الأول',
       copy: '١٠ فكّة لكل فوز، حتى لو خلّصت مكافآت الماتشات.',
-      left: live?.limits ? live.limits.wins.remaining : 3,
+      left: live ? live.limits?.wins.remaining : 3,
       max: 3,
     },
     ...(ads
@@ -95,10 +100,10 @@ export function Wallet({
       <div className="pb-[max(env(safe-area-inset-bottom),1rem)]">
         <header className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 py-2">
           <h1 id="wallet-title" className="text-xl font-bold">
-            محفظتي
+            {section ? TITLES[section] : 'محفظتي'}
           </h1>
           <Button
-            aria-label="اقفل المحفظة"
+            aria-label={section ? 'اقفل ' + TITLES[section] : 'اقفل المحفظة'}
             size="icon"
             variant="ghost"
             onClick={() => dialog.current?.close()}
@@ -122,37 +127,37 @@ export function Wallet({
               بتلعب كضيف؟ اربط حسابك بجوجل من البروفايل عشان ترجع رصيدك لو غيّرت موبايلك.
             </p>
           )}
-          <div className="my-3 flex rounded-2xl bg-mine p-1" role="group" aria-label="تفاصيل المحفظة">
-            {['سجل العمليات', 'ألمّ فكّة إزاي؟'].map((label, i) => (
+          {!section && <div className="my-3 flex rounded-2xl bg-mine p-1" role="group" aria-label="تفاصيل المحفظة">
+            {[TITLES.history, TITLES.earn].map((label, i) => (
               <button
                 key={label}
                 aria-pressed={methods === !!i}
-                onClick={() => setMethods(!!i)}
+                onClick={() => setEarnTab(!!i)}
                 className="min-h-11 flex-1 rounded-xl text-sm font-bold aria-pressed:bg-ink aria-pressed:text-white"
               >
                 {label}
               </button>
             ))}
-          </div>
+          </div>}
           {scenario === 'offline' && <p role="status">إنت أوفلاين. ده آخر رصيد محفوظ.</p>}
           {methods ? (
             <>
-              <p className="text-sm leading-6 text-ink-soft">المتبقي لحد نص الليل بتوقيت القاهرة</p>
+              <p className={section ? 'mt-3 text-sm leading-6 text-ink-soft' : 'text-sm leading-6 text-ink-soft'}>المتبقي لحد نص الليل بتوقيت القاهرة</p>
               <ul className="divide-y divide-line">
                 {entries.map(({ title, icon: Icon, copy, max, left }) => (
                   <li className="py-3" key={title}>
                     <div className="flex items-center gap-2 text-sm font-bold">
                       <Icon size={20} />
                       {title}
-                      <span className="ms-auto text-info">
+                      {left !== undefined && <span className="ms-auto text-info">
                         {digits(capped ? 0 : left)} من {digits(max)}
-                      </span>
+                      </span>}
                     </div>
                     <p className="mt-2 text-sm leading-6 text-ink-soft">{copy}</p>
                   </li>
                 ))}
               </ul>
-              {empty && (
+              {empty && !live?.loading && !live?.failed && (
                 <p className="flex gap-2 text-sm">
                   <Gift />
                   ٥٠ فكّة ترحيب لأول ماتش مؤهّل، مرة واحدة بس.
@@ -193,9 +198,6 @@ export function Wallet({
           )}
           {!methods && live?.more && (
             <Button block variant="ghost" size="md" onClick={live.more}>أقدم من كده</Button>
-          )}
-          {live?.openShop && (
-            <Button block variant="secondary" size="md" className="mt-3" onClick={live.openShop}>افتح الكشك</Button>
           )}
         </div>
       </div>

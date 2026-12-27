@@ -15,10 +15,10 @@ export function Coin({ size = 22 }: { size?: number }) {
   )
 }
 
-export function Balance({ amount, open }: { amount: number; open: () => void }) {
+export function Balance({ amount, open, opens = 'الكشك' }: { amount: number; open: () => void; opens?: string }) {
   return (
     <button
-      aria-label={'رصيدك ' + digits(amount) + ' فكّة، افتح المحفظة'}
+      aria-label={'رصيدك ' + digits(amount) + ' فكّة، افتح ' + opens}
       onClick={open}
       className="flex min-h-11 w-24 shrink-0 items-center justify-center gap-1 rounded-full bg-ink text-sm font-bold text-white focus-visible:outline-offset-4"
     >

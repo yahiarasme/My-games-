@@ -109,7 +109,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="شيل الإطار").click()
     expect(page.get_by_role("button", name="البسه", exact=True).or_(page.get_by_text("شيلت الإطار"))).to_be_visible()
     assert sql(worn) == "-"
-    page.get_by_label("اقفل").click()
+    page.get_by_label("اقفل", exact=True).click()
     ok("a remove whose answer was lost is recognised from the server")
 
     # Equip: answer and refresh both lost, then retried.

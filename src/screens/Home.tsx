@@ -20,7 +20,7 @@ import { Friends } from '@/components/Character'
 import type { PlayerProfile } from '@/lib/identity'
 import { navigate, roomPath } from '@/lib/router'
 
-export function Home({ mode, profile, isGuest = true }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile; isGuest?: boolean }) {
+export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profile: PlayerProfile }) {
   const myFrame = useMyFrame(FAKKA_ON)
   const [game, setGame] = useState<LibraryGame | null>(null)
   const [options, setOptions] = useState<GameOptions>({ rounds: 5, seconds: 30 })
@@ -55,7 +55,7 @@ export function Home({ mode, profile, isGuest = true }: { mode: 'home' | 'host' 
         <header className="flex items-center justify-between gap-2 pt-1">
           <Brand compact />
           <div className="flex-1" />
-          <WalletBalance isGuest={isGuest} />
+          <WalletBalance />
           <button onClick={() => navigate('/profile')} aria-label="بروفايلي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
             <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" /></AvatarFrame>
             <span className="max-w-28 truncate text-[13px] font-semibold">{profile.display_name}</span>

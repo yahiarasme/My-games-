@@ -40,8 +40,8 @@ export default function App() {
           {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
             ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
             : (route.name === 'shop' || route.name === 'inventory') && FAKKA_ON
-              ? <ShopPage view={route.name} profile={profile}/>
-              : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile} isGuest={isGuest}/>}
+              ? <ShopPage view={route.name} profile={profile} isGuest={isGuest}/>
+              : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile}/>}
         </ProfileGate>
       )}
     </MotionConfig>
