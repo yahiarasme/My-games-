@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type RefObject } from 'react'
 import { X, Gamepad2, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
 import { Coin } from './Coin'
+import { slideAway } from './sheetMotion'
 import { digits } from './digits'
 import { EarnCards } from './EarnCards'
 import { Button } from '@/components/ui/button'
@@ -63,6 +64,7 @@ export function Wallet({
   section?: WalletSection
   onClose?: () => void
 }) {
+  const close = () => slideAway(dialog.current, () => { dialog.current?.close(); onClose?.() })
   const [earnTab, setEarnTab] = useState(false)
   const methods = section ? section === 'earn' : earnTab
   const [localFailed, setFailed] = useState(scenario === 'error')
@@ -77,11 +79,12 @@ export function Wallet({
     <dialog
       ref={dialog}
       onClose={onClose}
+      onCancel={e => { e.preventDefault(); close() }}
       aria-labelledby="wallet-title"
-      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl bg-white text-ink backdrop:bg-ink/60 overscroll-contain data-[section=earn]:bg-bg"
+      className="sheet-up fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl bg-white text-ink backdrop:bg-ink/60 overscroll-contain data-[section=earn]:bg-bg"
       data-section={section}
       onClick={(event) => {
-        if (event.target === event.currentTarget) dialog.current?.close()
+        if (event.target === event.currentTarget) close()
       }}
     >
       <div className="pb-[max(env(safe-area-inset-bottom),1rem)]">
@@ -93,7 +96,7 @@ export function Wallet({
             aria-label={section ? 'اقفل ' + TITLES[section] : 'اقفل المحفظة'}
             size="icon"
             variant="ghost"
-            onClick={() => dialog.current?.close()}
+            onClick={() => close()}
           >
             <X />
           </Button>

@@ -1,0 +1,24 @@
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-up[open] { animation: sheet-up .38s cubic-bezier(.32, .72, 0, 1) }
+  .sheet-up[open]::backdrop { animation: sheet-dim .32s ease }
+  [data-sheet-swap] .sheet-up[open]::backdrop { animation: none }
+  @keyframes sheet-up { from { transform: translateY(100%) } }
+  @keyframes sheet-dim { from { opacity: 0 } }
+}
+/* The item on its way from the card to the sheet. */
+.sheet-flight {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+}
+/* Cards answer the finger at once. */
+.press { transition: transform .14s cubic-bezier(.22, 1, .36, 1), box-shadow .14s, scale .14s; touch-action: manipulation }
+.press:active:not(:disabled), .press:has(> .press-area:active) { --tw-ring-color: var(--color-ink) }
+@media (prefers-reduced-motion: no-preference) {
+  .press:active:not(:disabled), .press:has(> .press-area:active) { transform: scale(.96) }
+}

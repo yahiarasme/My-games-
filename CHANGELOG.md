@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- الكشك moves with the player: the tab pill slides, the page follows the finger while swiping and resists at the ends, cards press under the finger, bottom sheets rise and slide away, and a tapped item travels from its card into the sheet. All of it is off or reduced with reduced motion.
 - Show a labeled audio preview below each sticker price in الكشك.
 - Preview sticker sounds from الكشك, sticker details and profile inventory without buying, swapping or changing room audio settings.
 - Swipe sideways in الكشك to move between إطارات, ألقاب and الاستيكرات (the tabs read right to left, so dragging right brings the next one in from the left).

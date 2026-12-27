@@ -97,6 +97,24 @@ with sync_playwright() as p:
     swipe(-120)
     tab_is("إطارات")
     ok("swipe left and right moves between the shop tabs and stops at both ends")
+    # The page follows the finger before it is released, with the next tab beside it, and goes back on a short pull.
+    def finger(kind, x=None):
+        touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [] if x is None else [{"x": x, "y": 520}]})
+        a.wait_for_timeout(40)
+    finger("touchStart", 150)
+    for x in (170, 200, 230):
+        finger("touchMove", x)
+    a.wait_for_timeout(60)
+    pages = a.locator("main [inert]")
+    expect(pages).to_have_count(2)
+    pulled = a.locator("main ul").first.evaluate("e => new DOMMatrix(getComputedStyle(e.parentElement.parentElement).transform).m41")
+    assert pulled == 80, pulled
+    no_overflow(a, "mid swipe")
+    a.screenshot(path=f"{OUT}/shop-pulled.png")
+    finger("touchEnd")
+    expect(pages).to_have_count(0)
+    tab_is("إطارات")
+    ok("the page follows the finger and a short pull goes back")
     a.get_by_role("tab", name="الاستيكرات").click()
     def hear(scope, name, kind):
         with a.expect_response(lambda r: r.url.endswith(f"/sounds/reaction-{kind}.mp3")) as sound:
@@ -125,7 +143,7 @@ with sync_playwright() as p:
 
     # --- "خليه في مقتنياتي" just closes; the sticker waits in the drawer.
     a.get_by_role("button", name="خليه في مقتنياتي").click()
-    a.get_by_role("button", name="مقتنياتي").click()
+    a.get_by_role("button", name="مقتنياتي", exact=True).click()
     expect(a.get_by_role("heading", name="استيكراتك في اللعب")).to_be_visible()
     expect(a.get_by_role("heading", name="باقي استيكراتك")).to_be_visible()
     row = a.locator("h2", has_text="استيكراتك في اللعب").locator("xpath=following-sibling::ul[1]/li")
