@@ -1,25 +1,62 @@
 import { roundRanking } from './ranking'
-import type { RevealResult, RoomSnapshot } from './types'
+import type { AnswerReaction, RoomSnapshot } from './types'
 
 export const clips = ['question', 'countdown', 'heartbeat', 'time-up', 'rank-up', 'rank-down', 'decider', 'winner',
   'reaction-pro', 'reaction-laugh', 'reaction-doubt',
   'reaction-chicken', 'reaction-donkey', 'reaction-croc', 'reaction-cat', 'reaction-frog', 'reaction-rooster'] as const
 export type Cue = typeof clips[number]
 
+/** An answer other players can react to: a live answer while waiting, or a row of the reveal. */
+export interface ReactionRow { player_id: string; reactions?: AnswerReaction[] }
+
 /** Coalesce a snapshot into one sound, preferring the local player's new choice. */
-export function reactionCue(before: RevealResult[], after: RevealResult[]): Cue | undefined {
+export function reactionCue(before: ReactionRow[], after: ReactionRow[]): Cue | undefined {
+  // Every board holds at least one answer, so an empty one is not a baseline.
+  if (!before.length) return
   const previous = new Map(before.map(row => [row.player_id, row]))
   let cue: Cue | undefined
   for (const row of after) {
+    // An answer missing from the baseline arrived since, so its reactions are new too.
     const old = previous.get(row.player_id)
-    if (!old) continue
     for (const reaction of row.reactions ?? []) {
-      const prior = old.reactions?.find(r => r.kind === reaction.kind)
+      const prior = old?.reactions?.find(r => r.kind === reaction.kind)
       if (reaction.mine && !prior?.mine) return `reaction-${reaction.kind}`
       if (reaction.total > (prior?.total ?? 0)) cue ??= `reaction-${reaction.kind}`
     }
   }
   return cue
+}
+
+/** The answers whose reactions this player may hear now: live ones once they submitted, then the reveal until the scores. */
+export function reactionBoard({ room, round }: RoomSnapshot): ReactionRow[] | undefined {
+  if (!round) return
+  if (room.phase === 'ANSWERING') return round.my_submission ? round.live_answers : undefined
+  if (room.phase === 'REVEAL' && !round.showing_scores) return round.reveal?.results
+}
+
+/**
+ * Follows one room and names the sound of each new reaction once. The baseline belongs to the round, not to the phase, so
+ * ANSWERING to REVEAL repeats nothing. It is dropped while nothing can be heard (muted, offline, hidden).
+ */
+export class ReactionListener {
+  private round?: string
+  private board?: ReactionRow[]
+  private last?: RoomSnapshot
+  private wasVisible = true
+  private stale?: RoomSnapshot
+
+  next(snap: RoomSnapshot, { audible, visible }: { audible: boolean; visible: boolean }): Cue | undefined {
+    // Snapshots stop while the page is hidden. The one on screen at the return is old: wait for a fresh one,
+    // or everything sent in the meantime would sound as if it had just arrived.
+    if (visible && !this.wasVisible) this.stale = this.last
+    this.wasVisible = visible
+    this.last = snap
+    const { board: before, round: previous } = this
+    this.round = `${snap.room.id}:${snap.room.session_number}:${snap.round?.id}`
+    this.board = audible && visible && snap !== this.stale ? reactionBoard(snap) : undefined
+    if (!before || !this.board || previous !== this.round) return
+    return reactionCue(before, this.board)
+  }
 }
 
 /** Only transitions can announce a screen. Snapshot refreshes never replay it. */
@@ -106,8 +143,15 @@ export class RoomAudio {
     source.start(0, offset)
   }
 
+  /** A reaction never cuts off the last seconds of a question. It is dropped, not queued. */
+  react(cue: Cue) {
+    if (this.source && (this.current === 'countdown' || this.current === 'heartbeat' || this.current === 'time-up')) return
+    this.play(cue)
+  }
+
+  /** `keepEnding` lets the deadline sound or a reaction finish while the answers are revealed. */
   stop(keepEnding = false) {
-    if (keepEnding && this.current === 'time-up') return
+    if (keepEnding && (this.current === 'time-up' || this.current?.startsWith('reaction-'))) return
     this.source?.stop()
     this.source = undefined
   }

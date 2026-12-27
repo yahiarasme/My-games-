@@ -82,3 +82,16 @@ export async function replaceSticker(slot: StickerSlot, kind: ReactionKind): Pro
     throw e
   }
 }
+
+/**
+ * Sends (or with null removes) a reaction. The server only takes the worn three, so a refusal means this screen's
+ * stickers are old: read them again before the player sees the error, and the next pick is right.
+ */
+export async function sendReaction(round: string, target: string, kind: ReactionKind | null): Promise<void> {
+  try {
+    await api.reactToAnswer(round, target, kind)
+  } catch (e) {
+    if (['sticker_not_equipped', 'not_owned'].includes(toApiError(e).code)) await loadStickers()
+    throw e
+  }
+}

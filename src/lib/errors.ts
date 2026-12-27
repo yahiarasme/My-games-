@@ -46,6 +46,7 @@ const MESSAGES: Record<string, string> = {
   invalid_slot: 'مكان الستيكر ده مش موجود.',
   duplicate_sticker: 'الستيكر ده لابسه في مكان تاني.',
   equipment_changed: 'ستيكراتك اتغيّرت. حدّثنالك الشاشة وجرّب تاني.',
+  sticker_not_equipped: 'الستيكر ده مش من التلاتة اللي لابسهم دلوقتي. حدّثنا ستيكراتك، اختار منهم.',
   shop_disabled: 'الكشك لسه مفتحش.',
   ads_disabled: 'الإعلانات مش متاحة دلوقتي.',
   ad_limit: 'خلّصت إعلانات النهارده.',

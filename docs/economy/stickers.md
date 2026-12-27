@@ -25,7 +25,7 @@ The ids already live and in the artwork are kept; nothing was renamed (inventory
 - Storage is sparse: `public.sticker_equipped(profile_id, slot, kind)` only holds slots that differ from the defaults. A new, existing, guest or Google account needs no initialisation and no write. Putting a slot's default back deletes its row.
 - Linking a guest to Google keeps `auth.uid()` (`linkIdentity`), so inventory and equipment follow. The guest button «عندي حساب بالفعل» signs into a different account by design and does not merge.
 - Purchases never equip. A sticker taken off sale (`active = false`) stays owned, equippable and equipped for owners; only new purchases are rejected (`item_unavailable`).
-- Not changed: `set_answer_reaction` still accepts any owned sticker (it does not require it to be equipped), room snapshots, `equip_item` (it still rejects slot `reaction`), `wallet_equipped`.
+- Reactions: migration `20261227000063_reaction_equipment.sql` makes `set_answer_reaction` accept only the three worn stickers, see below. 062 itself did not change it, nor room snapshots, `equip_item` (it still rejects slot `reaction`), `wallet_equipped`.
 
 ## RPCs (authenticated only; anon has no execute)
 ### `get_stickers()` returns `StickerSnapshot`
@@ -48,6 +48,13 @@ interface StickerSnapshot { slots: 3; equipped: [EquippedSticker, EquippedSticke
 ```ts
 api.replaceSticker({ slot: 2, kind: 'chicken', expected: 'laugh' })  // src/lib/api.ts, helpers: canEquip, replaceRequest
 ```
+### `set_answer_reaction(p_round_id, p_target_id, p_kind)` (migration 063)
+- The kind must be one of the caller's worn three from `app_private.sticker_equipment`, free or premium. Not owned: `not_owned`. Owned or free but not worn: `sticker_not_equipped`. Phase, membership, submission and target checks come first, as before.
+- `p_kind = null` removes the reaction whatever is worn. Reactions already stored stay when equipment changes, and repeating the stored one is a no-op.
+- Shop switch off: equipment cannot be read or changed, so the rule before 063 applies (free, or owned).
+- Locks: round, then the caller's wallet row (shared), then the room. `replace_sticker` and `equip_item` hold the wallet row, and `equip_item` bumps rooms while holding it, so the wallet must come before the room. A replacement that commits first decides the reaction, and the other way round.
+- The client sends reactions through `sendReaction` in `src/economy/stickerStore.ts`, which re-reads the equipment on either refusal before the Arabic message shows. If the player's current reaction is no longer worn, the picker adds one «شيل» button to remove it.
+
 ### Purchase: unchanged `purchase_item(p_sku, p_version, p_request_id)`
 Use `AvailableSticker.sku` and `.version`; reuse the request id when retrying. Result `PurchaseResult`. After it succeeds, call `get_stickers` again: the sticker is owned and `equipped_slot` is null.
 
@@ -71,5 +78,5 @@ See the pull request description. Reconciliation: `app_private.reconcile_sticker
 - مقتنياتي: «استيكراتك في اللعب» (the three worn, in slot order, tap to change one) and «باقي استيكراتك» (3-column grid, includes replaced free stickers); empty shows «اكتشف استيكرات جديدة», which opens the stickers tab.
 - Dragging: every tile in مقتنياتي has a small grip. Drag a rest sticker onto a worn tile to take its slot, or a worn sticker onto a rest tile to be replaced by it (the page scrolls at the screen edges). It makes the same `replace_sticker` call as the sheets. Reordering the worn three by dragging is not possible: the server has no swap, only replace without duplicates.
 - Replacement sheet (`StickerSheet`): an unworn sticker asks «هتبدّله بمين؟» and shows the three worn; a worn one asks «اختار استيكر مكانه» and shows the unworn owned stickers. A tap applies at once; a stale or duplicate answer refreshes the state and shows the Arabic error in the sheet.
-- Reaction picker (`AnswerReactions`): exactly the three worn stickers, free three until the server answers or while the shop is off. Everyone in a room sees every sticker, owned or not. `set_answer_reaction` still only checks ownership (backend gap: it does not require the sticker to be worn).
-- Browser test: `scripts/e2e/stickers.py` (needs `VITE_FAKKA=on`).
+- Reaction picker (`AnswerReactions`): exactly the three worn stickers, free three until the server answers or while the shop is off. Everyone in a room sees and hears every sticker, owned or not.
+- Browser tests: `scripts/e2e/stickers.py` and `scripts/e2e/sticker_multiplayer.py` (need `VITE_FAKKA=on`).
