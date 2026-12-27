@@ -22,13 +22,13 @@ export function PlayerAvatar({
 }: {
   avatar: string
   seed: string
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
+  size?: 'sm' | 'row' | 'md' | 'lg' | 'xl' | '2xl'
   online?: boolean
   pop?: boolean
   celebrate?: boolean
   className?: string
 }) {
-  const dims = { sm: 'size-9 text-lg', md: 'size-12 text-2xl', lg: 'size-16 text-3xl', xl: 'size-20 text-4xl', '2xl': 'size-32 text-6xl' }[size]
+  const dims = { sm: 'size-9 text-lg', row: 'size-11 text-xl', md: 'size-12 text-2xl', lg: 'size-16 text-3xl', xl: 'size-20 text-4xl', '2xl': 'size-32 text-6xl' }[size]
   return (
     <motion.span
       initial={pop ? { scale: 0.4, opacity: 0 } : false}

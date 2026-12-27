@@ -54,6 +54,20 @@ LANTERN = [(106, 98), (115, 98), (116, 152), (122, 160), (122, 168), (131, 174),
 FLAG_1 = [(127, 105), (171, 118), (173, 120), (143, 159), (136, 161), (131, 154)]
 FLAG_2 = [(174, 119), (227, 125), (199, 169), (192, 169), (186, 160)]
 FLAG_3 = [(227, 124), (284, 124), (259, 175), (251, 175)]
+# clear_face.py hangs smaller flags on a higher string; these follow them.
+FLAGS_AT, FLAG_W, FLAG_H = (152, 203, 256, 309, 360), .72, .58
+
+
+def string(x):
+    return 101 + 17 * (1 - ((x - 256) / 134) ** 2)
+
+
+def hung(points, x):
+    left, top = min(p[0] for p in points), min(p[1] for p in points)
+    width = (max(p[0] for p in points) - left) * FLAG_W
+    return [(x - width / 2 - 1 + (a - left) * FLAG_W * 1.05, string(x) - 2 + (b - top) * FLAG_H * 1.04) for a, b in points]
+
+
 WING = [(51, 318), (53, 305), (60, 303), (67, 312), (77, 325), (101, 347), (131, 362), (155, 370), (185, 374), (201, 380), (214, 391), (216, 400), (216, 430), (213, 440), (210, 450), (206, 460), (205, 477), (195, 481), (170, 480), (150, 476), (137, 467), (117, 458), (107, 449), (87, 437), (74, 426), (59, 406), (52, 391), (49, 378), (41, 362), (39, 345), (42, 337), (50, 338)]
 TOP_WING = [(94, 66), (111, 50), (179, 48), (178, 29), (186, 24), (213, 35), (206, 50), (204, 60), (204, 72), (208, 88), (213, 99), (225, 113), (217, 123), (200, 127), (180, 125), (165, 121), (140, 119), (130, 110), (112, 94), (105, 88), (102, 78)]
 POPPER = [(148, 376), (153, 372), (165, 373), (181, 381), (191, 394), (192, 402), (185, 408), (170, 420), (150, 437), (133, 453), (125, 450), (121, 441), (130, 420), (140, 395)]
@@ -81,7 +95,9 @@ def cap(top, height=16):
 
 
 # name: polygon, pivot, what is behind it. No background means the piece only ever grows, so nothing is uncovered.
-BULBS = [(201, 63), (256, 71), (311, 63), (114, 91), (156, 110), (210, 122), (287, 122), (350, 110), (394, 88)]
+BULBS_FIRST = [(201, 63), (256, 71), (311, 63), (114, 91), (156, 110), (210, 122), (287, 122), (350, 110), (394, 88)]
+# clear_face.py hangs them along the hoop instead, left to right.
+GARLAND = [(round(256 + 192 * np.cos(np.radians(a))), round(256 - 192 * np.sin(np.radians(a)))) for a in np.arange(142, 37, -13)]
 FRAMES = {
     'tea': [
         ('domino-a', DOMINO_A, (112, 418), ring(172)),
@@ -101,11 +117,8 @@ FRAMES = {
         ('ball-m', BALL_M, (252, 440), cap(356)),
     ],
     'lantern': [
-        ('flag-1', FLAG_1, (149, 112), nothing),
-        ('flag-2', FLAG_2, (200, 122), nothing),
-        ('flag-3', FLAG_3, (255, 124), nothing),
-        ('flag-4', mirror(FLAG_2, 511), (311, 122), nothing),
-        ('flag-5', mirror(FLAG_1, 511), (362, 112), nothing),
+        *[(f'flag-{i}', hung(p, x), (x, round(string(x))), nothing) for i, (p, x) in enumerate(zip(
+            (FLAG_1, FLAG_2, FLAG_3, mirror(FLAG_2, 511), mirror(FLAG_1, 511)), FLAGS_AT), 1)],
         ('lantern-l', LANTERN, (110, 100), ring(176)),
         ('lantern-r', mirror(LANTERN, 511), (401, 100), ring(176)),
     ],
@@ -125,7 +138,7 @@ FRAMES = {
         ('popper-l', POPPER, (128, 446), ring(185)),
         ('popper-r', mirror(POPPER, 510), (382, 446), ring(185)),
         *[(f'cone-{i}', circle(x, y, r), (x, y), None) for i, (x, y, r) in enumerate([(98, 343, 17), (106, 387, 22), (409, 343, 17), (402, 387, 22)], 1)],
-        *[(f'bulb-{i}', circle(x, y, 18), (x, y), None) for i, (x, y) in enumerate(BULBS, 1)],
+        *[(f'bulb-{i}', circle(x, y, 18), (x, y), None) for i, (x, y) in enumerate(GARLAND, 1)],
     ],
 }
 
@@ -134,6 +147,19 @@ def mask_of(points):
     m = Image.new('L', (S, S))
     ImageDraw.Draw(m).polygon([(float(x), float(y)) for x, y in points], fill=255)
     return np.array(m) > 0
+
+
+def whole_ball(art):
+    """A full ball for the hop, hidden at rest: the crust of the middle one inside a round outline."""
+    out = np.zeros_like(art)
+    d = np.hypot((xx - 256) / 50, (yy - 398) / 42)
+    up = np.where(yy <= 402, yy, 804 - yy).clip(0, S - 1)
+    out[d <= 1] = art[up, xx][d <= 1]
+    shade = (d <= 1) & (yy > 402)
+    out[shade, :3] = (out[shade, :3] * .86).astype(np.uint8)
+    out[(d > .88) & (d <= 1), :3] = INK
+    out[d <= 1, 3] = 255
+    return out
 
 
 def cut(name, parts):
@@ -163,6 +189,12 @@ def cut(name, parts):
         fill = m & keep & (art[..., 3] >= 245)
         base[fill, :3] = repaired[fill]
         base[fill & line, :3] = INK
+        if part == 'boat':  # The boat sails away from here, so the river needs a surface of its own.
+            surface = np.interp(xx[0], [200, 212, 250, 285, 300, 310], [425, 427, 429, 421, 412, 404])[None, :]
+            here = m | ((base[..., 0] > 110) & (base[..., 1] < 100) & (yy > 415) & (yy < 455) & (xx > 200) & (xx < 305))
+            base[here & (yy < surface)] = 0
+            base[here & (yy >= surface)] = (14, 128, 140, 255)
+            base[here & (yy >= surface) & (yy < surface + 7)] = (*INK, 255)
 
     # Slivers of outline left hanging next to a cleared area belong to the piece they were cut from.
     left = (base[..., 3] > 0).astype(np.uint8)
@@ -191,6 +223,9 @@ def cut(name, parts):
     a, b = np.array(rest).astype(int), art.astype(int)
     seen = b[..., 3] > 0
     worst = max(abs(a - b)[seen].max(), a[..., 3][~seen].max())
+
+    if name == 'falafel':
+        pieces.append(('hop', whole_ball(art), (256, 398)))
 
     x = y = shelf = 0
     y = S + 2

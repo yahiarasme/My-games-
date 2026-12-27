@@ -32,7 +32,7 @@ export function AvatarFrame({ frameId, children, className }: {
             <img src={art.src} alt="" draggable={false} decoding="async" />
           </picture>
           {sheet && <FrameMotion id={frame.id} sheet={sheet} />}
-          {moving && <span className="frame-polish" style={{ maskImage: `url(${art.src})` }} />}
+          {moving && frame.price >= 200 && <span className="frame-polish" style={{ maskImage: `url(${art.src})` }} />}
         </span>
       )}
     </span>
