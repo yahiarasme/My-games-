@@ -6,6 +6,8 @@ import { Brand } from '@/components/Brand'
 import { LegalFooter } from '@/components/LegalFooter'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { AvatarFrame } from '@/components/AvatarFrame'
+import { TitleTag } from '@/components/TitleTag'
+import { useCatalog } from '@/economy/catalogStore'
 import { KioskIcon } from '@/economy/ui/KioskIcon'
 import { WalletBalance } from '@/economy/WalletBalance'
 import { FAKKA_ON } from '@/economy/fakka'
@@ -32,6 +34,8 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const myFrame = useMyFrame(FAKKA_ON)
+  const catalog = useCatalog()
+  const wornTitle = FAKKA_ON && catalog.status !== 'disabled' ? catalog.items.find(item => item.slot === 'title' && item.sku === catalog.title) : undefined
   const [fresh, setFresh] = useState<string[]>([])
   const [open, setOpen] = useState<TrackState | null>(null)
 
@@ -96,8 +100,9 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
       </Button>
       <div className="flex items-center gap-4">
         <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="xl" className="portrait size-20" /></AvatarFrame>
-        <div className="min-w-0 pe-16">
-          <h1 className="truncate text-2xl font-bold">{profile.display_name}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate pe-16 text-2xl font-bold">{profile.display_name}</h1>
+          {wornTitle && <div className="mt-1"><TitleTag title={{ sku: wornTitle.sku, name: wornTitle.name }} className="text-sm" /></div>}
           <p className="mt-1 inline-block rounded-full bg-reward px-3 py-0.5 text-sm font-bold text-ink">
             {tracks ? playerTitle(tracks) : '…'}
           </p>

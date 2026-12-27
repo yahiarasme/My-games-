@@ -1,50 +1,78 @@
-/* Title badges. Everything is in em so one badge works from a standings row to the shop sheet.
-   Only transforms and opacity move. */
-/* In a layer so a Tailwind text size on the badge wins. */
+/* Qeshta title signatures: typeset Arabic, one distinctive mark, no particles.
+   em units scale the same component from the smallest lobby cell to the shop. */
 @layer components {.title-tag {font-size:.75rem}}
-.title-tag {position:relative;display:inline-flex;max-width:100%;font-weight:800;line-height:1.45;isolation:isolate}
-.tt-fx {position:absolute;inset:0;z-index:-1;pointer-events:none}
-.tt-plate {position:relative;display:block;min-width:0;max-width:100%;overflow:hidden;border-radius:.65em;border:.13em solid #132144;padding:0 .7em}
-.tt-text {position:relative;z-index:1;display:block;padding-block:.12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-/* Fire: tongues stand on the top edge and lick upwards, embers break off. */
-.tt-fire {margin-top:1.2em}
-.tt-fire .tt-plate {color:#132144;background:linear-gradient(#ff8a2b,#ffd24a 75%)}
-.tt-flame {position:absolute;bottom:calc(100% - .22em);overflow:visible;transform-origin:50% 100%;animation:tt-lick var(--t) ease-in-out var(--d) infinite alternate}
-.tt-core {transform-box:fill-box;transform-origin:50% 100%;animation:tt-core .5s ease-in-out var(--d) infinite alternate}
-.tt-ember {position:absolute;bottom:100%;width:.24em;height:.24em;border-radius:50%;background:#ff7a1f;opacity:0;animation:tt-ember var(--t) ease-out var(--d) infinite}
-@keyframes tt-lick {0%{transform:scaleY(.68) skewX(7deg)}45%{transform:scaleY(1.12) skewX(-5deg)}100%{transform:scaleY(.86) skewX(-10deg)}}
-@keyframes tt-core {from{transform:scaleY(.7)}to{transform:scaleY(1.08)}}
-@keyframes tt-ember {0%{opacity:0;transform:translate(0,.2em)}25%{opacity:1}100%{opacity:0;transform:translate(.35em,-1.7em) scale(.4)}}
-
-/* Gold: a polished plate, light sweeping across it, stars catching on the edges. */
-.tt-gold {margin-block:.2em}
-.tt-gold .tt-plate {color:#132144;background:linear-gradient(#fff0a3,#ffcf3a 48%,#eea41c 52%,#ffd95e);box-shadow:inset 0 0 0 .1em #fff6c9}
-.tt-gold .tt-plate::after {content:"";position:absolute;inset-block:-20%;left:0;width:35%;background:linear-gradient(90deg,transparent,#fffffff0,transparent);animation:tt-shine 2.8s ease-in-out infinite}
-.tt-gold .tt-fx {z-index:1}
-.tt-star {position:absolute;overflow:visible;animation:tt-star 2s ease-in-out var(--d) infinite}
-@keyframes tt-shine {0%,25%{transform:translateX(-120%) skewX(-20deg)}75%,100%{transform:translateX(420%) skewX(-20deg)}}
-@keyframes tt-star {0%,100%{transform:scale(0) rotate(-30deg)}45%,60%{transform:scale(1) rotate(10deg)}}
-
-/* Volt: current crawls along both edges in hard steps while the bolts jolt. */
-.tt-volt {margin:.3em .55em;max-width:calc(100% - 1.1em)}
-.tt-volt .tt-plate {color:#fff;background:linear-gradient(#6d3df0,#3c1a9e);animation:tt-hum 1.1s steps(1) infinite}
-.tt-volt .tt-fx {z-index:1}
-.tt-arc {position:absolute;inset-inline:.5em;width:calc(100% - 1em);height:.6em;overflow:visible;fill:none;stroke:#5ff0ff;stroke-width:1.6;stroke-linejoin:round;opacity:0;animation:tt-arc 1.1s steps(1) var(--d) infinite}
-.tt-arc-top {top:-.25em}
-.tt-arc-bottom {bottom:-.25em}
-.tt-bolt {position:absolute;top:50%;height:1.75em;margin-top:-.9em;overflow:visible;animation:tt-jolt 1.1s steps(1) infinite}
-.tt-bolt-start {inset-inline-start:-.6em}
-.tt-bolt-end {inset-inline-end:-.6em;animation-delay:-.5s}
-@keyframes tt-arc {0%{opacity:1}14%{opacity:0}22%{opacity:.9;transform:scaleX(-1)}40%,100%{opacity:0}}
-@keyframes tt-jolt {0%,100%{transform:rotate(8deg)}12%{transform:rotate(-8deg) scale(1.18)}24%{transform:rotate(14deg) scale(1.05)}36%{transform:rotate(4deg)}}
-@keyframes tt-hum {0%,30%,100%{filter:none}8%{filter:brightness(1.35)}16%{filter:none}22%{filter:brightness(1.2)}}
-
-/* Just bought: the badge lands. */
-.title-land {animation:tt-land .55s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes tt-land {from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
-
+.title-tag {
+  --tt-ink:#142343; --tt-fill:#fff1d6; --tt-edge:#ad8e51; --tt-mark:#825b1c;
+  --tt-radius:.5em; --tt-shadow:transparent; --tt-motion:tt-nod; --tt-delay:0s;
+  position:relative;display:inline-flex;max-width:100%;min-width:0;vertical-align:middle;
+  font-family:'Alexandria Variable',system-ui,sans-serif;font-weight:800;line-height:1.45;
+  isolation:isolate;text-align:center;
+}
+.tt-plate {
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.28em;
+  max-width:100%;min-width:0;padding:.13em .43em .19em;color:var(--tt-ink);
+  background:var(--tt-fill);border:1px solid var(--tt-edge);border-radius:var(--tt-radius);
+  box-shadow:0 .12em 0 var(--tt-shadow);overflow:hidden;
+}
+.tt-text {position:relative;min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.tt-mark {
+  position:relative;flex:none;width:1em;height:1em;color:var(--tt-mark);
+  transform-origin:center;animation:var(--tt-motion) 4.5s ease-in-out var(--tt-delay) 1 both;
+}
+/* Each signature has its own silhouette, color story and single accent motion.
+   Only the mark moves, once, so the name and score never jump around. */
+.tt-ember {
+  --tt-ink:#fff1d6;--tt-fill:#a52c19;--tt-edge:#a52c19;--tt-mark:#ffd05a;
+  --tt-radius:.14em .7em .14em .7em;--tt-shadow:#e18b52;--tt-motion:tt-flare;
+}
+.tt-ember .tt-mark {fill:#fb853d}
+.tt-champion {
+  --tt-ink:#fff;--tt-fill:#142343;--tt-edge:#142343;--tt-mark:#f9e900;
+  --tt-radius:.25em;--tt-shadow:#99a5c0;--tt-motion:tt-lift;
+}
+.tt-champion .tt-mark {fill:#f9e900;stroke:#142343;stroke-width:1.5}
+.tt-victory {
+  --tt-ink:#142343;--tt-fill:#f9e900;--tt-edge:#142343;--tt-mark:#142343;
+  --tt-radius:1em .22em 1em .22em;--tt-shadow:#142343;--tt-motion:tt-turn;
+}
+.tt-victory .tt-mark {fill:#142343}
+.tt-pasha {
+  --tt-ink:#fff2cb;--tt-fill:#55283a;--tt-edge:#e9b961;--tt-mark:#f4d58a;
+  --tt-radius:1em;--tt-shadow:#b98539;--tt-motion:tt-lift;
+}
+.tt-pasha .tt-plate {box-shadow:inset 0 0 0 .1em #55283a,inset 0 0 0 .15em #a67848,0 .1em 0 #b98539;padding-inline:.54em}
+.tt-chief {
+  --tt-ink:#f1fff2;--tt-fill:#155650;--tt-edge:#155650;--tt-mark:#f3db9c;
+  --tt-radius:.08em .48em .08em .48em;--tt-shadow:#83b5a2;--tt-motion:tt-nod;
+}
+.tt-night {
+  --tt-ink:#fff;--tt-fill:#372a6c;--tt-edge:#9b87e4;--tt-mark:#f7da91;
+  --tt-radius:1em;--tt-shadow:#b7a5ef;--tt-motion:tt-glint;
+}
+.tt-volt {
+  --tt-ink:#142343;--tt-fill:#c8efff;--tt-edge:#3179a1;--tt-mark:#154f85;
+  --tt-radius:.25em .05em .25em .05em;--tt-shadow:#3179a1;--tt-motion:tt-zap;
+}
+.tt-volt .tt-mark {fill:#74c9ff}
+.tt-cheeky {
+  --tt-ink:#70254e;--tt-fill:#ffe0ec;--tt-edge:#a64873;--tt-mark:#a64873;
+  --tt-radius:.65em .65em .2em .65em;--tt-shadow:#c97599;--tt-motion:tt-wink;
+}
+.tt-luck {
+  --tt-ink:#145334;--tt-fill:#e0f6c9;--tt-edge:#498153;--tt-mark:#145334;
+  --tt-radius:.2em;--tt-shadow:#498153;--tt-motion:tt-roll;
+}
+.tt-neutral {--tt-motion:none}
+@keyframes tt-flare {0%,55%,100%{transform:none}12%{transform:scale(1.18) rotate(-8deg)}24%{transform:scale(.95)}36%{transform:scale(1.12) rotate(4deg)}}
+@keyframes tt-lift {0%,50%,100%{transform:none}15%{transform:translateY(-.15em)}30%{transform:translateY(.06em)}}
+@keyframes tt-turn {0%,50%,100%{transform:none}18%{transform:rotate(32deg) scale(1.12)}}
+@keyframes tt-nod {0%,50%,100%{transform:none}18%{transform:rotate(-12deg)}32%{transform:rotate(10deg)}}
+@keyframes tt-glint {0%,50%,100%{transform:none;opacity:1}20%{transform:scale(.75);opacity:.7}32%{transform:scale(1.18);opacity:1}}
+@keyframes tt-zap {0%,50%,100%{transform:none}12%{transform:translateX(-.12em)}24%{transform:translateX(.12em)}36%{transform:translateX(-.05em)}}
+@keyframes tt-wink {0%,50%,100%{transform:none}18%{transform:rotate(14deg) scaleY(.9)}32%{transform:rotate(-7deg)}}
+@keyframes tt-roll {0%,50%,100%{transform:none}15%{transform:rotate(15deg)}30%{transform:rotate(-15deg)}}
+.title-land {animation:tt-land .42s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes tt-land {from{transform:scale(.82);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce) {
-  .title-tag *,.title-tag .tt-plate::after,.title-land {animation:none}
-  .tt-arc:nth-of-type(1),.tt-arc:nth-of-type(4) {opacity:1}
+  .title-tag,.title-tag *,.title-land {animation:none!important}
 }
