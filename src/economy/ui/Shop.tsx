@@ -97,14 +97,14 @@ function ReactionTile({ id }: { id: string }) {
   const item = useItem(id)
   const reaction = getReaction(id)
   return (
-    <li className="relative">
+    <li className="flex flex-col items-center rounded-2xl bg-white pb-2 ring-2 ring-line">
       <button onClick={() => open(id)} aria-label={item.aria}
-        className="flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-7 ring-2 ring-line">
+        className="flex w-full flex-1 flex-col items-center gap-2 rounded-2xl p-3">
         <span className="[&_svg]:size-24">{reaction && <CollectionSticker kind={reaction.kind} />}</span>
         <strong className="text-sm">{item.name}</strong>
         <Cost item={item} />
       </button>
-      {reaction && <StickerSound kind={reaction.kind} name={item.name} />}
+      {reaction && <StickerSound kind={reaction.kind} name={item.name} detail />}
     </li>
   )
 }
