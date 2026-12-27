@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
-import { Inventory } from './Inventory'
-import { ItemSheet } from './ItemSheet'
-import { Shop } from './Shop'
-import { ShopProvider, useShop } from './shopStore'
+import { Inventory } from '@/economy/ui/Inventory'
+import { ItemSheet } from '@/economy/ui/ItemSheet'
+import { Shop } from '@/economy/ui/Shop'
+import { ShopProvider, useShop } from '@/economy/ui/shopStore'
 
 const PRESETS = [0, 70, 75, 200, 500]
 

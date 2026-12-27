@@ -97,3 +97,17 @@ export const FIELD_LABEL: Record<string, string> = {
   options: 'الخيارات',
   source: 'المصدر',
 }
+
+export interface CatalogRow {
+  sku: string
+  slot: string
+  name: string
+  tier: 'standard' | 'premium'
+  price: number
+  version: number
+  active: boolean
+  sort_order: number
+  updated_at: string
+  owners: number
+  equipped: number
+}

@@ -2,9 +2,10 @@ import { Unlock } from './Unlock'
 import { useEffect, useRef } from 'react'
 import { ArrowRight, CirclePlay, Gamepad2, Trophy, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
 import { missingFakka } from '@/economy/shopState'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
@@ -19,7 +20,9 @@ const EARN = [
 export function ItemSheet() {
   const s = useShop()
   const ref = useRef<HTMLDialogElement>(null)
-  const item = getFrame(s.selected)
+  // No price or balance to show until the first catalog answer arrives.
+  const item = s.status === 'ready' ? getFrame(s.selected) : undefined
+  const price = item ? s.priceOf(item.id) : 0
 
   useEffect(() => {
     const d = ref.current
@@ -28,10 +31,10 @@ export function ItemSheet() {
   }, [item])
 
   if (!item) return null
-  const missing = missingFakka(s.shop.balance, item.price)
+  const missing = missingFakka(s.shop.balance, price)
   const owned = s.shop.owned.includes(item.id)
   const equipped = s.shop.equipped === item.id
-  const after = s.shop.balance - item.price
+  const after = s.shop.balance - price
   const earning = s.sheet === 'earn'
 
   return (
@@ -54,15 +57,21 @@ export function ItemSheet() {
           <section aria-label="طرق جمع فكّة">
             <p className="text-lg font-bold">ألمّ فكّة إزاي؟</p>
             <ul className="divide-y divide-line">
-              {EARN.map(({ icon: Icon, title, copy }) => (
+              {EARN.filter(e => s.ads || e.icon !== CirclePlay).map(({ icon: Icon, title, copy }) => (
                 <li key={title} className="flex gap-3 py-3">
                   <Icon size={22} className="mt-1 shrink-0" />
                   <div><strong className="text-sm">{title}</strong><p className="mt-1 text-sm leading-6 text-ink-soft">{copy}</p></div>
                 </li>
               ))}
             </ul>
-            <p className="mb-2 rounded-xl bg-bg p-3 text-xs leading-5 text-ink-soft">للمعاينة بس: الزرار ده بيحاكي مكافأة ماتش جديد.</p>
-            <Button block variant="secondary" size="md" onClick={() => s.earn(5)}>جرّب أكسب ٥ فكّة</Button>
+            {s.fixtures ? (
+              <>
+                <p className="mb-2 rounded-xl bg-bg p-3 text-xs leading-5 text-ink-soft">للمعاينة بس: الزرار ده بيحاكي مكافأة ماتش جديد.</p>
+                <Button block variant="secondary" size="md" onClick={() => s.earn(5)}>جرّب أكسب ٥ فكّة</Button>
+              </>
+            ) : (
+              <Button block variant="secondary" size="md" onClick={() => { s.keepSelection(); navigate('/') }}>العب ماتش</Button>
+            )}
           </section>
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
@@ -81,7 +90,7 @@ export function ItemSheet() {
             <div className="py-5"><FramedAvatar frameId={item.id} size="xl" /></div>
             <p className="text-sm text-ink-soft">{item.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
-              {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(item.price)}</bdi></>} />}
+              {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
               {!owned && missing === 0 && <Row label="هيفضل معاك" value={<bdi dir="ltr">{digits(after)}</bdi>} />}
             </dl>
@@ -99,7 +108,7 @@ export function ItemSheet() {
               </>
             ) : (
               <Button block disabled={s.pending} onClick={() => s.buy(item.id)}>
-                {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : `اشتريه بـ ${digits(item.price)} فكّة`}
+                {s.pending ? 'ثانية…' : s.error ? 'جرّب تاني' : `اشتريه بـ ${digits(price)} فكّة`}
               </Button>
             )}
             <Button block variant="ghost" size="md" disabled={s.pending} onClick={s.close}>مش دلوقتي</Button>

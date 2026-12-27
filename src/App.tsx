@@ -8,6 +8,8 @@ import { isConfigured } from '@/lib/supabase'
 import { Home } from '@/screens/Home'
 import { ProfileHub } from '@/screens/ProfileHub'
 import { RoomPage } from '@/screens/RoomPage'
+import { ShopPage } from '@/screens/ShopPage'
+import { FAKKA_ON } from '@/economy/fakka'
 
 // Admin code is loaded only when someone opens /admin, so players never download it.
 const AdminApp = lazy(() => import('@/admin/AdminApp'))
@@ -37,7 +39,9 @@ export default function App() {
         <ProfileGate key={route.name} edit={route.name === 'profile-edit'} onEditSaved={() => navigate('/profile')}>
           {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
             ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
-            : <Home mode={route.name} profile={profile}/>}
+            : (route.name === 'shop' || route.name === 'inventory') && FAKKA_ON
+              ? <ShopPage view={route.name} profile={profile}/>
+              : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile} isGuest={isGuest}/>}
         </ProfileGate>
       )}
     </MotionConfig>

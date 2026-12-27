@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FrameId } from '@/economy/frames'
+import { FRAMES, getFrame } from '@/economy/frames'
 import { addFakka, equip, purchase, unequip, type ShopFailure, type ShopState } from '@/economy/shopState'
 
-/** Local fixture state shared by الكشك, the item sheet and مقتنياتي. No network, no persistence. */
+/** Store contract shared by الكشك, the item sheet and مقتنياتي. The fixture provider below is local only; the real one is RpcShopProvider. */
 export type View = 'shop' | 'inventory'
 export type SheetMode = 'item' | 'earn'
 export type Notice = { kind: 'bought' | 'equipped' | 'removed'; id: FrameId | null } | null
@@ -17,7 +18,7 @@ export const REQUEST_ERRORS: Record<ShopFailure | 'request_failed', string> = {
   request_failed: 'العملية متمّتش. رصيدك زي ما هو، جرّب تاني.',
 }
 
-interface Store {
+export interface Store {
   shop: ShopState
   view: View
   setView: (v: View) => void
@@ -38,9 +39,23 @@ interface Store {
   setFailNext: (v: boolean) => void
   setBalance: (n: number) => void
   reset: () => void
+  /** Frame ids offered right now (the server decides in production). */
+  items: readonly FrameId[]
+  /** Server price for an item (fixture: catalog price). */
+  priceOf: (id: FrameId) => number
+  /** Loading state of the catalog snapshot. */
+  status: 'loading' | 'ready' | 'error' | 'disabled'
+  reload: () => void
+  /** Preview-only controls (simulated earning, failure injection). Always false in production. */
+  fixtures: boolean
+  /** Remember the open item so coming back from earning reopens it. */
+  keepSelection: () => void
+  /** Ad placements are not live: hide them. */
+  ads: boolean
 }
 
-const Ctx = createContext<Store | null>(null)
+export const ShopContext = createContext<Store | null>(null)
+const Ctx = ShopContext
 export const useShop = () => {
   const s = useContext(Ctx)
   if (!s) throw new Error('useShop outside ShopProvider')
@@ -91,6 +106,7 @@ export function ShopProvider({ balance, start = 'shop', children }: { balance: n
     removeFrame: () => run(s => ({ ok: true, state: unequip(s) }), { kind: 'removed', id: null }),
     earn: n => setShop(s => addFakka(s, n)),
     setBalance: n => setShop(s => ({ ...s, balance: Math.max(0, n) })),
+    items: FRAMES.map(f => f.id), priceOf: id => getFrame(id)?.price ?? 0, status: 'ready', reload: () => {}, fixtures: true, ads: true, keepSelection: () => {},
     reset: () => { setShop(initial); setSelected(null); setError(null); setNotice(null); setPending(false); busy.current = false; setView('shop') },
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

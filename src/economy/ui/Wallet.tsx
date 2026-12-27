@@ -1,8 +1,32 @@
 import { useState, type RefObject } from 'react'
 import { X, Gamepad2, Trophy, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
-import { Coin } from './Balance'
+import { Coin } from './Coin'
 import { digits } from './digits'
 import { Button } from '@/components/ui/button'
+import { getFrame } from '@/economy/frames'
+import type { DailyLimits, WalletEntry } from '@/economy/types'
+
+/** Real wallet data. When given, it replaces the fixture ledger, counters and failure scenarios. */
+export interface WalletLive {
+  entries: WalletEntry[]
+  limits: DailyLimits | null
+  failed: boolean
+  loading: boolean
+  retry: () => void
+  /** Present while an older page exists. */
+  more: (() => void) | null
+  /** Optional shortcut to الكشك. */
+  openShop?: () => void
+}
+
+const when = (iso: string) =>
+  new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+
+function describe(e: WalletEntry) {
+  if (e.kind === 'purchase') return { icon: Gift, title: 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
+  if (e.kind === 'ad') return { icon: CirclePlay, title: e.doubled ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
+  return { icon: Gamepad2, title: Number(e.components.welcome) > 0 ? 'أول ماتش' : 'مكافأة ماتش' }
+}
 
 const ledger = [
   { icon: CirclePlay, title: 'اتفرّجت على إعلان', time: 'النهارده · ٩:٣٠ م', value: 20 },
@@ -15,30 +39,33 @@ export function Wallet({
   amount,
   guest,
   scenario,
+  live,
 }: {
   dialog: RefObject<HTMLDialogElement | null>
   amount: number
   guest: boolean
   scenario: string
+  live?: WalletLive
 }) {
   const [methods, setMethods] = useState(false)
-  const [failed, setFailed] = useState(scenario === 'error')
+  const [localFailed, setFailed] = useState(scenario === 'error')
+  const failed = live ? live.failed : localFailed
   const capped = scenario === 'capped'
-  const ads = scenario !== 'unavailable' && scenario !== 'offline'
-  const empty = amount === 0
+  const ads = !live && scenario !== 'unavailable' && scenario !== 'offline'
+  const empty = live ? live.entries.length === 0 : amount === 0
   const entries = [
     {
       icon: Gamepad2,
       title: 'كمّل ماتشات',
       copy: '٢٠، ١٥، ١٠، ١٠، ٥ فكّة بالترتيب. الماتشات مع بوتات مبتتحسبش.',
-      left: empty ? 5 : 3,
+      left: live?.limits ? live.limits.games.remaining : empty ? 5 : 3,
       max: 5,
     },
     {
       icon: Trophy,
       title: 'اطلع الأول',
       copy: '١٠ فكّة لكل فوز، حتى لو خلّصت مكافآت الماتشات.',
-      left: 3,
+      left: live?.limits ? live.limits.wins.remaining : 3,
       max: 3,
     },
     ...(ads
@@ -53,6 +80,9 @@ export function Wallet({
         ]
       : []),
   ]
+  const rows = live
+    ? live.entries.map(e => ({ ...describe(e), time: when(e.posted_at), value: e.delta }))
+    : ledger
   return (
     <dialog
       ref={dialog}
@@ -132,10 +162,12 @@ export function Wallet({
           ) : failed ? (
             <div role="alert" className="space-y-3 py-5 text-center">
               السجل محمّلش.
-              <Button block variant="secondary" onClick={() => setFailed(false)}>
+              <Button block variant="secondary" onClick={() => (live ? live.retry() : setFailed(false))}>
                 جرّب تاني
               </Button>
             </div>
+          ) : live?.loading && empty ? (
+            <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>
           ) : empty ? (
             <p className="py-8 text-center text-sm">
               <History className="mx-auto mb-3" />
@@ -143,8 +175,8 @@ export function Wallet({
             </p>
           ) : (
             <ul className="divide-y divide-line">
-              {ledger.map(({ title, time, value, icon: Icon }) => (
-                <li key={time} className="flex items-center gap-3 py-3">
+              {rows.map(({ title, time, value, icon: Icon }) => (
+                <li key={time + title + value} className="flex items-center gap-3 py-3">
                   <span className="rounded-xl bg-bg p-2">
                     <Icon size={21} />
                   </span>
@@ -152,12 +184,18 @@ export function Wallet({
                     <strong className="text-sm">{title}</strong>
                     <p className="mt-1 text-xs text-ink-soft">{time}</p>
                   </div>
-                  <bdi dir="ltr" className="ms-auto font-bold text-success">
-                    +{digits(value)}
+                  <bdi dir="ltr" className={value < 0 ? 'ms-auto font-bold text-error' : 'ms-auto font-bold text-success'}>
+                    {value < 0 ? '−' : '+'}{digits(Math.abs(value))}
                   </bdi>
                 </li>
               ))}
             </ul>
+          )}
+          {!methods && live?.more && (
+            <Button block variant="ghost" size="md" onClick={live.more}>أقدم من كده</Button>
+          )}
+          {live?.openShop && (
+            <Button block variant="secondary" size="md" className="mt-3" onClick={live.openShop}>افتح الكشك</Button>
           )}
         </div>
       </div>

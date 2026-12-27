@@ -1,6 +1,6 @@
 import { Leaderboard } from '@/components/Leaderboard'
 import { FRAMES } from '@/economy/frames'
-import { useShop } from './shopStore'
+import { useShop } from '@/economy/ui/shopStore'
 
 export function Standings() {
   const { shop } = useShop()

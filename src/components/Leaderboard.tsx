@@ -2,7 +2,8 @@ import './framedStandings.css'
 import { AvatarFrame } from './AvatarFrame'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { FAKKA_ON } from '@/economy/fakka'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
 import { RANK_SWAP_MS, roundRanking } from '@/lib/ranking'
@@ -25,7 +26,7 @@ function Score({ value }: { value: number }) {
 
 export function Leaderboard({
   players,
-  frames,
+  frames: framesProp,
   enhancedFrames = true,
   meId,
   gained,
@@ -43,6 +44,11 @@ export function Leaderboard({
   onSelect?: (player: PlayerView) => void
 }) {
   const reduce = useReducedMotion()
+  // Room-mates' equipped frames come with the snapshot; callers may still pass their own map.
+  const frames = useMemo(
+    () => framesProp ?? (FAKKA_ON && players.some(p => p.frame) ? Object.fromEntries(players.map(p => [p.id, p.frame ?? null])) : undefined),
+    [framesProp, players],
+  )
   const [stage, setStage] = useState(animateScores && !reduce ? 0 : 2)
   useEffect(() => {
     if (!animateScores || reduce) return
