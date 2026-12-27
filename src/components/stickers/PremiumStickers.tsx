@@ -14,10 +14,10 @@ export const premiumLabels: Record<PremiumKind, string> = {
   croc: 'مش قادر',
 }
 
-const INK = '#2b1633'
+export const INK = '#2b1633'
 
 /** White die-cut edge: the silhouette painted twice, a thin dark line under a thicker white one. */
-function DieCut({ id, children }: { id: string; children: ReactNode }) {
+export function DieCut({ id, children }: { id: string; children: ReactNode }) {
   return (
     <>
       <defs><g id={id} strokeLinejoin="round">{children}</g></defs>
@@ -27,7 +27,7 @@ function DieCut({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-function Svg({ kind, children }: { kind: PremiumKind; children: ReactNode }) {
+export function Svg({ kind, children }: { kind: string; children: ReactNode }) {
   return (
     <svg width="23" height="23" viewBox="0 0 200 200" aria-hidden="true" className={`ps ps-${kind}`}
       fill="none" stroke={INK} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round">
