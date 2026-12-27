@@ -67,6 +67,36 @@ with sync_playwright() as p:
 
     # --- Shop: the الاستيكرات tab, an animated preview, a purchase and the two actions.
     a.goto(BASE + "/shop")
+    # Swiping sideways moves between the tabs (right to left: frames, titles, stickers).
+    touch = a.context.new_cdp_session(a)
+
+    def swipe(dx, dy=0):
+        x, y = 200, 520
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for i in range(1, 6):
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * i / 5, "y": y + dy * i / 5}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        a.wait_for_timeout(350)
+
+    def tab_is(name):
+        expect(a.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+
+    tab_is("إطارات")
+    swipe(80, 60)
+    tab_is("إطارات")  # mostly vertical: a scroll, not a swipe
+    swipe(-120)
+    tab_is("ألقاب")
+    swipe(-120)
+    tab_is("الاستيكرات")
+    swipe(-120)
+    tab_is("الاستيكرات")
+    swipe(120)
+    tab_is("ألقاب")
+    swipe(120)
+    tab_is("إطارات")
+    swipe(120)
+    tab_is("إطارات")
+    ok("swipe left and right moves between the shop tabs and stops at both ends")
     a.get_by_role("tab", name="الاستيكرات").click()
     expect(a.locator("main li button")).to_have_count(6)
     no_overflow(a, "stickers tab")
