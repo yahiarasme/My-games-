@@ -1,50 +1,49 @@
-/* Title badges. Everything is in em so one badge works from a standings row to the shop sheet.
-   Only transforms and opacity move. */
-/* In a layer so a Tailwind text size on the badge wins. */
 @layer components {.title-tag {font-size:.75rem}}
-.title-tag {position:relative;display:inline-flex;max-width:100%;font-weight:800;line-height:1.45;isolation:isolate}
-.tt-fx {position:absolute;inset:0;z-index:-1;pointer-events:none}
-.tt-plate {position:relative;display:block;min-width:0;max-width:100%;overflow:hidden;border-radius:.65em;border:.13em solid #132144;padding:0 .7em}
-.tt-text {position:relative;z-index:1;display:block;padding-block:.12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title-tag {
+  --phase:0s;
+  display:inline-flex;max-width:100%;min-width:0;font-weight:800;line-height:1.45;
+}
+.title-tag:is([data-title="title-mahadesh"],[data-title="title-rayes"],[data-title="title-ghaltan"]) {--phase:-.87s}
+.title-tag:is([data-title="title-aksab"],[data-title="title-prince"],[data-title="title-hazz"]) {--phase:-1.64s}
+.tt-plate {
+  position:relative;isolation:isolate;display:block;min-width:0;max-width:100%;
+  overflow:hidden;border-radius:.65em;border:.13em solid #132144;padding:0 .65em;
+  color:#132144;
+}
+.tt-fx {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.tt-text {position:relative;display:block;padding-block:.14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Fire: tongues stand on the top edge and lick upwards, embers break off. */
-.tt-fire {margin-top:1.2em}
-.tt-fire .tt-plate {color:#132144;background:linear-gradient(#ff8a2b,#ffd24a 75%)}
-.tt-flame {position:absolute;bottom:calc(100% - .22em);overflow:visible;transform-origin:50% 100%;animation:tt-lick var(--t) ease-in-out var(--d) infinite alternate}
-.tt-core {transform-box:fill-box;transform-origin:50% 100%;animation:tt-core .5s ease-in-out var(--d) infinite alternate}
-.tt-ember {position:absolute;bottom:100%;width:.24em;height:.24em;border-radius:50%;background:#ff7a1f;opacity:0;animation:tt-ember var(--t) ease-out var(--d) infinite}
-@keyframes tt-lick {0%{transform:scaleY(.68) skewX(7deg)}45%{transform:scaleY(1.12) skewX(-5deg)}100%{transform:scaleY(.86) skewX(-10deg)}}
-@keyframes tt-core {from{transform:scaleY(.7)}to{transform:scaleY(1.08)}}
-@keyframes tt-ember {0%{opacity:0;transform:translate(0,.2em)}25%{opacity:1}100%{opacity:0;transform:translate(.35em,-1.7em) scale(.4)}}
+/* Backlit amber centre, rolling fire confined to the lower edge. */
+.tt-fire .tt-plate {background:linear-gradient(#ff8a2b,#ffca50 32%,#ffda68 62%,#ff8a20);box-shadow:inset 0 0 .22em #ff5624}
+.tt-fireline {position:absolute;bottom:0;left:0;width:200%;max-width:none;height:62%;transform-origin:bottom;fill:#ff4d1c;opacity:.8;animation:tt-drift 4.8s linear infinite,tt-breathe 1.57s ease-in-out infinite}
+.tt-front {height:45%;fill:#ffe049;opacity:1;animation-direction:reverse,alternate;animation-duration:3.6s,1.1s}
+.tt-fire .tt-text {text-shadow:0 0 .14em #ffda64}
+@keyframes tt-drift {to{translate:-50% 0}}
+@keyframes tt-breathe {0%,100%{scale:1 .72}45%{scale:1 1}75%{scale:1 .84}}
 
-/* Gold: a polished plate, light sweeping across it, stars catching on the edges. */
-.tt-gold {margin-block:.2em}
-.tt-gold .tt-plate {color:#132144;background:linear-gradient(#fff0a3,#ffcf3a 48%,#eea41c 52%,#ffd95e);box-shadow:inset 0 0 0 .1em #fff6c9}
-.tt-gold .tt-plate::after {content:"";position:absolute;inset-block:-20%;left:0;width:35%;background:linear-gradient(90deg,transparent,#fffffff0,transparent);animation:tt-shine 2.8s ease-in-out infinite}
-.tt-gold .tt-fx {z-index:1}
-.tt-star {position:absolute;overflow:visible;animation:tt-star 2s ease-in-out var(--d) infinite}
-@keyframes tt-shine {0%,25%{transform:translateX(-120%) skewX(-20deg)}75%,100%{transform:translateX(420%) skewX(-20deg)}}
-@keyframes tt-star {0%,100%{transform:scale(0) rotate(-30deg)}45%,60%{transform:scale(1) rotate(10deg)}}
+/* Two bands of light travel across the metal under the lettering. */
+.tt-gold .tt-plate {background:linear-gradient(174deg,#fff0a3,#ffcf3a 46%,#efa51a 51%,#ffd95e 81%,#fff2a8);box-shadow:inset 0 0 0 .1em #fff6c9}
+.tt-reflection {position:absolute;inset:-20% 0;background:linear-gradient(95deg,transparent 12%,#fff9cb88 34%,#fffef0e0 44%,transparent 52% 56%,#fff9cb99 61%,transparent 72%);animation:tt-sheen 3.65s ease-in-out infinite}
+.tt-glint {position:absolute;top:12%;left:7%;width:.47em;height:.47em;background:white;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tt-polish 3.65s ease-in-out infinite}
+.tt-glint.tt-late {left:auto;right:6%;top:auto;bottom:12%;animation-delay:calc(var(--phase) + .67s)}
+@keyframes tt-sheen {0%,8%{transform:translateX(-110%) skewX(-16deg)}62%,100%{transform:translateX(110%) skewX(-16deg)}}
+@keyframes tt-polish {0%,15%,42%,100%{opacity:0;transform:scale(.3)}27%{opacity:1;transform:scale(1.1)}}
 
-/* Volt: current crawls along both edges in hard steps while the bolts jolt. */
-.tt-volt {margin:.3em .55em;max-width:calc(100% - 1.1em)}
-.tt-volt .tt-plate {color:#fff;background:linear-gradient(#6d3df0,#3c1a9e);animation:tt-hum 1.1s steps(1) infinite}
-.tt-volt .tt-fx {z-index:1}
-.tt-arc {position:absolute;inset-inline:.5em;width:calc(100% - 1em);height:.6em;overflow:visible;fill:none;stroke:#5ff0ff;stroke-width:1.6;stroke-linejoin:round;opacity:0;animation:tt-arc 1.1s steps(1) var(--d) infinite}
-.tt-arc-top {top:-.25em}
-.tt-arc-bottom {bottom:-.25em}
-.tt-bolt {position:absolute;top:50%;height:1.75em;margin-top:-.9em;overflow:visible;animation:tt-jolt 1.1s steps(1) infinite}
-.tt-bolt-start {inset-inline-start:-.6em}
-.tt-bolt-end {inset-inline-end:-.6em;animation-delay:-.5s}
-@keyframes tt-arc {0%{opacity:1}14%{opacity:0}22%{opacity:.9;transform:scaleX(-1)}40%,100%{opacity:0}}
-@keyframes tt-jolt {0%,100%{transform:rotate(8deg)}12%{transform:rotate(-8deg) scale(1.18)}24%{transform:rotate(14deg) scale(1.05)}36%{transform:rotate(4deg)}}
-@keyframes tt-hum {0%,30%,100%{filter:none}8%{filter:brightness(1.35)}16%{filter:none}22%{filter:brightness(1.2)}}
-
-/* Just bought: the badge lands. */
-.title-land {animation:tt-land .55s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes tt-land {from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
-
+/* A perimeter highlight follows the rounded inside edge. */
+.tt-volt .tt-plate {color:white;background:linear-gradient(#6d3df0,#3c1a9e);box-shadow:inset 0 0 .12em #79efff}
+.tt-current {position:absolute;inset:0;width:100%;height:100%;stroke:#81faff;stroke-width:1.3;stroke-linejoin:round;opacity:.32;animation:tt-pulse 3.2s ease-in-out infinite}
+.tt-volt .tt-text {text-shadow:0 .05em .12em #241050}
+.tt-charge {display:none}
+@supports (offset-path:inset(1px round 5px)) {
+  .tt-charge {display:block;position:absolute;top:0;left:0;width:1.45em;height:.1em;border-radius:100%;background:#efffff;box-shadow:0 0 .18em .05em #5ff0ff;offset-path:inset(.08em round .45em);animation:tt-circuit 3.2s linear infinite}
+  .tt-charge.tt-late {animation-delay:calc(var(--phase) - 1.6s)}
+}
+@keyframes tt-circuit {to{offset-distance:100%}}
+@keyframes tt-pulse {0%,45%,100%{opacity:.18}14%,66%{opacity:.8}23%,77%{opacity:.34}}
+.tt-fx :is(.tt-fireline,.tt-reflection,.tt-glint,.tt-current,.tt-charge):not(.tt-late) {animation-delay:var(--phase)}
+.title-land {animation:tt-land .45s ease-out both}
+@keyframes tt-land {from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce) {
-  .title-tag *,.title-tag .tt-plate::after,.title-land {animation:none}
-  .tt-arc:nth-of-type(1),.tt-arc:nth-of-type(4) {opacity:1}
+  .title-tag .tt-fx *,.title-land {animation:none}
+  .tt-reflection {opacity:.4}
 }
