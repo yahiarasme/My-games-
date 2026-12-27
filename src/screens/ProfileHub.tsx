@@ -116,7 +116,7 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
 
     {FAKKA_ON && <div className="chunky flex items-center justify-between gap-2 bg-surface p-3">
       <h2 className="font-bold">رصيدك من فكّة</h2>
-      <WalletBalance isGuest={isGuest} />
+      <WalletBalance />
       <Button variant="secondary" size="sm" onClick={() => navigate('/shop')}>الكشك</Button>
       <Button variant="secondary" size="sm" onClick={() => navigate('/shop/inventory')}>مقتنياتي</Button>
     </div>}
