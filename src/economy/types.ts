@@ -25,7 +25,7 @@ export interface DailyLimits {
 
 export interface CatalogItem {
   sku: string
-  slot: 'frame'
+  slot: 'frame' | 'title'
   name: string
   tier: 'standard' | 'premium'
   price: number
@@ -33,14 +33,14 @@ export interface CatalogItem {
   owned: boolean
   equipped: boolean
 }
-export interface CatalogSnapshot { balance: number; items: CatalogItem[]; equipped: { frame: string | null } }
+export interface CatalogSnapshot { balance: number; items: CatalogItem[]; equipped: { frame: string | null; title: string | null } }
 export interface PurchaseResult {
   replayed: boolean
   sku: string
   balance: number
   receipt: { receipt_id: string; seq: number; delta: number; price: number; balance_after: number; posted_at: string }
 }
-export interface EquipResult { equipped: { frame: string | null } }
+export interface EquipResult { equipped: { frame: string | null; title: string | null } }
 
 export type MatchReward =
   | { state: 'none' }

@@ -1,5 +1,6 @@
 import './framedStandings.css'
 import { AvatarFrame } from './AvatarFrame'
+import { TitleTag } from './TitleTag'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -81,9 +82,12 @@ export function Leaderboard({
             {(() => {
               const who = <>
                 {frames?.[p.id] ? <AvatarFrame frameId={frames[p.id]}><PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" /></AvatarFrame> : <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="border border-black/15" />}
-                <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">
-                  {p.display_name}
-                  {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
+                <span className="flex min-w-0 flex-1 flex-col items-start">
+                  <span className="max-w-full truncate text-start text-sm font-semibold">
+                    {p.display_name}
+                    {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}
+                  </span>
+                  {FAKKA_ON && p.title && <TitleTag title={p.title} />}
                 </span>
               </>
               return onSelect

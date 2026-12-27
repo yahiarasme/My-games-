@@ -2,12 +2,15 @@ import { Unlock } from './Unlock'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/cn'
 import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
+import { isTitleId } from '@/economy/titles'
 import { missingFakka } from '@/economy/shopState'
 import { Coin } from './Coin'
 import { EarnCards } from './EarnCards'
 import { digits } from './digits'
+import { TitleTag } from '@/components/TitleTag'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 
@@ -16,21 +19,28 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const s = useShop()
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
-  const item = s.status === 'ready' ? getFrame(s.selected) : undefined
+  const isTitle = isTitleId(s.selected)
+  const frame = s.status === 'ready' && !isTitle ? getFrame(s.selected) : undefined
+  const titleName = s.status === 'ready' && isTitle && s.selected ? s.nameOf(s.selected) : ''
+  const item = frame ? { id: frame.id, name: frame.name } : titleName ? { id: s.selected!, name: titleName } : undefined
   const price = item ? s.priceOf(item.id) : 0
+  const what = isTitle ? 'اللقب' : 'الإطار'
 
   const covered = !!earn?.covered
+  const has = !!item
   useEffect(() => {
     const d = ref.current
     // A real ad closes the sheet to be visible. Bring it back when the ad ends.
-    if (item && !covered && d && !d.open) d.showModal()
-    if (!item && d?.open) d.close()
-  }, [item, covered])
+    if (has && !covered && d && !d.open) d.showModal()
+    if (!has && d?.open) d.close()
+  }, [has, covered])
 
   if (!item) return null
   const missing = missingFakka(s.shop.balance, price)
   const owned = s.shop.owned.includes(item.id)
-  const equipped = s.shop.equipped === item.id
+  const equipped = s.shop.equipped === item.id || s.shop.title === item.id
+  const wear = () => (isTitle ? s.equipTitle(item.id) : s.equipFrame(item.id))
+  const takeOff = () => (isTitle ? s.removeTitle() : s.removeFrame())
   const after = s.shop.balance - price
   const earning = s.sheet === 'earn'
 
@@ -65,20 +75,22 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
-            {s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
+            {isTitle
+              ? <TitleTag title={{ sku: item.id, name: item.name }} className={cn('my-6 text-3xl', s.notice.kind === 'bought' && 'title-land')} />
+              : s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
             <p className="text-lg font-bold">
-              {s.notice.kind === 'bought' ? 'الإطار بقى بتاعك!' : s.notice.kind === 'equipped' ? 'لبست الإطار' : 'شيلت الإطار'}
+              {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
             <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
             {s.notice.kind === 'bought' && !equipped && (
-              <Button block disabled={s.pending} onClick={() => s.equipFrame(item.id)}>البسه دلوقتي</Button>
+              <Button block disabled={s.pending} onClick={wear}>البسه دلوقتي</Button>
             )}
             <Button block variant="secondary" size="md" onClick={s.close}>تمام</Button>
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className="py-5"><FramedAvatar frameId={item.id} size="xl" /></div>
-            <p className="text-sm text-ink-soft">{item.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <div className="py-5">{isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            <p className="text-sm text-ink-soft">{isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
@@ -87,9 +99,9 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
             {s.error && <p role="alert" className="w-full rounded-xl bg-bg p-3 text-sm font-semibold text-error">{s.error}</p>}
             {owned ? (
               equipped ? (
-                <Button block variant="secondary" disabled={s.pending} onClick={() => s.removeFrame()}>{s.pending ? 'ثانية…' : 'شيل الإطار'}</Button>
+                <Button block variant="secondary" disabled={s.pending} onClick={takeOff}>{s.pending ? 'ثانية…' : isTitle ? 'شيل اللقب' : 'شيل الإطار'}</Button>
               ) : (
-                <Button block disabled={s.pending} onClick={() => s.equipFrame(item.id)}>{s.pending ? 'ثانية…' : 'البسه'}</Button>
+                <Button block disabled={s.pending} onClick={wear}>{s.pending ? 'ثانية…' : 'البسه'}</Button>
               )
             ) : missing > 0 ? (
               <>

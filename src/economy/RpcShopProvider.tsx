@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { errorMessage } from '@/lib/errors'
-import { buyFrame, loadCatalog, retryCatalog, useCatalog, wearFrame } from './catalogStore'
+import { buyItem, loadCatalog, retryCatalog, useCatalog, wearFrame, wearTitle } from './catalogStore'
 import type { FrameId } from './frames'
 import { useBalance, useOwner } from './ownerSync'
 import { ShopContext, type Notice, type SheetMode, type Store, type View } from './ui/shopStore'
@@ -10,7 +10,7 @@ const KEEP = 'fakka-selected'
 /** Real shop screen state. Balance, ownership and the equipped frame come from catalogStore, which mirrors the server. */
 export function RpcShopProvider({ start = 'shop', children }: { start?: View; children: ReactNode }) {
   const owner = useOwner()
-  const { items, frame, status } = useCatalog()
+  const { items, frame, title, status } = useCatalog()
   const balance = useBalance()
   const [view, setView] = useState<View>(start)
   const [selected, setSelected] = useState<FrameId | null>(null)
@@ -46,7 +46,8 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     balance: balance ?? 0,
     owned: items.filter(i => i.owned).map(i => i.sku),
     equipped: frame,
-  }), [balance, items, frame])
+    title,
+  }), [balance, items, frame, title])
 
   const run = async (work: () => Promise<boolean>, done: Notice) => {
     if (busy.current) return
@@ -68,12 +69,15 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     open: id => { setSelected(id); setSheet('item'); setError(null); setNotice(null) },
     close: () => { if (busy.current) return; setSelected(null); setError(null); setNotice(null); void loadCatalog() },
     clearError: () => setError(null),
-    buy: id => run(() => buyFrame(id), { kind: 'bought', id }),
+    buy: id => run(() => buyItem(id), { kind: 'bought', id }),
     equipFrame: id => run(() => wearFrame(id), { kind: 'equipped', id }),
     removeFrame: () => run(() => wearFrame(null), { kind: 'removed', id: null }),
+    equipTitle: id => run(() => wearTitle(id), { kind: 'equipped', id }),
+    removeTitle: () => run(() => wearTitle(null), { kind: 'removed', id: null }),
     earn: () => {}, setBalance: () => {}, failNext: false, setFailNext: () => {}, reset: () => {},
     items: items.map(i => i.sku),
     priceOf: id => items.find(i => i.sku === id)?.price ?? 0,
+    nameOf: id => items.find(i => i.sku === id)?.name ?? '',
     status, reload: retryCatalog,
     fixtures: false,
     keepSelection: () => { try { if (selected) sessionStorage.setItem(KEEP, selected) } catch { /* optional */ } },
