@@ -1,3 +1,4 @@
+import { StickerSound } from './StickerSound'
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -96,13 +97,14 @@ function ReactionTile({ id }: { id: string }) {
   const item = useItem(id)
   const reaction = getReaction(id)
   return (
-    <li>
+    <li className="relative">
       <button onClick={() => open(id)} aria-label={item.aria}
-        className="flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 ring-2 ring-line">
+        className="flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-7 ring-2 ring-line">
         <span className="[&_svg]:size-24">{reaction && <CollectionSticker kind={reaction.kind} />}</span>
         <strong className="text-sm">{item.name}</strong>
         <Cost item={item} />
       </button>
+      {reaction && <StickerSound kind={reaction.kind} name={item.name} />}
     </li>
   )
 }

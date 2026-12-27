@@ -1,3 +1,4 @@
+import { StickerSound } from './StickerSound'
 import { Unlock } from './Unlock'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, X } from 'lucide-react'
@@ -101,7 +102,8 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className="py-5">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            <div className={isReaction ? "pt-2" : "py-5"}>{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
             <p className="text-sm text-ink-soft">{isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}

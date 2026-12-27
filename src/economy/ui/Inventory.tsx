@@ -1,3 +1,4 @@
+import { StickerSound } from './StickerSound'
 import { useState } from 'react'
 import type { ReactionKind } from '@/lib/types'
 import { ArrowRight, Check } from 'lucide-react'
@@ -86,7 +87,8 @@ export function Inventory() {
               <li key={e.slot} className="relative" data-drop-slot={e.slot}>
                 <StickerTile kind={e.kind} label={`${e.name}، اضغط تغيّره`} onClick={() => openStickerSheet({ slot: e.slot })} drop={dropOn === 'slot:' + e.slot}
                   pop={st.changed?.slot === e.slot && st.changed.kind === e.kind && st.changed.at !== seenChange}
-                  className="ring-ink" key={e.kind + (st.changed?.at ?? 0)} />
+                  className="pt-10 ring-ink" key={e.kind + (st.changed?.at ?? 0)} />
+                <StickerSound key={e.kind} kind={e.kind} name={e.name} />
                 <DragHandle kind={e.kind} slot={e.slot} label={`اسحب ${e.name} على استيكر من الباقي`} disabled={moving} onDrop={dropped} />
               </li>
             ))}
@@ -101,7 +103,8 @@ export function Inventory() {
             <ul className="grid grid-cols-3 gap-2">
               {rest.map(o => (
                 <li key={o.kind} className="relative" data-drop-kind={o.kind}>
-                  <StickerTile kind={o.kind} onClick={() => openStickerSheet({ kind: o.kind })} drop={dropOn === 'kind:' + o.kind} />
+                  <StickerTile className="pt-10" kind={o.kind} onClick={() => openStickerSheet({ kind: o.kind })} drop={dropOn === 'kind:' + o.kind} />
+                  <StickerSound key={o.kind} kind={o.kind} name={o.name} />
                   <DragHandle kind={o.kind} slot={null} label={`اسحب ${o.name} على استيكر من اللي لابسهم`} disabled={moving} onDrop={dropped} />
                 </li>
               ))}

@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Preview sticker sounds from الكشك, sticker details and profile inventory without buying, swapping or changing room audio settings.
 - Swipe sideways in الكشك to move between إطارات, ألقاب and الاستيكرات (the tabs read right to left, so dragging right brings the next one in from the left).
 - Added six distinct premium sticker sounds during answer review, using the same mute and replay rules as free reactions.
 - Sticker experience for players: الكشك tab «الاستيكرات», مقتنياتي sections for worn and remaining stickers, a bottom sheet to replace a sticker, and the reaction picker now offers exactly the three worn stickers. Frontend only; uses migration 062.
