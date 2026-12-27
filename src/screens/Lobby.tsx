@@ -74,7 +74,7 @@ export function Lobby({
       screenKey="lobby"
       footer={
         isHost ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 pe-17">
             {error && (
               <p role="alert" className="text-center text-sm text-error">
                 {error}
@@ -85,7 +85,7 @@ export function Lobby({
             </Button>
           </div>
         ) : (
-          <p className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
+          <p className="me-17 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-surface text-ink-soft ring-1 ring-line">
             مستنيين الكبير يبدأ
             <span className="inline-flex gap-1" aria-hidden>
               {[0, 1, 2].map((i) => (
@@ -172,10 +172,9 @@ export function Lobby({
                       )}
                     </span>
                   </span>
-                  <span title={p.display_name} className={cn('min-w-0 truncate text-sm', p.id === me.player_id && 'font-bold')}>
+                  <span title={p.display_name} className={cn('min-w-0 flex-1 truncate text-sm', p.id === me.player_id && 'font-bold')}>
                     {p.display_name}
                   </span>
-                  {/* Beside the name, not at the far edge: the floating chat button sits there. */}
                   {FAKKA_ON && p.title && <TitleTag title={p.title} className="max-w-1/2 shrink-0" />}
                 </button>
               </motion.li>
