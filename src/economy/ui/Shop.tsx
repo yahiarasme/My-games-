@@ -119,12 +119,14 @@ const TAB_NOTE: Record<Tab, string> = {
 export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
   const [tab, setTab] = useState<Tab>(() => takeShopTab() ?? 'frame')
-  // Swipe sideways to move between the tabs. The tabs read right to left, so a swipe to the left goes to the next one.
+  // Swipe sideways to move between the tabs. The tabs read right to left, so the next one sits on the left
+  // and dragging the page to the right brings it in, the way pages turn in an Arabic app.
+  const [cameFrom, setCameFrom] = useState<'left' | 'right'>('left')
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swipe = (dx: number, dy: number) => {
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    const next = TABS[TABS.findIndex(t => t.id === tab) + (dx < 0 ? 1 : -1)]
-    if (next) setTab(next.id)
+    const next = TABS[TABS.findIndex(t => t.id === tab) + (dx > 0 ? 1 : -1)]
+    if (next) { setCameFrom(dx > 0 ? 'left' : 'right'); setTab(next.id) }
   }
   return (
     <>
@@ -135,11 +137,11 @@ export function Shop({ tools }: { tools?: ReactNode }) {
       </header>
       <div role="tablist" aria-label="أقسام الكشك" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
         {TABS.map(t => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => { setCameFrom(TABS.indexOf(t) > TABS.findIndex(x => x.id === tab) ? 'left' : 'right'); setTab(t.id) }}
             className={cn('min-h-11 rounded-full text-sm font-bold', tab === t.id ? 'bg-ink text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
-      <div key={tab} className="shop-swipe-in flex min-h-[60dvh] touch-pan-y flex-col gap-4"
+      <div key={tab} data-from={cameFrom} className="shop-swipe-in flex min-h-[60dvh] touch-pan-y flex-col gap-4"
         onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
         onTouchEnd={e => {
           const from = touch.current
