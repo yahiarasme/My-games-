@@ -8,21 +8,25 @@ import { Coin } from './Coin'
 import { digits } from './digits'
 
 /** Confirmed amounts from get_match_reward. When present, simulated scenarios and ad controls are not used. */
-export interface RewardLive { base: number; victory: number; welcome: number; total: number }
+export interface RewardLive { base: number; victory: number; welcome: number; total: number
+  /** The doubling offer for this receipt. Absent when there is nothing to double or ads are off. */
+  ad?: { amount: number; state: 'offer' | 'busy' | 'pending' | 'canceled' | 'offline' | 'retry' | 'quota' | 'verified'; watch: () => void }
+}
 
 export function Reward({ scenario, done, balance, receipt, live }: { scenario: string; done: (amount: number) => void; balance: number; receipt: string; live?: RewardLive }) {
-  const [state, setState] = useState(live ? '' : scenario)
+  const [simulated, setState] = useState(scenario)
+  const state: string = live ? live.ad?.state ?? '' : simulated
   const capped = live ? live.total === 0 : scenario === 'capped'
   const returning = scenario === 'returning'
-  const bonus = returning ? 15 : 30
+  const bonus = live ? live.ad?.amount ?? 0 : returning ? 15 : 30
   const extra = state === 'verified'
-  const total = live ? live.total : capped ? 0 : (returning ? 15 : 80) + (extra ? bonus : 0)
+  const total = live ? live.total + (extra ? bonus : 0) : capped ? 0 : (returning ? 15 : 80) + (extra ? bonus : 0)
   const first = useFirstSeen(capped ? null : (live ? 'fakka-reward:' : 'fakka-demo:') + receipt)
   const lines = live ? [
     { icon: Gift, text: 'هدية الترحيب', value: live.welcome },
     { icon: Gamepad2, text: 'كمّلت الماتش', value: live.base },
     { icon: Trophy, text: 'المركز الأول', value: live.victory },
-    { icon: CirclePlay, text: 'مضاعفة المكافأة', value: 0 },
+    { icon: CirclePlay, text: 'مضاعفة المكافأة', value: extra ? bonus : 0 },
   ] : [
     { icon: Gift, text: 'هدية الترحيب', value: returning || capped ? 0 : 50 },
     { icon: Gamepad2, text: 'كمّلت الماتش', value: capped ? 0 : returning ? 15 : 20 },
@@ -37,7 +41,7 @@ export function Reward({ scenario, done, balance, receipt, live }: { scenario: s
     quota: 'خلّصت إعلانات النهارده.',
     verified: 'المكافأة الإضافية وصلت!',
   }
-  const offer = !live && !capped && !['unavailable', 'pending', 'quota', 'offline', 'verified'].includes(state)
+  const offer = (!live || !!live.ad) && !capped && !['unavailable', 'busy', 'pending', 'quota', 'offline', 'verified'].includes(state)
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-6 text-center">
       <div className="relative">
@@ -96,13 +100,13 @@ export function Reward({ scenario, done, balance, receipt, live }: { scenario: s
             variant="secondary"
             size="md"
             className="px-2 text-sm"
-            onClick={() => setState('pending')}
+            onClick={() => (live ? live.ad?.watch() : setState('pending'))}
           >
             <CirclePlay size={20} />
             {state === 'retry' ? 'جرّب تاني' : 'شاهد إعلان'} وخد {digits(bonus)} كمان
           </Button>
         )}
-        {state === 'pending' && (
+        {!live && state === 'pending' && (
           <div className="flex justify-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => setState('verified')}>
               محاكاة التأكيد

@@ -87,6 +87,8 @@ source scripts/test-reward-grants.sh
 
 source scripts/test-shop.sh
 
+source scripts/test-ads.sh
+
 echo "== room frames (#111)"
 run -f supabase/tests/room_frames.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 echo "== admin catalog (#106, #107)"

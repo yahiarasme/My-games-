@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { X, Gamepad2, Trophy, CirclePlay, ShieldCheck, History, Gift } from 'lucide-react'
 import { Coin } from './Coin'
 import { digits } from './digits'
@@ -15,6 +15,8 @@ export interface WalletLive {
   retry: () => void
   /** Present while an older page exists. */
   more: (() => void) | null
+  /** Present while ads can be offered: today's remaining slots and the button. */
+  ads?: { remaining: number; button: ReactNode }
 }
 
 export type WalletSection = 'history' | 'earn'
@@ -25,7 +27,7 @@ const when = (iso: string) =>
 
 function describe(e: WalletEntry) {
   if (e.kind === 'purchase') return { icon: Gift, title: 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
-  if (e.kind === 'ad') return { icon: CirclePlay, title: e.doubled ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
+  if (e.kind === 'ad') return { icon: CirclePlay, title: e.components.double ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
   return { icon: Gamepad2, title: Number(e.components.welcome) > 0 ? 'أول ماتش' : 'مكافأة ماتش' }
 }
 
@@ -42,6 +44,7 @@ export function Wallet({
   scenario,
   live,
   section,
+  onClose,
 }: {
   dialog: RefObject<HTMLDialogElement | null>
   amount: number
@@ -50,13 +53,14 @@ export function Wallet({
   live?: WalletLive
   /** Show one part only, named in the title. Without it, tabs switch between the two. */
   section?: WalletSection
+  onClose?: () => void
 }) {
   const [earnTab, setEarnTab] = useState(false)
   const methods = section ? section === 'earn' : earnTab
   const [localFailed, setFailed] = useState(scenario === 'error')
   const failed = live ? live.failed : localFailed
   const capped = scenario === 'capped'
-  const ads = !live && scenario !== 'unavailable' && scenario !== 'offline'
+  const ads = live ? !!live.ads : scenario !== 'unavailable' && scenario !== 'offline'
   const empty = live ? live.entries.length === 0 : amount === 0
   const entries = [
     {
@@ -79,8 +83,9 @@ export function Wallet({
             icon: CirclePlay,
             title: 'اتفرّج على إعلان',
             copy: '٢٠ فكّة أو ضاعف مكافأة اللعب والفوز بعد الماتش. الاتنين من نفس الحد.',
-            left: empty ? 5 : 4,
+            left: live ? live.ads?.remaining : empty ? 5 : 4,
             max: 5,
+            action: live?.ads?.button,
           },
         ]
       : []),
@@ -91,6 +96,7 @@ export function Wallet({
   return (
     <dialog
       ref={dialog}
+      onClose={onClose}
       aria-labelledby="wallet-title"
       className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md rounded-t-3xl bg-white text-ink backdrop:bg-ink/60 overscroll-contain"
       onClick={(event) => {
@@ -144,7 +150,7 @@ export function Wallet({
             <>
               <p className={section ? 'mt-3 text-sm leading-6 text-ink-soft' : 'text-sm leading-6 text-ink-soft'}>المتبقي لحد نص الليل بتوقيت القاهرة</p>
               <ul className="divide-y divide-line">
-                {entries.map(({ title, icon: Icon, copy, max, left }) => (
+                {entries.map(({ title, icon: Icon, copy, max, left, ...rest }) => (
                   <li className="py-3" key={title}>
                     <div className="flex items-center gap-2 text-sm font-bold">
                       <Icon size={20} />
@@ -154,6 +160,7 @@ export function Wallet({
                       </span>}
                     </div>
                     <p className="mt-2 text-sm leading-6 text-ink-soft">{copy}</p>
+                    {'action' in rest && rest.action}
                   </li>
                 ))}
               </ul>

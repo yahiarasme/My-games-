@@ -1,5 +1,5 @@
 import { Unlock } from './Unlock'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowRight, CirclePlay, Gamepad2, Trophy, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { navigate } from '@/lib/router'
@@ -17,18 +17,20 @@ const EARN = [
 ]
 
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
-export function ItemSheet() {
+export function ItemSheet({ ads }: { ads?: { covered: boolean; button: ReactNode } }) {
   const s = useShop()
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
   const item = s.status === 'ready' ? getFrame(s.selected) : undefined
   const price = item ? s.priceOf(item.id) : 0
 
+  const covered = !!ads?.covered
   useEffect(() => {
     const d = ref.current
-    if (item && d && !d.open) d.showModal()
+    // A real ad closes the sheet to be visible. Bring it back when the ad ends.
+    if (item && !covered && d && !d.open) d.showModal()
     if (!item && d?.open) d.close()
-  }, [item])
+  }, [item, covered])
 
   if (!item) return null
   const missing = missingFakka(s.shop.balance, price)
@@ -57,10 +59,10 @@ export function ItemSheet() {
           <section aria-label="طرق جمع فكّة">
             <p className="text-lg font-bold">ألمّ فكّة إزاي؟</p>
             <ul className="divide-y divide-line">
-              {EARN.filter(e => s.ads || e.icon !== CirclePlay).map(({ icon: Icon, title, copy }) => (
+              {EARN.filter(e => s.ads || ads || e.icon !== CirclePlay).map(({ icon: Icon, title, copy }) => (
                 <li key={title} className="flex gap-3 py-3">
                   <Icon size={22} className="mt-1 shrink-0" />
-                  <div><strong className="text-sm">{title}</strong><p className="mt-1 text-sm leading-6 text-ink-soft">{copy}</p></div>
+                  <div className="flex-1"><strong className="text-sm">{title}</strong><p className="mt-1 text-sm leading-6 text-ink-soft">{copy}</p>{Icon === CirclePlay && ads?.button}</div>
                 </li>
               ))}
             </ul>

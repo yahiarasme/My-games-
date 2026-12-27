@@ -12,6 +12,7 @@ import { useFirstSeen } from '@/hooks/useFirstSeen'
 import { api } from '@/lib/api'
 import { navigate } from '@/lib/router'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
+import { requestAd, useAds } from '@/economy/ads/adStore'
 import { FAKKA_ON } from '@/economy/fakka'
 import { useMatchReward } from '@/economy/useMatchReward'
 import { refreshWallet } from '@/economy/useWallet'
@@ -41,9 +42,18 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   const [rewardOpen, setRewardOpen] = useState(false)
   useEffect(() => { if (reward?.state === 'settled') void refreshWallet() }, [reward?.state])
 
+  const ads = useAds(FAKKA_ON)
+  const doubling = reward?.state === 'settled' && reward.receipt_id && reward.doubleable > 0 ? reward.receipt_id : null
+  const doubled = !!doubling && ((reward?.state === 'settled' && reward.doubled) || ads.doubled.includes(doubling))
+  const adState = doubled ? 'verified' as const
+    : ads.receipt === doubling && ads.phase !== 'idle' && ads.phase !== 'credited'
+      ? (ads.phase === 'loading' || ads.phase === 'ready' || ads.phase === 'playing' ? 'busy' as const : ads.phase)
+      : ads.offer?.enabled && ads.offer.remaining === 0 ? 'quota' as const : 'offer' as const
+
   if (rewardOpen && reward?.state === 'settled')
     return <Reward scenario="" balance={(reward.balance_after ?? reward.total) - reward.total} receipt={reward.receipt_id ?? `${snap.room.id}:${reward.session}`}
-      live={reward} done={() => setRewardOpen(false)} />
+      live={{ ...reward, ad: doubling && (doubled || ads.offer?.enabled)
+        ? { amount: reward.doubleable, state: adState, watch: () => void requestAd('double', doubling) } : undefined }} done={() => setRewardOpen(false)} />
 
   return (
     <Screen brand="final"

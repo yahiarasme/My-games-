@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CircleHelp, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AdButton } from './ads/AdButton'
+import { getAds, refreshAds, useAds } from './ads/adStore'
 import { FAKKA_ON } from './fakka'
 import { Wallet, type WalletSection } from './ui/Wallet'
 import { loadOlder, useWallet } from './useWallet'
@@ -10,11 +12,19 @@ export function WalletTools({ isGuest }: { isGuest: boolean }) {
   const w = useWallet(FAKKA_ON)
   const dialog = useRef<HTMLDialogElement>(null)
   const [section, setSection] = useState<WalletSection>('earn')
+  const ads = useAds(FAKKA_ON)
+  const [open, setOpen] = useState(false)
+  const covered = ads.phase === 'playing'
+  useEffect(() => {
+    // A real ad closes every sheet to be visible. Bring this one back with the outcome.
+    if (open && !covered && dialog.current && !dialog.current.open) dialog.current.showModal()
+  }, [open, covered])
   if (w.balance === null) return null
   const show = (next: WalletSection) => {
     setSection(next)
     void w.refresh(true)
-    dialog.current?.showModal()
+    void refreshAds()
+    setOpen(true)
   }
   return (
     <>
@@ -26,10 +36,12 @@ export function WalletTools({ isGuest }: { isGuest: boolean }) {
         guest={isGuest}
         scenario=""
         section={section}
+        onClose={() => { if (getAds().phase !== 'playing') setOpen(false) }}
         live={{
           entries: w.entries, limits: w.limits, failed: w.failed, loading: w.loading,
           retry: () => void w.refresh(true),
           more: w.next != null ? () => void loadOlder() : null,
+          ads: ads.offer?.enabled ? { remaining: ads.offer.remaining, button: <AdButton ads={ads} /> } : undefined,
         }}
       />
     </>
