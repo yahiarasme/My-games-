@@ -16,13 +16,19 @@ Frames are artwork layers drawn around an avatar. Everything about them lives in
 | Ring band | Keep 8 px of margin to the canvas edge so nothing clips |
 | Safe area | Faces and important detail of the avatar stay inside the center circle; frames must not cover them |
 | Motion | Moving frames loop seamlessly, ≤ 3 s per loop where possible. Provide a `still` image for reduced motion |
-| Size | Aim for ≤ 60 KB per frame |
+| Size | Aim for ≤ 60 KB for the drawing, and about the same again for its moving pieces |
+
+## Motion
+
+Each frame's own objects move: the boat rides, the lanterns swing, the wings beat. `scripts/frames/cut.py` cuts those objects out of the drawing and writes two things: `public/frames/<id>-parts.webp` (the frame without them, with the pieces packed below) and `src/components/frameParts.ts` (where each piece goes and what it turns around). `FrameMotion.tsx` puts them back in place and `frameMotion.css` moves them, using transforms and opacity only.
+
+The plain drawing shows until the sheet has loaded, when the tab is hidden, for frames with no pieces, and with reduced motion, which never downloads the sheet. After changing a drawing, adjust its outlines in `cut.py` and run it again; otherwise the pieces will not match.
 
 ## Updating artwork
 
 1. Drop the file in `public/frames/` (for example `frame-tea.webp`).
 2. In `src/economy/frames.ts` change that item's `art` to `{ type: 'image', src: '/frames/frame-tea.webp', still: '/frames/frame-tea-still.webp' }`.
-3. Nothing else changes: ids, prices, screens and purchase logic read only the catalog. Remove the matching `.frame-ring--*` rule in `src/components/avatarFrame.css` when no frame uses it.
+3. Run `scripts/frames/cut.py` again (see Motion). Ids, prices, screens and purchase logic read only the catalog.
 
 Do not change an item `id` once sold, ids are what ownership will point to. Prices are the approved values (standard 75, premium 200, both animated).
 

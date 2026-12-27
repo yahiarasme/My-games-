@@ -1,0 +1,76 @@
+/* Every piece of a frame, in the artwork's own proportions. Only transforms and opacity move. */
+.frame-base,.frame-part {position:absolute;background-repeat:no-repeat;pointer-events:none}
+.frame-base {inset:0}
+.avatar-frame__layer.is-moving picture {visibility:hidden}
+
+/* Tea: the glass clinks on its saucer, then one domino is slapped down and the next one jumps. */
+.fp-glass {animation:glass-clink 3s ease-in-out infinite}
+.fp-domino-a {animation:domino-slap 3s ease-in-out infinite}
+.fp-domino-b {animation:domino-jump 3s ease-in-out infinite}
+@keyframes glass-clink {0%,46%,100%{rotate:0deg;translate:0 0}10%{rotate:-6deg;translate:0 -5%}20%{rotate:4deg;translate:0 0}30%{rotate:-2.5deg}38%{rotate:1deg}}
+@keyframes domino-slap {0%,46%,74%,100%{rotate:0deg;translate:0 0}60%{rotate:-11deg;translate:-3% -7%}67%{rotate:2deg;translate:0 1%}}
+@keyframes domino-jump {0%,66%,92%,100%{rotate:0deg;translate:0 0}75%{rotate:9deg;translate:3% -14%}84%{rotate:-2deg;translate:0 0}}
+
+/* Nile: the boat rides the swell while the palms lean in the wind. */
+.fp-boat {animation:boat-ride 3s ease-in-out infinite}
+.fp-palm {animation:palm-lean 3s ease-in-out infinite}
+.fp-palm-r {animation-delay:-.5s}
+@keyframes boat-ride {0%,100%{rotate:-7deg;translate:-3% 0}25%{translate:0 -5%}50%{rotate:7deg;translate:3% 0}75%{translate:0 -5%}}
+@keyframes palm-lean {0%,100%{rotate:-5deg}45%{rotate:7deg}65%{rotate:3deg}80%{rotate:5deg}}
+
+/* Falafel: three balls popping in hot oil, one after the other. */
+.fp-ball {animation:ball-pop 1.8s infinite}
+.fp-ball-m {animation-delay:-1.2s}
+.fp-ball-r {animation-delay:-.6s}
+.fp-leaf {animation:leaf-shiver 1.8s ease-in-out infinite}
+.fp-leaf-r {animation-delay:-.9s}
+@keyframes ball-pop {0%,62%,100%{translate:0 0;scale:1;animation-timing-function:cubic-bezier(.2,.7,.4,1)}16%{translate:0 -17%;scale:.98 1.06;animation-timing-function:cubic-bezier(.6,0,.8,.4)}32%{translate:0 0;scale:1.06 .95}44%{translate:0 -5%;scale:1}}
+@keyframes leaf-shiver {0%,100%{rotate:-4deg}50%{rotate:5deg}}
+
+/* Lantern: two lanterns on their strings, light spilling as they swing, and the bunting in the breeze. */
+.fp-lantern {animation:lantern-swing 2.8s ease-in-out infinite alternate}
+.fp-lantern-r {animation-delay:-.7s}
+.fp-lantern::after {content:"";position:absolute;left:50%;top:68%;width:190%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(#ffe96bcc,#ffc42e66 34%,transparent 68%);animation:frame-glow 1.4s ease-in-out infinite alternate}
+.fp-flag {animation:flag-wave 1.5s ease-in-out infinite}
+.fp-flag-2 {animation-delay:-1.3s} .fp-flag-3 {animation-delay:-1.1s} .fp-flag-4 {animation-delay:-.9s} .fp-flag-5 {animation-delay:-.7s}
+@keyframes lantern-swing {from{rotate:-9deg}to{rotate:9deg}}
+@keyframes flag-wave {0%,100%{transform:skewX(-14deg) scaleY(1)}50%{transform:skewX(14deg) scaleY(.82)}}
+@keyframes frame-glow {from{opacity:.25;scale:.85}to{opacity:.95;scale:1.08}}
+
+/* Sun: rays turn behind the disc and both pairs of wings beat with it. */
+.frame-rays {position:absolute;left:50.2%;top:13.5%;width:44%;height:44%;margin:-22%;border-radius:50%;background:repeating-conic-gradient(#ffd23c 0 11deg,transparent 11deg 30deg);mask-image:radial-gradient(#000 44%,transparent 70%);animation:rays-turn 9s linear infinite}
+.fp-disc {animation:disc-beat 2.4s ease-in-out infinite}
+.fp-scarab {animation:disc-beat 2.4s -.3s ease-in-out infinite}
+.fp-wing-l {animation:wing-beat 2.4s ease-in-out infinite}
+.fp-wing-r {animation:wing-beat-back 2.4s ease-in-out infinite}
+.fp-top-l {animation:wing-beat 2.4s -.2s ease-in-out infinite}
+.fp-top-r {animation:wing-beat-back 2.4s -.2s ease-in-out infinite}
+@keyframes rays-turn {to{rotate:360deg}}
+@keyframes disc-beat {0%,100%{scale:1}40%{scale:1.09}}
+@keyframes wing-beat {0%,100%{rotate:0deg}40%{rotate:9deg}}
+@keyframes wing-beat-back {0%,100%{rotate:0deg}40%{rotate:-9deg}}
+
+/* Spark: a street party. Speakers thump, bulbs chase, poppers take turns. */
+.fp-cone {animation:cone-thump .6s ease-out infinite}
+.fp-bulb {animation:bulb-chase 1.8s ease-in-out infinite}
+.fp-bulb::after {content:"";position:absolute;inset:-55%;border-radius:50%;background:radial-gradient(#fffbd0e6,var(--glow,#ffe04d99) 42%,transparent 70%);animation:bulb-glow 1.8s ease-in-out infinite;animation-delay:inherit}
+.fp-bulb-2,.fp-bulb-5,.fp-bulb-8 {animation-delay:-1.2s;--glow:#ff6db399}
+.fp-bulb-3,.fp-bulb-6 {animation-delay:-.6s;--glow:#4fe3dc99}
+.fp-bulb-7 {animation-delay:-1.5s} .fp-bulb-9 {animation-delay:-.6s}
+.fp-popper-l {animation:popper-kick 2.4s infinite}
+.fp-popper-r {animation:popper-kick-back 2.4s -1.2s infinite}
+.fp-burst {animation:burst-out 2.4s ease-out infinite}
+.fp-burst-r {animation-delay:-1.2s}
+.fp-bow {animation:bow-sway 1.2s ease-in-out infinite alternate}
+.fp-bow-r {animation-direction:alternate-reverse}
+@keyframes cone-thump {0%,100%{scale:1}22%{scale:1.17}}
+@keyframes bulb-chase {0%,55%,100%{scale:1}25%{scale:1.2}}
+@keyframes bulb-glow {0%,60%,100%{opacity:0}25%{opacity:1}}
+@keyframes popper-kick {0%,26%,100%{rotate:0deg;translate:0 0}5%{rotate:-9deg;translate:-3% 4%}14%{rotate:4deg;translate:0 0}}
+@keyframes popper-kick-back {0%,26%,100%{rotate:0deg;translate:0 0}5%{rotate:9deg;translate:3% 4%}14%{rotate:-4deg;translate:0 0}}
+@keyframes burst-out {0%{opacity:0;scale:.2}5%{opacity:1}22%{scale:1.22}34%,80%{opacity:1;scale:1}96%,100%{opacity:0;scale:.92}}
+@keyframes bow-sway {from{rotate:-6deg}to{rotate:6deg}}
+.confetti {opacity:0;transform-box:fill-box;transform-origin:center;animation:confetti-fly 2.4s cubic-bezier(.15,.7,.5,1) infinite}
+@keyframes confetti-fly {0%{opacity:1;transform:scale(.4)}45%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(260deg)}70%,100%{opacity:0;transform:translate(calc(var(--dx)*1.15),calc(var(--dy)*.72)) rotate(420deg)}}
+.splash {opacity:0;animation:splash-up 2s ease-out infinite}
+@keyframes splash-up {0%{opacity:0;transform:translateY(8px)}15%{opacity:1}55%{opacity:1;transform:translateY(-34px)}85%,100%{opacity:0;transform:translateY(-6px)}}
