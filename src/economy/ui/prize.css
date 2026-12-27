@@ -8,7 +8,7 @@
   .prize[data-paid] { --land: .58s }
   .prize-pop { animation: prize-pop .62s var(--land) cubic-bezier(.3, 1.4, .5, 1) }
   .prize > i::after { animation: prize-ray .56s calc(var(--land) + .08s) ease-out }
-  .prize .frame-unlock .avatar-frame__layer { animation-delay: var(--land) }
+  .prize .frame-unlock :is(.avatar-frame, .avatar-frame__layer) { animation-delay: var(--land) }
   .prize .frame-unlock > i::after { animation-delay: calc(var(--land) + .32s) }
   @keyframes prize-pop { 0% { transform: none } 18% { transform: scale(.74) rotate(-9deg) } 100% { transform: none } }
   @keyframes prize-ray {
