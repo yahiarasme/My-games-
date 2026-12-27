@@ -5,7 +5,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 ## 19. Implementation log
 
 - Preview sticker sounds from الكشك, sticker details and profile inventory without buying, swapping or changing room audio settings.
-- Swipe sideways in الكشك to move between إطارات, ألقاب and الاستيكرات (the tabs read right to left, so swipe left for the next one).
+- Swipe sideways in الكشك to move between إطارات, ألقاب and الاستيكرات (the tabs read right to left, so dragging right brings the next one in from the left).
 - Added six distinct premium sticker sounds during answer review, using the same mute and replay rules as free reactions.
 - Sticker experience for players: الكشك tab «الاستيكرات», مقتنياتي sections for worn and remaining stickers, a bottom sheet to replace a sticker, and the reaction picker now offers exactly the three worn stickers. Frontend only; uses migration 062.
 - Reaction sticker equipment (migration 062): every player wears exactly three stickers in ordered slots; free pro/laugh/doubt are permanent, premium ones come from الكشك and never auto-equip. New RPCs `get_stickers` and `replace_sticker` (atomic, stale-selection guard); the admin Catalog filters stickers and shows per-slot wearer counts. API and UI for the picker are separate work. See docs/economy/stickers.md.
