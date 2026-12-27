@@ -16,7 +16,16 @@ function Fire() {
 }
 
 function Gold() {
-  return <><i className="tt-reflection" /><i className="tt-glint" /><i className="tt-glint tt-late" /></>
+  return <>
+    <i className="tt-reflection" />
+    <i className="tt-glint" />
+    <i className="tt-glint tt-late" />
+    <i className="tt-gold-star tt-star-a" />
+    <i className="tt-gold-star tt-star-b" />
+    <i className="tt-gold-star tt-star-c" />
+    <i className="tt-gold-dust tt-dust-a" />
+    <i className="tt-gold-dust tt-dust-b" />
+  </>
 }
 
 function Volt() {

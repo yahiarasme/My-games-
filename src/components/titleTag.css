@@ -21,7 +21,7 @@
   animation-delay:var(--phase);
 }
 .tt-fire {--edge-light:#ff9f35;--edge-glow:#ff591f;--edge-period:1.57s}
-.tt-gold {--edge-light:#fff3b5;--edge-glow:#ffdb82;--edge-period:4.2s}
+.tt-gold {--edge-light:#fffbe0;--edge-glow:#fff3ac;--edge-period:3.65s}
 .tt-volt {--edge-light:#90f6ff;--edge-glow:#69caff}
 @keyframes tt-edge {0%,100%{opacity:.35}45%{opacity:.8}75%{opacity:.5}}
 
@@ -33,37 +33,40 @@
 @keyframes tt-drift {to{translate:-50% 0}}
 @keyframes tt-breathe {0%,100%{scale:1 .72}45%{scale:1 1}75%{scale:1 .84}}
 
-/* Polished gold: rounded, bevelled bullion with a continuous travelling reflection. */
-.tt-gold .tt-plate {
-  color:#422400;
-  background:
-    linear-gradient(105deg,#98510b20 0%,transparent 34%,#fff6c440 62%,#9b560e20 100%),
-    linear-gradient(180deg,#fff2b5 0%,#f3d07c 8%,#d69a2d 15%,#f7db90 31%,#f8e5a5 43%,#dfaa46 55%,#c28016 72%,#e2ae47 91%,#b67312 100%);
-  box-shadow:inset 0 1px 0 #fff9ce,inset 0 -1px 0 #86500d,inset 1px 0 0 #f5d590,inset -1px 0 0 #b47722,0 1px 1px #854c1426;
+/* Two bands of light travel across the metal under the lettering. */
+.tt-gold .tt-plate {background:linear-gradient(174deg,#fff0a3,#ffcf3a 46%,#efa51a 51%,#ffd95e 81%,#fff2a8);box-shadow:inset 0 1px 0 #fff8d1,inset 0 -1px 0 #c88a20}
+.tt-reflection {position:absolute;inset:-20% 0;background:linear-gradient(95deg,transparent 12%,#fff9cb88 34%,#fffef0e0 44%,transparent 52% 56%,#fff9cb99 61%,transparent 72%);animation:tt-sheen 3.65s ease-in-out infinite}
+.tt-glint {position:absolute;top:12%;left:7%;width:.47em;height:.47em;background:white;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tt-polish 3.65s ease-in-out infinite}
+.tt-glint.tt-late {left:auto;right:6%;top:auto;bottom:12%;animation-delay:calc(var(--phase) + .67s)}
+@keyframes tt-sheen {0%,8%{transform:translateX(-110%) skewX(-16deg)}62%,100%{transform:translateX(110%) skewX(-16deg)}}
+@keyframes tt-polish {0%,15%,42%,100%{opacity:0;transform:scale(.3)}27%{opacity:1;transform:scale(1.1)}}
+
+/* Small constellations in the metal: starbursts and pinprick highlights. */
+.tt-gold-star,.tt-gold-dust {
+  position:absolute;
+  background:#fffdf2;
+  opacity:.5;
+  animation:tt-gold-twinkle 3.65s ease-in-out infinite;
+  animation-delay:calc(var(--phase) + var(--spark-delay,0s));
 }
-.tt-gold .tt-text {text-shadow:0 1px 0 #fff4b86b}
-.tt-gold .tt-plate::after {
-  box-shadow:inset 0 1px 1px #fff9cc,inset 0 -1px 2px #92530b44,inset 0 0 0 1px #edc46f77;
-  animation:tt-gold-rim 4.2s ease-in-out infinite;
-  animation-delay:var(--phase);
+.tt-gold-star {
+  width:.48em;height:.48em;
+  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
+  transform-origin:center;
 }
-/* A soft light band and a narrow specular core follow the same sweep. */
-.tt-reflection {
-  position:absolute;inset:-30% -35%;
-  background:linear-gradient(110deg,transparent 27%,#fff7cb10 35%,#fff8d270 43%,#fffce5c0 49%,#fff8d24d 53%,transparent 62%);
-  mix-blend-mode:screen;
-  animation:tt-sheen 4.2s cubic-bezier(.32,.15,.37,.98) infinite;
+.tt-star-a {left:21%;bottom:7%;width:.33em;height:.33em;--spark-delay:-1.8s}
+.tt-star-b {right:20%;top:5%;--spark-delay:-.5s}
+.tt-star-c {left:4%;top:52%;width:.29em;height:.29em;--spark-delay:-2.5s}
+.tt-gold-dust {width:.12em;height:.12em;border-radius:50%}
+.tt-dust-a {right:7%;top:16%;--spark-delay:-1.4s}
+.tt-dust-b {left:13%;bottom:14%;--spark-delay:-2.9s}
+@keyframes tt-gold-twinkle {
+  0%,100%{opacity:.25;transform:scale(.55) rotate(-12deg)}
+  17%{opacity:1;transform:scale(1.14) rotate(0deg)}
+  29%{opacity:.72;transform:scale(.9) rotate(7deg)}
+  55%{opacity:.17;transform:scale(.48) rotate(12deg)}
 }
-.tt-glint {position:absolute;top:7%;left:9%;width:.32em;height:.16em;background:#fffce8;border-radius:100%;opacity:0;filter:blur(.25px);animation:tt-polish 4.2s ease-in-out infinite}
-.tt-glint.tt-late {left:auto;right:9%;top:auto;bottom:8%;height:.09em;animation-delay:calc(var(--phase) + .55s)}
-@keyframes tt-sheen {
-  0%,12%{transform:translateX(-85%) skewX(-13deg);opacity:0}
-  21%{opacity:1}
-  54%{opacity:.9}
-  68%,100%{transform:translateX(85%) skewX(-13deg);opacity:0}
-}
-@keyframes tt-polish {0%,20%,59%,100%{opacity:0;transform:scaleX(.2)}35%{opacity:.95;transform:scaleX(1.6)}}
-@keyframes tt-gold-rim {0%,100%{opacity:.42}33%{opacity:1}64%{opacity:.55}}
+.tt-gold .tt-text {text-shadow:0 1px 0 #ffefb67a}
 
 /* A perimeter highlight follows the rounded inside edge. */
 .tt-volt .tt-plate {color:white;background:linear-gradient(#6d3df0,#3c1a9e);box-shadow:inset 0 0 .14em #79efff}
