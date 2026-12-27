@@ -120,19 +120,28 @@ with sync_playwright() as p:
 
         for name, css, file in (("الزفّة البلدي", ".zaffa", "entrance-zaffa.mp3"), ("في صمت", ".silent", "entrance-silent.mp3")):
             buyer.get_by_role("button", name=re.compile(name)).click()
-            sheet = buyer.locator("dialog[open]")
+            sheet = buyer.locator("dialog[aria-labelledby=item-title]")
             expect(sheet.get_by_text("فاضلك ١ فكّة")).to_be_visible()
             expect(sheet.get_by_role("button", name=re.compile("اشتريه"))).to_have_count(0)
             sheet.get_by_role("button", name="جرّب الدخلة بالصوت").click()
-            scene = sheet.locator(".ride-preview" + css)
+            scene = buyer.locator(".ride-preview" + css)
             scene.wait_for()
+            # The whole phone, not a box inside the sheet.
+            box = scene.bounding_box()
+            assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, buyer.viewport_size["width"], 812), box
+            buyer.wait_for_timeout(700)
+            buyer.screenshot(path=f"{shots}/entrances-preview-{css[1:]}.png")
             expect(scene.locator(".fit-text")).to_have_text(LONG)
             assert "tea" in scene.locator(".avatar-frame img").first.get_attribute("src")
             buyer.wait_for_function("f => clips.at(-1)?.file === f && clips.at(-1).to === null", arg=file)
             if css == ".zaffa":
-                # Stopping half-way stops the sound with it.
-                buyer.wait_for_timeout(900)
-                sheet.get_by_role("button", name="وقّف المعاينة").click()
+                # Escape and the button both stop it, sound included, and the sheet stays open.
+                buyer.keyboard.press("Escape")
+                expect(scene).to_have_count(0)
+                expect(sheet).to_be_visible()
+                sheet.get_by_role("button", name="جرّب الدخلة بالصوت").click()
+                scene.wait_for()
+                buyer.get_by_role("button", name="وقّف المعاينة").click()
                 expect(scene).to_have_count(0)
                 assert buyer.evaluate("clips.at(-1).to !== null")
             else:
@@ -241,6 +250,8 @@ with sync_playwright() as p:
         late.get_by_role("button", name="بروفايل " + LONG).click()
         late.get_by_role("button", name="شوف الدخلة").click()
         expect(late.locator(".ride-preview.silent .fit-text")).to_have_text(LONG)
+        late.keyboard.press("Escape")
+        expect(late.locator(".ride")).to_have_count(0)
         late.get_by_role("button", name="اقفل", exact=True).click()
         assert host.evaluate("scenes.length") == before
         ok("late joiner replays privately from the profile, the right entrance each time")

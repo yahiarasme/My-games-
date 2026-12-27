@@ -13,7 +13,6 @@ export const tuktuk: EntranceDef = {
   active: 'دخلة التوكتوك شغّالة!',
   duration: 5150,
   sound: 'entrance-tuktuk.mp3',
-  previewBox: 'h-80',
   load: () => import('./Tuktuk'),
   // The box keeps its size while the drawing loads.
   Thumb: ({ size = 88 }) => (

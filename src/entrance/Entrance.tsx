@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ComponentType } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { useFirstSeen } from '@/hooks/useFirstSeen'
@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
 import { arrivals, opening } from './arrivals'
 import { getEntrance } from './registry'
-import type { EntranceProps } from './types'
+import type { Entrant, EntranceProps } from './types'
 
 /** Fetch the artwork, and the sound when it will be heard, before they are needed. */
 function preload(sku: string, sound: boolean) {
@@ -125,10 +125,41 @@ export function EntranceBadge({ sku }: { sku: string | null | undefined }) {
   )
 }
 
-export function EntranceReplay({ player, sku, busy }: { player: PlayerView; sku: string; busy: boolean }) {
+/** The whole screen, exactly as the room sees it. A dialog, because it opens over a sheet that is one itself. */
+function FullPreview({ Scene, player, sound, landing, stop, done }: {
+  Scene: ComponentType<EntranceProps>; player: Entrant; sound: boolean
+  landing?: RefObject<HTMLElement | null>; stop: string; done: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current!
+    if (!dialog.open) dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return createPortal(
+    // React events travel through the portal: Escape and taps here are not for the sheet underneath.
+    <dialog ref={ref} aria-label="معاينة الدخلة" dir="rtl"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-transparent"
+      onCancel={(e) => { e.preventDefault(); e.stopPropagation(); done() }}
+      onKeyDown={(e) => { if (e.key === 'Escape') e.stopPropagation() }}
+      onClick={(e) => e.stopPropagation()}>
+      <Scene preview player={player} sound={sound} landing={landing} done={done} />
+      <Button size="sm" variant="secondary" onClick={done}
+        className="absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),1rem)] z-50 mx-auto w-fit shadow-lg">
+        {stop}
+      </Button>
+    </dialog>,
+    document.body,
+  )
+}
+
+export function EntranceReplay({ player, sku, busy, landing }: {
+  player: PlayerView; sku: string; busy: boolean; landing?: RefObject<HTMLElement | null>
+}) {
   const [playing, setPlaying] = useState(false)
   const { Scene, failed } = useScene(sku)
   const sound = useRoomSoundEnabled()
+  const stop = useCallback(() => setPlaying(false), [])
   useEffect(() => {
     if (busy) setPlaying(false)
   }, [busy])
@@ -136,13 +167,11 @@ export function EntranceReplay({ player, sku, busy }: { player: PlayerView; sku:
   return (
     <div className="flex shrink-0 flex-col gap-2">
       {playing && !busy && Scene && (
-        <div className={cn('relative overflow-hidden rounded-2xl bg-bg', getEntrance(sku)!.previewBox)}>
-          <Scene player={player} preview sound={sound} done={() => setPlaying(false)} />
-        </div>
+        <FullPreview Scene={Scene} player={player} sound={sound} landing={landing} stop="وقّف الدخلة" done={stop} />
       )}
-      <Button variant="secondary" size="sm" disabled={!Scene || busy} onClick={() => setPlaying((v) => !v)}>
+      <Button variant="secondary" size="sm" disabled={!Scene || busy} onClick={() => setPlaying(true)}>
         <EntranceThumb sku={sku} size={28} />
-        {playing ? 'وقّف الدخلة' : 'شوف الدخلة'}
+        شوف الدخلة
       </Button>
     </div>
   )
@@ -153,33 +182,29 @@ export function EntrancePreview({ sku }: { sku: string }) {
   const { shop, nameOf } = useShop()
   const { Scene, failed } = useScene(sku)
   const [playing, setPlaying] = useState(false)
+  const art = useRef<HTMLDivElement>(null)
+  const stop = useCallback(() => setPlaying(false), [])
   return (
     <>
-      <div className={cn('relative grid w-full place-items-center overflow-hidden rounded-2xl bg-bg', getEntrance(sku)?.previewBox)}>
-        {playing && Scene ? (
-          <Scene
-            preview
-            player={{
-              id: who.seed,
-              avatar: who.avatar,
-              display_name: who.name,
-              frame: shop.equipped,
-              title: shop.title ? { sku: shop.title, name: nameOf(shop.title) } : null,
-            }}
-            sound
-            done={() => setPlaying(false)}
-          />
-        ) : (
-          <span data-sheet-art>
-            <EntranceThumb sku={sku} size={160} />
-          </span>
-        )}
+      <div ref={art} data-sheet-art className="my-3">
+        <EntranceThumb sku={sku} size={176} />
       </div>
+      {playing && Scene && (
+        <FullPreview Scene={Scene} sound landing={art} stop="وقّف المعاينة" done={stop}
+          player={{
+            id: who.seed,
+            avatar: who.avatar,
+            display_name: who.name,
+            frame: shop.equipped,
+            title: shop.title ? { sku: shop.title, name: nameOf(shop.title) } : null,
+          }}
+        />
+      )}
       {failed ? (
         <p role="alert">المعاينة متاحة لما تعيد تحميل الصفحة.</p>
       ) : (
-        <Button size="sm" variant="secondary" disabled={!Scene} onClick={() => setPlaying((v) => !v)}>
-          {playing ? 'وقّف المعاينة' : 'جرّب الدخلة بالصوت'}
+        <Button size="sm" variant="secondary" disabled={!Scene} onClick={() => setPlaying(true)}>
+          جرّب الدخلة بالصوت
         </Button>
       )}
     </>

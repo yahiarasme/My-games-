@@ -5,16 +5,11 @@
   direction: rtl;
   isolation: isolate;
 }
-.ride-lobby {
+.ride-lobby,
+.ride-preview {
   position: fixed;
   inset: 0;
   z-index: 40;
-}
-.ride-preview {
-  width: 100%;
-  position: absolute;
-  inset: 0;
-  border-radius: 1rem;
 }
 .ride-canvas {
   position: absolute;

@@ -11,7 +11,6 @@ export const silent: EntranceDef = {
   active: 'تمام يا كبير. من غير ولا كلمة.',
   duration: 5000,
   sound: 'entrance-silent.mp3',
-  previewBox: 'h-80',
   load: () => import('./Silent'),
   // The box keeps its size while the drawing loads.
   Thumb: ({ size = 88 }) => (

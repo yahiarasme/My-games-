@@ -34,6 +34,7 @@ export function PlayerProfileSheet({ roomId, player, onClose, entranceBusy }: {
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const close = useRef<HTMLButtonElement>(null)
+  const portrait = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     let alive = true
@@ -62,7 +63,7 @@ export function PlayerProfileSheet({ roomId, player, onClose, entranceBusy }: {
       className="flex max-h-[88dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
       initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 120 }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}>
       <div className="flex items-start gap-3">
-        <PlayerAvatar avatar={avatar} seed={player.id} size="lg" className="portrait shrink-0" />
+        <span ref={portrait} className="flex shrink-0"><PlayerAvatar avatar={avatar} seed={player.id} size="lg" className="portrait shrink-0" /></span>
         <div className="min-w-0 flex-1 pt-1">
           <h2 id="player-sheet-title" className="truncate text-xl font-bold">{name}</h2>
           <p className="mt-1 inline-block rounded-full bg-reward px-3 py-0.5 text-sm font-bold">
@@ -73,7 +74,7 @@ export function PlayerProfileSheet({ roomId, player, onClose, entranceBusy }: {
       </div>
 
       {entranceBusy !== undefined && player.lobby_entrance && getEntrance(player.lobby_entrance)
-        && <EntranceReplay key={player.lobby_entrance} sku={player.lobby_entrance} player={player} busy={entranceBusy} />}
+        && <EntranceReplay key={player.lobby_entrance} sku={player.lobby_entrance} player={player} busy={entranceBusy} landing={portrait} />}
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-error/10 p-3">
         <p className="text-sm">{error}</p>
         <Button variant="secondary" size="sm" onClick={() => { setError(null); setAttempt(a => a + 1) }}>جرّب تاني</Button>
