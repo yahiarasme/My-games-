@@ -1,22 +1,15 @@
-import { useEffect, useSyncExternalStore } from 'react'
-import { api } from '@/lib/api'
+import { useEffect } from 'react'
+import { loadCatalog, useCatalog } from './catalogStore'
+import { useOwner } from './ownerSync'
 
-/** The caller's own equipped frame id, mirrored from the server (null = free default avatar). */
-let frame: string | null = null
-let loaded = false
-const listeners = new Set<() => void>()
-export function setMyFrame(next: string | null) {
-  loaded = true
-  if (next === frame) return
-  frame = next
-  listeners.forEach(l => l())
-}
-
+/** The signed-in player's own equipped frame id (null = free default avatar). Never another account's. */
 export function useMyFrame(enabled: boolean): string | null {
+  const owner = useOwner()
+  const { frame, status } = useCatalog()
   useEffect(() => {
-    if (!enabled || loaded) return
-    // Disabled shop or offline simply leaves the plain avatar.
-    api.catalog().then(c => setMyFrame(c.equipped.frame)).catch(() => {})
-  }, [enabled])
-  return useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, () => (enabled ? frame : null))
+    // Disabled shop or offline simply leaves the plain avatar. Signed out: wait for the next session.
+    if (enabled && owner !== null && (status === 'loading' || status === 'error')) void loadCatalog()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one read per player, not one per status change
+  }, [enabled, owner])
+  return enabled ? frame : null
 }
