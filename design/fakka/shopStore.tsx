@@ -1,0 +1,97 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { FrameId } from '@/economy/frames'
+import { addFakka, equip, purchase, unequip, type ShopFailure, type ShopState } from '@/economy/shopState'
+
+/** Local fixture state shared by الكشك, the item sheet and مقتنياتي. No network, no persistence. */
+export type View = 'shop' | 'inventory'
+export type SheetMode = 'item' | 'earn'
+export type Notice = { kind: 'bought' | 'equipped' | 'removed'; id: FrameId | null } | null
+
+const DELAY_MS = 600
+
+export const REQUEST_ERRORS: Record<ShopFailure | 'request_failed', string> = {
+  unknown_item: 'الإطار ده مش موجود دلوقتي.',
+  already_owned: 'الإطار ده بتاعك خلاص.',
+  not_owned: 'لازم تشتري الإطار الأول.',
+  insufficient_balance: 'رصيدك مش كفاية.',
+  request_failed: 'العملية متمّتش. رصيدك زي ما هو، جرّب تاني.',
+}
+
+interface Store {
+  shop: ShopState
+  view: View
+  setView: (v: View) => void
+  selected: FrameId | null
+  sheet: SheetMode
+  setSheet: (m: SheetMode) => void
+  open: (id: FrameId) => void
+  close: () => void
+  pending: boolean
+  error: string | null
+  clearError: () => void
+  notice: Notice
+  buy: (id: FrameId) => Promise<void>
+  equipFrame: (id: FrameId) => Promise<void>
+  removeFrame: () => Promise<void>
+  earn: (n: number) => void
+  failNext: boolean
+  setFailNext: (v: boolean) => void
+  setBalance: (n: number) => void
+  reset: () => void
+}
+
+const Ctx = createContext<Store | null>(null)
+export const useShop = () => {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useShop outside ShopProvider')
+  return s
+}
+
+export function ShopProvider({ balance, start = 'shop', children }: { balance: number; start?: View; children: ReactNode }) {
+  const initial = useMemo<ShopState>(() => ({ balance, owned: [], equipped: null }), [balance])
+  const [shop, setShop] = useState(initial)
+  const [view, setView] = useState<View>(start)
+  const [selected, setSelected] = useState<FrameId | null>(null)
+  const [sheet, setSheet] = useState<SheetMode>('item')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice>(null)
+  const [failNext, setFailNext] = useState(false)
+  // Ref guard so a fast double tap cannot start two requests before React re-renders.
+  const busy = useRef(false)
+  const liveRef = useRef(shop)
+  const failRef = useRef(false)
+  useEffect(() => { liveRef.current = shop; failRef.current = failNext })
+
+  const run = async (apply: (s: ShopState) => ReturnType<typeof purchase>, done: Notice) => {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    setError(null)
+    await new Promise(r => setTimeout(r, DELAY_MS))
+    if (failRef.current) {
+      failRef.current = false
+      setFailNext(false)
+      setError(REQUEST_ERRORS.request_failed)
+    } else {
+      const r = apply(liveRef.current)
+      if (r.ok) { setShop(r.state); setNotice(done) } else setError(REQUEST_ERRORS[r.reason])
+    }
+    setPending(false)
+    busy.current = false
+  }
+
+  const store: Store = {
+    shop, view, setView, selected, sheet, setSheet, pending, error, notice, failNext, setFailNext,
+    open: id => { setSelected(id); setSheet('item'); setError(null); setNotice(null) },
+    close: () => { if (busy.current) return; setSelected(null); setError(null); setNotice(null) },
+    clearError: () => setError(null),
+    buy: id => run(s => purchase(s, id), { kind: 'bought', id }),
+    equipFrame: id => run(s => equip(s, id), { kind: 'equipped', id }),
+    removeFrame: () => run(s => ({ ok: true, state: unequip(s) }), { kind: 'removed', id: null }),
+    earn: n => setShop(s => addFakka(s, n)),
+    setBalance: n => setShop(s => ({ ...s, balance: Math.max(0, n) })),
+    reset: () => { setShop(initial); setSelected(null); setError(null); setNotice(null); setPending(false); busy.current = false; setView('shop') },
+  }
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>
+}

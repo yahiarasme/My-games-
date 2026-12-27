@@ -1,16 +1,20 @@
+import { useFirstSeen } from '@/hooks/useFirstSeen'
+import { Collection } from './Collection'
+import { CoinSpin } from './CoinSpin'
 import { useState } from 'react'
 import { Gift, Trophy, Gamepad2, CirclePlay, Check, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Coin } from './Balance'
 import { digits } from './digits'
 
-export function Reward({ scenario, done }: { scenario: string; done: () => void }) {
+export function Reward({ scenario, done, balance, receipt }: { scenario: string; done: (amount: number) => void; balance: number; receipt: string }) {
   const [state, setState] = useState(scenario)
   const capped = scenario === 'capped'
   const returning = scenario === 'returning'
   const bonus = returning ? 15 : 30
   const extra = state === 'verified'
   const total = capped ? 0 : (returning ? 15 : 80) + (extra ? bonus : 0)
+  const first = useFirstSeen(capped ? null : 'fakka-demo:' + receipt)
   const lines = [
     { icon: Gift, text: 'هدية الترحيب', value: returning || capped ? 0 : 50 },
     { icon: Gamepad2, text: 'كمّلت الماتش', value: capped ? 0 : returning ? 15 : 20 },
@@ -28,12 +32,14 @@ export function Reward({ scenario, done }: { scenario: string; done: () => void 
   const offer = !capped && !['unavailable', 'pending', 'quota', 'offline', 'verified'].includes(state)
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-6 text-center">
-      <p className="font-bold text-ink-soft">مكافأة الماتش</p>
+      <div className="relative">
+        <Collection before={balance} after={balance + total} play={first && !extra} />
+      </div>
       <section className="overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-[0_4px_var(--navy)]">
         <div className="bg-ink flex flex-col items-center gap-3 px-3 py-6 text-white">
           <div className="flex items-center gap-4 text-reward">
             <Sparkles size={20} />
-            <Coin size={64} />
+            {!first || capped ? <Coin size={64} /> : <CoinSpin />}
             <Sparkles size={20} />
           </div>
           <h1 className="text-2xl font-extrabold">
@@ -98,7 +104,7 @@ export function Reward({ scenario, done }: { scenario: string; done: () => void 
             </Button>
           </div>
         )}
-        <Button block onClick={done}>
+        <Button block onClick={() => done(balance + total)}>
           كمّل
         </Button>
       </div>
