@@ -110,4 +110,6 @@ export interface CatalogRow {
   updated_at: string
   owners: number
   equipped: number
+  /** Premium stickers only: how many players wear it in slot 1, 2 and 3 (counts, never identities). */
+  equipped_slots: Record<'1' | '2' | '3', number> | null
 }

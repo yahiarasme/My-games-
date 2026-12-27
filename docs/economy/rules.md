@@ -22,7 +22,7 @@ Use server calendar dates in Africa/Cairo. Count a distinct finished session wit
 |---|---:|
 | Title | 50 |
 | Static frame | 75 |
-| Reaction | 100 |
+| Reaction | 100 (owned forever; three equipped in slots 1 to 3, see [stickers.md](stickers.md)) |
 | Moving frame | 200 |
 | Avatar | 300 |
 | Celebration | 400 |

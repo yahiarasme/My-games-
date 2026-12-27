@@ -4,10 +4,20 @@ import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { digits } from '@/economy/ui/digits'
+import { CollectionSticker, type CollectionKind } from '@/components/stickers/CollectionSticker'
 import { adminApi } from './adminApi'
 import { toForm, validate, type Form } from './catalogRules'
 import type { CatalogRow } from './types'
 import { Banner, Empty, Field, Segmented, TextInput } from './ui'
+
+function Preview({ sku, slot, size }: { sku: string; slot: string; size: 'sm' | 'md' }) {
+  if (slot === 'reaction') return <div className={size === 'md' ? 'size-20' : 'size-16'}><CollectionSticker kind={sku.replace('reaction-', '') as CollectionKind} /></div>
+  return (
+    <AvatarFrame frameId={sku}>
+      <PlayerAvatar avatar="cream" seed={sku} size={size} />
+    </AvatarFrame>
+  )
+}
 
 export function Catalog() {
   const [rows, setRows] = useState<CatalogRow[] | null>(null)
@@ -15,6 +25,7 @@ export function Catalog() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState<'all' | 'frame' | 'title' | 'reaction'>('all')
 
   const load = useCallback(() => {
     adminApi.listCatalog().then(setRows).catch((e: Error) => setError(e.message))
@@ -52,7 +63,7 @@ export function Catalog() {
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">الكشك</h1>
       <Banner>
-        هنا بتغيّر اسم الإطار وسعره وظهوره في الكشك. الإطارات الجديدة بتتضاف مع الكود لأن الرسمة جزء من التطبيق. الكشك نفسه لسه مقفول
+        هنا بتغيّر اسم الإطار أو اللقب أو الستيكر وسعره وظهوره في الكشك. العناصر الجديدة بتتضاف مع الكود لأن الرسمة جزء من التطبيق، والستيكرات المجانية التلاتة ثابتة ومش بتتعدّل. الكشك نفسه لسه مقفول
         للاعبين لحد ما يتفتح من الداتابيز، فالتعديل هنا آمن.
       </Banner>
       {notice && <Banner tone="success">{notice}</Banner>}
@@ -63,9 +74,7 @@ export function Catalog() {
           <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center gap-4">
               <div className="grid size-24 place-items-center" aria-label="معاينة الإطار على الصورة">
-                <AvatarFrame frameId={form.sku}>
-                  <PlayerAvatar avatar="cream" seed="admin-preview" size="md" />
-                </AvatarFrame>
+                <Preview sku={form.sku} slot={current.slot} size="md" />
               </div>
               <div>
                 <p className="font-bold">{form.name.trim() || current.name}</p>
@@ -111,18 +120,22 @@ export function Catalog() {
         </Card>
       )}
 
+      <Segmented
+        label="النوع"
+        value={filter}
+        onChange={(v) => setFilter(v as typeof filter)}
+        options={[{ value: 'all', label: 'الكل' }, { value: 'frame', label: 'إطارات' }, { value: 'title', label: 'ألقاب' }, { value: 'reaction', label: 'ستيكرات' }]}
+      />
       {!rows ? (
         <p className="text-ink-soft">جارٍ التحميل…</p>
       ) : rows.length === 0 ? (
         <Empty>مفيش إطارات.</Empty>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {rows.map((r) => (
+          {rows.filter((r) => filter === 'all' || r.slot === filter).map((r) => (
             <Card key={r.sku} className="flex items-center gap-3">
               <div className="grid size-20 shrink-0 place-items-center">
-                <AvatarFrame frameId={r.sku}>
-                  <PlayerAvatar avatar="cream" seed={r.sku} size="sm" />
-                </AvatarFrame>
+                <Preview sku={r.sku} slot={r.slot} size="sm" />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
@@ -134,6 +147,9 @@ export function Catalog() {
                 </p>
                 <p className="text-sm text-ink-soft">
                   اشتراه <span className="num">{digits(r.owners)}</span> · لابسه <span className="num">{digits(r.equipped)}</span>
+                  {r.equipped_slots && (
+                    <> (خانة ١: <span className="num">{digits(r.equipped_slots['1'])}</span> · ٢: <span className="num">{digits(r.equipped_slots['2'])}</span> · ٣: <span className="num">{digits(r.equipped_slots['3'])}</span>)</>
+                  )}
                 </p>
                 <div>
                   <Button size="sm" variant="secondary" onClick={() => { setNotice(null); setError(null); setForm(toForm(r)) }}>تعديل</Button>
