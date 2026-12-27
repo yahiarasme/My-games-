@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { GameInfo } from '@/components/GameLibrary'
 import { Brand } from '@/components/Brand'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { AvatarFrame } from '@/components/AvatarFrame'
+import { FAKKA_ON } from '@/economy/fakka'
 import { PlayerProfileSheet } from '@/components/PlayerProfileSheet'
 import { RoomCode } from '@/components/RoomCode'
 import { Screen } from '@/components/Screen'
@@ -157,7 +159,9 @@ export function Lobby({
                 <button type="button" onClick={() => setViewing(p)} aria-label={`بروفايل ${p.display_name}`}
                   className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1">
                 <span className="relative flex">
-                  <PlayerAvatar celebrate avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                  <AvatarFrame frameId={FAKKA_ON ? p.frame : null} className={FAKKA_ON && p.frame ? 'm-2' : undefined}>
+                    <PlayerAvatar celebrate avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                  </AvatarFrame>
                   {p.id === room.host_player_id && (
                     <span role="img" aria-label="كبير القعدة" title="كبير القعدة"
                       className="absolute -top-1 -end-1 grid size-5 place-items-center rounded-full bg-reward text-ink ring-2 ring-surface">

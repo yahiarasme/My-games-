@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-128 -128 256 256" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(0 -6)">
+    <g id="edge">
+      <g transform="translate(0 10)">
+        <path d="M-27.43 -102.39Q0.00 -130.00 27.43 -102.39Q65.00 -112.58 74.95 -74.95Q112.58 -65.00 102.39 -27.43Q130.00 -0.00 102.39 27.43Q112.58 65.00 74.95 74.95Q65.00 112.58 27.43 102.39Q0.00 130.00 -27.43 102.39Q-65.00 112.58 -74.95 74.95Q-112.58 65.00 -102.39 27.43Q-130.00 0.00 -102.39 -27.43Q-112.58 -65.00 -74.95 -74.95Q-65.00 -112.58 -27.43 -102.39Z" fill="#d9660f" stroke="#142343" stroke-width="10"/>
+      </g>
+    </g>
+    <g id="face">
+      <path d="M-27.43 -102.39Q0.00 -130.00 27.43 -102.39Q65.00 -112.58 74.95 -74.95Q112.58 -65.00 102.39 -27.43Q130.00 -0.00 102.39 27.43Q112.58 65.00 74.95 74.95Q65.00 112.58 27.43 102.39Q0.00 130.00 -27.43 102.39Q-65.00 112.58 -74.95 74.95Q-112.58 65.00 -102.39 27.43Q-130.00 0.00 -102.39 -27.43Q-112.58 -65.00 -74.95 -74.95Q-65.00 -112.58 -27.43 -102.39Z" fill="#ffc11c" stroke="#142343" stroke-width="10"/>
+      <g transform="rotate(0)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(30)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(60)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(90)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(120)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#e9830b" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(150)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#e9830b" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(180)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#e9830b" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(210)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#e9830b" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(240)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#e9830b" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(270)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(300)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <g transform="rotate(330)">
+        <path d="M-24 -102Q0 -127 24 -102Q3 -115 -24 -102" fill="#fff6ad" stroke="none" stroke-width="0"/>
+      </g>
+      <circle r="87" fill="#ffda54" stroke="#bc580d" stroke-width="3"/>
+      <path d="M-84 0A84 84 0 0 1 68 -49" fill="none" stroke="#fff6ad" stroke-width="4"/>
+    </g>
+    <g id="qaf" transform="translate(0 2) scale(0.544) translate(-140 -140)">
+      <path d="M131 36 160 7 189 36 160 65ZM196 36 225 7 254 36 225 65Z" fill="#142343" stroke="none" stroke-width="0"/>
+      <path fill-rule="evenodd" fill="#142343" d="M30 120 84 107C75 160 81 172 126 172Q177 172 202 160L204 146C106 174 98 100 153 77C218 50 267 91 250 157Q237 222 117 226C39 230 5 198 30 120ZM205 118C198 85 151 100 160 116Q168 126 205 118Z"/>
+      <path d="M91 244 211 221 198 253 78 277Z" fill="#ff512d" stroke="none" stroke-width="0"/>
+    </g>
+  </g>
+</svg>

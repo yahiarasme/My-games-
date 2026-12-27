@@ -26,6 +26,8 @@ export interface PlayerView {
   avatar: string
   role: 'host' | 'player'
   score: number
+  /** Equipped frame SKU. Present only while the shop is on; never anything else about the wallet. */
+  frame?: string | null
 }
 
 export type ReactionKind = "pro" | "laugh" | "doubt"

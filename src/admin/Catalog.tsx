@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AvatarFrame } from '@/components/AvatarFrame'
+import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { digits } from '@/economy/ui/digits'
+import { adminApi } from './adminApi'
+import { toForm, validate, type Form } from './catalogRules'
+import type { CatalogRow } from './types'
+import { Banner, Empty, Field, Segmented, TextInput } from './ui'
+
+export function Catalog() {
+  const [rows, setRows] = useState<CatalogRow[] | null>(null)
+  const [form, setForm] = useState<Form | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    adminApi.listCatalog().then(setRows).catch((e: Error) => setError(e.message))
+  }, [])
+  useEffect(load, [load])
+
+  const current = form && rows ? rows.find((r) => r.sku === form.sku) : undefined
+  const errors = form ? validate(form) : {}
+  const invalid = Object.keys(errors).length > 0
+
+  const save = async () => {
+    if (!form || !current || invalid || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await adminApi.updateCatalogItem({
+        sku: form.sku, name: form.name.trim(), price: Number(form.price), active: form.active, sort_order: Number(form.sort_order),
+      })
+      setNotice(r.version !== current.version
+        ? `تم الحفظ. السعر الجديد ${digits(r.price)} فكّة والإصدار ${digits(r.version)}. اللي فتح الكشك بالسعر القديم هيشوف رسالة تحديث السعر.`
+        : 'تم الحفظ.')
+      setForm(null)
+      load()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const priceChanged = !!form && !!current && !errors.price && Number(form.price) !== current.price
+  const retiring = !!form && !!current && current.active && !form.active
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-bold">الكشك</h1>
+      <Banner>
+        هنا بتغيّر اسم الإطار وسعره وظهوره في الكشك. الإطارات الجديدة بتتضاف مع الكود لأن الرسمة جزء من التطبيق. الكشك نفسه لسه مقفول
+        للاعبين لحد ما يتفتح من الداتابيز، فالتعديل هنا آمن.
+      </Banner>
+      {notice && <Banner tone="success">{notice}</Banner>}
+      {error && <Banner tone="error">{error}</Banner>}
+
+      {form && current && (
+        <Card className="flex flex-col gap-4">
+          <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <div className="grid size-24 place-items-center" aria-label="معاينة الإطار على الصورة">
+                <AvatarFrame frameId={form.sku}>
+                  <PlayerAvatar avatar="cream" seed="admin-preview" size="md" />
+                </AvatarFrame>
+              </div>
+              <div>
+                <p className="font-bold">{form.name.trim() || current.name}</p>
+                <p className="text-sm text-ink-soft" dir="ltr">{form.sku}</p>
+                <p className="text-sm">
+                  السعر في الكشك: <span className="num font-bold">{errors.price ? '—' : digits(Number(form.price))}</span> فكّة
+                </p>
+              </div>
+            </div>
+            <Field label="الاسم" error={errors.name}>
+              <TextInput value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </Field>
+            <Field label="السعر بالفكّة" error={errors.price} hint="السعر الجديد بيسري على المشتريات الجاية بس. اللي اشترى قبل كده بيحتفظ بالإطار.">
+              <TextInput inputMode="numeric" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+            </Field>
+            <Field label="الظهور في الكشك">
+              <Segmented
+                label="الظهور"
+                value={form.active ? 'on' : 'off'}
+                onChange={(v) => setForm({ ...form, active: v === 'on' })}
+                options={[{ value: 'on', label: 'ظاهر' }, { value: 'off', label: 'متقاعد' }]}
+              />
+            </Field>
+            <Field label="الترتيب" error={errors.sort_order} hint="الأصغر بيظهر الأول.">
+              <TextInput inputMode="numeric" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} />
+            </Field>
+            {priceChanged && (
+              <Banner>
+                السعر هيتغيّر من <span className="num">{digits(current.price)}</span> إلى <span className="num">{digits(Number(form.price))}</span> فكّة.
+                عدد اللي اشتروه: <span className="num">{digits(current.owners)}</span>.
+              </Banner>
+            )}
+            {retiring && (
+              <Banner>
+                الإطار هيختفي من الكشك ومحدش جديد يقدر يشتريه. اللي معاه ({digits(current.owners)}) يفضل معاه ويقدر يلبسه ويظهر في مقتنياته.
+              </Banner>
+            )}
+            <div className="flex gap-2">
+              <Button size="md" onClick={save} disabled={busy || invalid}>حفظ</Button>
+              <Button size="md" variant="secondary" onClick={() => setForm(null)}>إلغاء</Button>
+            </div>
+          </fieldset>
+        </Card>
+      )}
+
+      {!rows ? (
+        <p className="text-ink-soft">جارٍ التحميل…</p>
+      ) : rows.length === 0 ? (
+        <Empty>مفيش إطارات.</Empty>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {rows.map((r) => (
+            <Card key={r.sku} className="flex items-center gap-3">
+              <div className="grid size-20 shrink-0 place-items-center">
+                <AvatarFrame frameId={r.sku}>
+                  <PlayerAvatar avatar="cream" seed={r.sku} size="sm" />
+                </AvatarFrame>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-bold">{r.name}</span>
+                  <span className={r.active ? 'text-sm text-success' : 'text-sm text-ink-soft'}>{r.active ? 'ظاهر' : 'متقاعد'}</span>
+                </div>
+                <p className="text-sm">
+                  <span className="num font-bold">{digits(r.price)}</span> فكّة · إصدار <span className="num">{digits(r.version)}</span>
+                </p>
+                <p className="text-sm text-ink-soft">
+                  اشتراه <span className="num">{digits(r.owners)}</span> · لابسه <span className="num">{digits(r.equipped)}</span>
+                </p>
+                <div>
+                  <Button size="sm" variant="secondary" onClick={() => { setNotice(null); setError(null); setForm(toForm(r)) }}>تعديل</Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

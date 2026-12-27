@@ -17,3 +17,5 @@ Mobile-first Egyptian Arabic party games. Keep RTL, short Egyptian copy and clea
 - [Scoring checks and adding games](docs/eshta/scoring.md)
 
 Use [game rules](GAME_RULES.md) and current code to check behavior. [Plan](plan.md) contains proposals and the roadmap. [Changelog](CHANGELOG.md) records past work. Dated notes may be superseded. See [AGENTS.md](AGENTS.md) for task scope and checks.
+
+[فكّة · economy roadmap and issue index](docs/economy/README.md) — proposed, behind future rollout flags.

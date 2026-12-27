@@ -1,6 +1,9 @@
+import './framedStandings.css'
+import { AvatarFrame } from './AvatarFrame'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { FAKKA_ON } from '@/economy/fakka'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { cn } from '@/lib/cn'
 import { RANK_SWAP_MS, roundRanking } from '@/lib/ranking'
@@ -23,12 +26,16 @@ function Score({ value }: { value: number }) {
 
 export function Leaderboard({
   players,
+  frames: framesProp,
+  enhancedFrames = true,
   meId,
   gained,
   animateScores = false,
   onSelect,
 }: {
   players: PlayerView[]
+  frames?: Readonly<Record<string, string | null>>
+  enhancedFrames?: boolean
   meId: string
   /** Points gained this round, shown as +n and counted up from the previous total. */
   gained?: Record<string, number>
@@ -37,6 +44,11 @@ export function Leaderboard({
   onSelect?: (player: PlayerView) => void
 }) {
   const reduce = useReducedMotion()
+  // Room-mates' equipped frames come with the snapshot; callers may still pass their own map.
+  const frames = useMemo(
+    () => framesProp ?? (FAKKA_ON && players.some(p => p.frame) ? Object.fromEntries(players.map(p => [p.id, p.frame ?? null])) : undefined),
+    [framesProp, players],
+  )
   const [stage, setStage] = useState(animateScores && !reduce ? 0 : 2)
   useEffect(() => {
     if (!animateScores || reduce) return
@@ -48,7 +60,7 @@ export function Leaderboard({
   const ready = reduce || stage === 2
   const ranked = ready ? after : before
   return (
-    <ol className="flex flex-col gap-2" aria-label="ترتيب اللاعبين">
+    <ol className={cn('flex flex-col gap-2', frames && enhancedFrames && 'framed-standings')} aria-label="ترتيب اللاعبين">
       {ranked.map((p) => {
         const plus = gained?.[p.id] ?? 0
         const move = gained && ready ? moves.get(p.id) ?? 0 : 0
@@ -68,7 +80,7 @@ export function Leaderboard({
             <span className="num w-6 text-center text-sm font-bold text-ink-soft">{p.rank}</span>
             {(() => {
               const who = <>
-                <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="border border-black/15" />
+                {frames?.[p.id] ? <AvatarFrame frameId={frames[p.id]}><PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" /></AvatarFrame> : <PlayerAvatar avatar={p.avatar} seed={p.id} size="sm" className="border border-black/15" />}
                 <span className="min-w-0 flex-1 truncate text-start text-sm font-semibold">
                   {p.display_name}
                   {!gained && p.id === meId && <span className="text-ink-soft"> (أنت)</span>}

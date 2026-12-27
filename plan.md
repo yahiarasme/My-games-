@@ -238,3 +238,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## Who am I
 
 Feature branch for tester review. Live integration checks, applying the database proposal, importing the pack and publication remain separate from preview.
+
+[فكّة · economy roadmap and issue index](docs/economy/README.md) — proposed, behind future rollout flags.

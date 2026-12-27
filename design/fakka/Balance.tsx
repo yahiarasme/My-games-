@@ -3,41 +3,9 @@ import { Friends } from '@/components/Character'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
+import { Balance } from '@/economy/ui/Coin'
 
-import { digits } from './digits'
-
-// Temporary face from brand/qaf.svg until B01 lands.
-export function Coin({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="34" r="28" fill="#e58319" stroke="var(--navy)" strokeWidth="3" />
-      <circle cx="32" cy="30" r="28" fill="#ffcd33" stroke="var(--navy)" strokeWidth="3" />
-      <path d="M8 30A24 24 0 0 1 32 6" stroke="#fff7ad" strokeWidth="4" strokeLinecap="round" fill="none" />
-      <circle cx="32" cy="30" r="21" fill="#ffdf60" stroke="#df8a15" strokeWidth="2" />
-      <g transform="translate(14 12) scale(.13)" fill="var(--navy)">
-        <path d="M131 36 160 7 189 36 160 65ZM196 36 225 7 254 36 225 65Z" />
-        <path
-          fillRule="evenodd"
-          d="M30 120 84 107C75 160 81 172 126 172Q177 172 202 160L204 146C106 174 98 100 153 77C218 50 267 91 250 157Q237 222 117 226C39 230 5 198 30 120ZM205 118C198 85 151 100 160 116Q168 126 205 118Z"
-        />
-        <path fill="#FF512D" d="M91 244 211 221 198 253 78 277Z" />
-      </g>
-    </svg>
-  )
-}
-
-export function Balance({ amount, open }: { amount: number; open: () => void }) {
-  return (
-    <button
-      aria-label={'رصيدك ' + digits(amount) + ' فكّة، افتح المحفظة'}
-      onClick={open}
-      className="flex min-h-11 w-24 shrink-0 items-center justify-center gap-1 rounded-full bg-ink text-sm font-bold text-white focus-visible:outline-offset-4"
-    >
-      <Coin />
-      <bdi dir="ltr">{digits(amount)}</bdi>
-    </button>
-  )
-}
+export { Balance, Coin } from '@/economy/ui/Coin'
 
 export function LobbyPreview({
   amount,

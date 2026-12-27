@@ -5,6 +5,10 @@ import { BadgeMedal } from '@/components/BadgeMedal'
 import { Brand } from '@/components/Brand'
 import { LegalFooter } from '@/components/LegalFooter'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
+import { AvatarFrame } from '@/components/AvatarFrame'
+import { WalletBalance } from '@/economy/WalletBalance'
+import { FAKKA_ON } from '@/economy/fakka'
+import { useMyFrame } from '@/economy/useMyFrame'
 import { Confetti } from '@/components/Podium'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -26,6 +30,7 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
   const [covers, setCovers] = useState<Map<string, string>>(new Map())
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const myFrame = useMyFrame(FAKKA_ON)
   const [fresh, setFresh] = useState<string[]>([])
   const [open, setOpen] = useState<TrackState | null>(null)
 
@@ -89,7 +94,7 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
         <Pencil size={16}/> تعديل
       </Button>
       <div className="flex items-center gap-4">
-        <PlayerAvatar avatar={profile.avatar} seed={profile.id} size="xl" className="portrait size-20" />
+        <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="xl" className="portrait size-20" /></AvatarFrame>
         <div className="min-w-0 pe-16">
           <h1 className="truncate text-2xl font-bold">{profile.display_name}</h1>
           <p className="mt-1 inline-block rounded-full bg-reward px-3 py-0.5 text-sm font-bold text-ink">
@@ -108,6 +113,13 @@ export function ProfileHub({ profile, isGuest, details }: { details: boolean; pr
         </div>
       </div>
     </section>
+
+    {FAKKA_ON && <div className="chunky flex items-center justify-between gap-2 bg-surface p-3">
+      <h2 className="font-bold">رصيدك من فكّة</h2>
+      <WalletBalance isGuest={isGuest} />
+      <Button variant="secondary" size="sm" onClick={() => navigate('/shop')}>الكشك</Button>
+      <Button variant="secondary" size="sm" onClick={() => navigate('/shop/inventory')}>مقتنياتي</Button>
+    </div>}
 
     {loading}
 
