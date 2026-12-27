@@ -11,7 +11,6 @@ export const zaffa: EntranceDef = {
   active: 'الزفّة البلدي مستنياك!',
   duration: 5500,
   sound: 'entrance-zaffa.mp3',
-  previewBox: 'h-80',
   load: () => import('./Zaffa'),
   // The box keeps its size while the drawing loads.
   Thumb: ({ size = 88 }) => (

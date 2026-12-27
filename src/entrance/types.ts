@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, RefObject } from 'react'
 import type { PlayerView } from '@/lib/types'
 
 export type Entrant = Pick<PlayerView, 'id' | 'avatar' | 'display_name' | 'frame' | 'title'>
@@ -7,8 +7,10 @@ export interface EntranceProps {
   player: Entrant
   sound: boolean
   done: () => void
-  /** Inside a sheet instead of over the lobby: no trip to the player list. */
+  /** Played on request, over the shop or a profile. */
   preview?: boolean
+  /** Where the avatar ends its trip in a preview. In the lobby it is the player's own row. */
+  landing?: RefObject<HTMLElement | null>
 }
 
 /** Everything the app may know about an entrance. Artwork, timeline and exit stay behind `load`. */
@@ -24,8 +26,6 @@ export interface EntranceDef {
   duration: number
   /** File in public/sounds. */
   sound: string
-  /** Height of the preview box, as a class. */
-  previewBox: string
   load: () => Promise<{ default: ComponentType<EntranceProps> }>
   Thumb: ComponentType<{ size?: number }>
   Badge: ComponentType

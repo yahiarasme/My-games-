@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Entrance previews in الكشك and in a player's profile now fill the screen, like the lobby, and the avatar lands back on the sheet. A button or Escape stops them.
 - Two new lobby entrances in الكشك at 500 فكّة each: الزفّة البلدي (a street wedding, 5.5 seconds) and في صمت (a noir arrival, 5 seconds), each with its own art, original synthesized sound, preview, badge and exit. A player wears one of the three and can switch or turn it off from the item or مقتنياتي. All of them share the tuk-tuk’s queue, host opening and private replay; the tuk-tuk is redrawn in the same style (the next line). Requires migration 066 (not applied live), which also enables row level security on `lobby_openings`.
 - وسّع يا عم is a new scene with new sound: the tuk-tuk charges down a market alley towards the player, everyone jumps clear, the passenger comes up through the roof and their name is the number plate. Same SKU, price, length and owners. The first version is in the git history (`src/entrance/tuktuk` before this change).
 - The host’s tuk-tuk opens the game before the first timer. Start waits for the host’s queue of full-length guest entrances. A small tuk-tuk stays by each equipped player, and anyone in the lobby can replay it privately from that player’s profile. Requires migration 065.

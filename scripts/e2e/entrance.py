@@ -76,6 +76,7 @@ with sync_playwright() as p:
     expect(b.locator('.ride-lobby')).to_have_count(0)
     b.get_by_role('button',name='شوف الدخلة').click()
     expect(b.locator('.ride-preview .fit-text')).to_have_text('علي')
+    b.get_by_role('button',name='وقّف الدخلة').click()
     expect(a.locator('.ride-lobby')).to_have_count(0)
     b.get_by_role('button',name='اقفل',exact=True).click()
     print('local replay OK')

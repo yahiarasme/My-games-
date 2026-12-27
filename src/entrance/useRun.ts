@@ -12,7 +12,7 @@ const SAFE_HEIGHT = 610
 /** The clock, the sound and the clean-up shared by every entrance. The entrance itself only draws. */
 export function useRun(
   ref: RefObject<HTMLDivElement | null>,
-  { player, sound, done, preview }: EntranceProps,
+  { player, sound, done, preview, landing }: EntranceProps,
   show: {
     /** public/sounds file */
     clip: string
@@ -71,7 +71,8 @@ export function useRun(
       const scale = Math.min(bounds.width / WIDTH, bounds.height / SAFE_HEIGHT, 1.22)
       if (!scale) return
       canvas.style.transform = `translate(-50%,-50%) scale(${scale})`
-      const dest = !preview && document.getElementById('ride-to-' + player.id)?.getBoundingClientRect()
+      const goal = preview ? landing?.current : document.getElementById('ride-to-' + player.id)
+      const dest = goal?.getBoundingClientRect()
       const visible = !!dest && dest.top > 0 && dest.bottom < innerHeight
       const x = visible ? WIDTH / 2 + (dest.left + dest.width / 2 - bounds.left - bounds.width / 2) / scale : WIDTH / 2
       const y = visible ? HEIGHT / 2 + (dest.top + dest.height / 2 - bounds.top - bounds.height / 2) / scale : away.y
@@ -88,5 +89,5 @@ export function useRun(
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', hide)
     }
-  }, [ref, player.id, preview, duration, still, step, away, animate])
+  }, [ref, player.id, preview, landing, duration, still, step, away, animate])
 }
