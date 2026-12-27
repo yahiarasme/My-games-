@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
 import { useState } from 'react'
+import { useStickers } from '@/economy/stickerStore'
+import { takeShopTab } from './stickerSheet'
 import { getFrame } from '@/economy/frames'
 import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
@@ -35,7 +37,8 @@ export function statusOf(id: string, shop: { owned: readonly string[]; equipped:
 function useItem(id: string) {
   const { shop, priceOf, nameOf } = useShop()
   const price = priceOf(id)
-  const status = statusOf(id, shop)
+  const worn = useStickers().equipped.some(e => e.sku === id)
+  const status = worn ? 'equipped' as const : statusOf(id, shop)
   const missing = missingFakka(shop.balance, price)
   const label = { equipped: 'لابسه دلوقتي', owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   const name = nameOf(id)
@@ -104,7 +107,7 @@ function ReactionTile({ id }: { id: string }) {
 }
 
 type Tab = 'frame' | 'title' | 'reaction'
-const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'ستيكرات' }]
+const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }]
 const TAB_NOTE: Record<Tab, string> = {
   frame: 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.',
   title: 'بيظهر تحت اسمك قدّام الكل، وبيفضل ملكك.',
@@ -114,7 +117,7 @@ const TAB_NOTE: Record<Tab, string> = {
 /** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
 export function Shop({ tools }: { tools?: ReactNode }) {
   const { setView, items, status, reload } = useShop()
-  const [tab, setTab] = useState<Tab>('frame')
+  const [tab, setTab] = useState<Tab>(() => takeShopTab() ?? 'frame')
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-2 pt-1 max-[374px]:gap-1">

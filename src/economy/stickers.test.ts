@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FREE_STICKERS, canEquip, replaceRequest, type StickerSnapshot } from './stickers'
+import { FREE_STICKERS, canEquip, equippedKinds, replaceRequest, type StickerSnapshot } from './stickers'
 
 const free = FREE_STICKERS.map(f => ({ ...f, free: true, sku: null }))
 const snap: StickerSnapshot = {
@@ -28,5 +28,16 @@ describe('sticker equipment rules', () => {
   })
   it('sends the kind the player saw as `expected`', () => {
     expect(replaceRequest(snap, 2, 'chicken')).toEqual({ slot: 2, kind: 'chicken', expected: 'laugh' })
+  })
+})
+
+
+describe('picker contents', () => {
+  it('is the free three until the server has answered', () => {
+    expect(equippedKinds({ status: 'loading', equipped: [] })).toEqual(['pro', 'laugh', 'doubt'])
+  })
+  it('is the three worn stickers in slot order once ready', () => {
+    expect(equippedKinds({ status: 'ready', equipped: snap.equipped.map((e, i) => (i === 1 ? { ...e, kind: 'chicken' as const } : e)) }))
+      .toEqual(['pro', 'chicken', 'doubt'])
   })
 })

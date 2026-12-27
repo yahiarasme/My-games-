@@ -4,6 +4,7 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Sticker experience for players: الكشك tab «الاستيكرات», مقتنياتي sections for worn and remaining stickers, a bottom sheet to replace a sticker, and the reaction picker now offers exactly the three worn stickers. Frontend only; uses migration 062.
 - Reaction sticker equipment (migration 062): every player wears exactly three stickers in ordered slots; free pro/laugh/doubt are permanent, premium ones come from الكشك and never auto-equip. New RPCs `get_stickers` and `replace_sticker` (atomic, stale-selection guard); the admin Catalog filters stickers and shows per-slot wearer counts. API and UI for the picker are separate work. See docs/economy/stickers.md.
 - Three more premium reaction stickers (قفشتك cat, إنت بتقول إيه؟ frog, اتعلم يا ابني rooster) in الكشك at 100 Fakka, same rules as the first three (migration 061). The picker wraps long premium names.
 - Premium reaction stickers (شِلّة القهوة: يا نهار أبيض, أستاذ ورئيس قسم, مش قادر) sold in الكشك at 100 Fakka. Owned, not worn; only an owner can send one (migration 060, not applied live), everyone in the room sees it. Free reactions unchanged. Premium stickers have no sound clip yet.

@@ -15,10 +15,13 @@ import { TitleTag } from '@/components/TitleTag'
 import { CollectionSticker } from '@/components/stickers/CollectionSticker'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
+import { useStickers } from '@/economy/stickerStore'
+import { openStickerSheet } from './stickerSheet'
 
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
 export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactNode } }) {
   const s = useShop()
+  const stickers = useStickers()
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
   const isTitle = isTitleId(s.selected)
@@ -42,7 +45,10 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   if (!item) return null
   const missing = missingFakka(s.shop.balance, price)
   const owned = s.shop.owned.includes(item.id)
-  const equipped = s.shop.equipped === item.id || s.shop.title === item.id
+  const stickerKind = getReaction(item.id)?.kind
+  const equipped = s.shop.equipped === item.id || s.shop.title === item.id || (!!stickerKind && stickers.equipped.some(e => e.kind === stickerKind))
+  // Hand over to the replacement sheet: the item sheet closes first so only one sheet is ever open.
+  const useNow = () => { if (!stickerKind) return; s.close(); openStickerSheet({ kind: stickerKind }) }
   const wear = () => (isTitle ? s.equipTitle(item.id) : s.equipFrame(item.id))
   const takeOff = () => (isTitle ? s.removeTitle() : s.removeFrame())
   const after = s.shop.balance - price
@@ -87,11 +93,11 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
               {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
             <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
-            {isReaction && <p className="text-sm text-ink-soft">هتلاقيه وانت بتتفاعل على إجابات صحابك.</p>}
             {s.notice.kind === 'bought' && !equipped && !isReaction && (
               <Button block disabled={s.pending} onClick={wear}>البسه دلوقتي</Button>
             )}
-            <Button block variant="secondary" size="md" onClick={s.close}>تمام</Button>
+            {isReaction && !equipped && <Button block onClick={useNow}>استخدمه دلوقتي</Button>}
+            <Button block variant="secondary" size="md" onClick={s.close}>{isReaction && !equipped ? 'خليه في مقتنياتي' : 'تمام'}</Button>
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
@@ -104,7 +110,11 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
             </dl>
             {s.error && <p role="alert" className="w-full rounded-xl bg-bg p-3 text-sm font-semibold text-error">{s.error}</p>}
             {owned && isReaction ? (
-              <p role="status" className="w-full rounded-xl bg-bg p-3 text-sm font-bold text-success">ملكك. هتلاقيه وانت بتتفاعل على إجابات صحابك.</p>
+              equipped ? (
+                <p role="status" className="w-full rounded-xl bg-bg p-3 text-sm font-bold text-success">لابسه دلوقتي</p>
+              ) : (
+                <Button block onClick={useNow}>استخدمه دلوقتي</Button>
+              )
             ) : owned ? (
               equipped ? (
                 <Button block variant="secondary" disabled={s.pending} onClick={takeOff}>{s.pending ? 'ثانية…' : isTitle ? 'شيل اللقب' : 'شيل الإطار'}</Button>

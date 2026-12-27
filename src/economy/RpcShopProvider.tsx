@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { errorMessage } from '@/lib/errors'
 import { buyItem, loadCatalog, retryCatalog, useCatalog, wearFrame, wearTitle } from './catalogStore'
 import type { FrameId } from './frames'
+import { loadStickers } from './stickerStore'
 import { useBalance, useOwner } from './ownerSync'
 import { ShopContext, type Notice, type SheetMode, type Store, type View } from './ui/shopStore'
 
@@ -69,7 +70,12 @@ export function RpcShopProvider({ start = 'shop', children }: { start?: View; ch
     open: id => { setSelected(id); setSheet('item'); setError(null); setNotice(null) },
     close: () => { if (busy.current) return; setSelected(null); setError(null); setNotice(null); void loadCatalog() },
     clearError: () => setError(null),
-    buy: id => run(() => buyItem(id), { kind: 'bought', id }),
+    buy: id => run(async () => {
+      const done = await buyItem(id)
+      // A bought sticker joins the player's drawer; read it back so the sheets can offer it at once.
+      if (done && id.startsWith('reaction-')) await loadStickers()
+      return done
+    }, { kind: 'bought', id }),
     equipFrame: id => run(() => wearFrame(id), { kind: 'equipped', id }),
     removeFrame: () => run(() => wearFrame(null), { kind: 'removed', id: null }),
     equipTitle: id => run(() => wearTitle(id), { kind: 'equipped', id }),
