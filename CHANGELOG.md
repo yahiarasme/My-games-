@@ -4,6 +4,8 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- Reactions now sound while waiting for the other answers too, for everyone who has submitted, in every game with live reactions. Nothing old is replayed at the reveal, after a refresh, a lost connection, a hidden tab or unmuting, and the last seconds of a question are never interrupted.
+- The server only accepts a reaction from the three stickers the player wears (migration 063, not applied live). A screen with old stickers refreshes them and says so in Arabic, and a reaction whose sticker was put away can still be removed.
 - A frame opens much larger in its sheet, and grows once more when bought.
 - Fixed a bought frame losing its ring in the purchase celebration.
 - الكشك opens its shutter on every visit (a tap skips it; stepping back from مقتنياتي does not replay it), shows shelf-shaped placeholders while loading and lays the goods out once, and a confirmed purchase sends coins from the balance to the item before it bursts, while the balance counts down.

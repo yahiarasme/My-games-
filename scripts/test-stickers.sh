@@ -44,3 +44,44 @@ THREE=$(run -tA -c "select jsonb_array_length(app_private.sticker_equipment('$KA
 echo "rows=$SLOTS distinct_rows=$DIST problems=$BAD effective=$THREE"
 [[ "$SLOTS" == "$DIST" && "$BAD" == 0 && "$THREE" == "3|3" ]] || { echo 'FAIL: sticker equipment concurrency'; exit 1; }
 echo 'ok - 25 parallel replacements: always exactly three distinct owned stickers'
+
+echo "== reactions: only the three worn stickers"
+run -f supabase/tests/sticker_reactions.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+# Concurrency, on a live round where RA owns the chicken and RB answered.
+RA='eeeeeeee-0000-0000-0000-0000000000c1'; RB='eeeeeeee-0000-0000-0000-0000000000c2'
+val_as() { run -tA -c "set role authenticated; select set_config('request.jwt.claim.sub','$1',false) is null;" -c "$2" | tail -1; }
+RCODE=$(val_as "$RA" "select public.create_room('أ','🦊') ->> 'code'")
+val_as "$RB" "select public.join_room('$RCODE','ب','🐼')" >/dev/null
+RROOM=$(run -tA -c "select id from public.rooms where code='$RCODE'")
+val_as "$RA" "select public.update_room_settings('$RROOM','closest',1,120)" >/dev/null
+val_as "$RA" "select public.start_game('$RROOM')" >/dev/null
+RROUND=$(run -tA -c "select id from public.rounds where room_id='$RROOM'")
+for u in "$RA" "$RB"; do val_as "$u" "select public.submit_answer('$RROUND','5',gen_random_uuid(),1)" >/dev/null; done
+RT=$(run -tA -c "select id from public.players where room_id='$RROOM' and auth_user_id='$RB'")
+run -tA -c "insert into public.player_profiles(id, display_name, avatar) values ('$RA','أ','🦊') on conflict do nothing;
+            insert into public.wallets(profile_id) values ('$RA') on conflict do nothing;
+            insert into public.wallet_inventory(profile_id, sku, request_id) values ('$RA','reaction-chicken',gen_random_uuid()),('$RA','frame-tea',gen_random_uuid());" >/dev/null
+RKIND() { run -tA -c "select coalesce((select kind from app_private.answer_reactions where round_id='$RROUND'), 'none')"; }
+# 1. A replacement in flight: the reaction waits for it, then is judged by the new equipment.
+run -tA -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub','$RA',true); select public.replace_sticker(1,'chicken','pro'); select pg_sleep(1.5); commit;" >/dev/null &
+sleep 0.5
+OLD=$(run -tA -c "set role authenticated; select set_config('request.jwt.claim.sub','$RA',false); select public.set_answer_reaction('$RROUND','$RT','pro');" 2>&1 || true)
+wait
+[[ "$OLD" == *sticker_not_equipped* && "$(RKIND)" == none ]] || { echo "FAIL: reaction ignored a replacement in flight: $OLD"; exit 1; }
+# 2. A reaction in flight: the replacement waits, both succeed and the reaction stays.
+run -tA -c "begin; set local role authenticated; select set_config('request.jwt.claim.sub','$RA',true); select public.set_answer_reaction('$RROUND','$RT','chicken'); select pg_sleep(1.5); commit;" >/dev/null &
+sleep 0.5; T0=$(date +%s%N)
+sql_as "$RA" "select public.replace_sticker(1,'pro','chicken');"
+WAITED=$(( ($(date +%s%N) - T0) / 1000000 )); wait
+[[ "$(RKIND)" == chicken && $WAITED -ge 700 ]] || { echo "FAIL: replacement did not wait for the reaction (${WAITED}ms, $(RKIND))"; exit 1; }
+echo 'ok - a reaction and a replacement by the same player are applied one after the other, in both orders'
+# 3. Reactions, replacements and frame changes together (equip_item bumps the room while it holds the wallet): no deadlock.
+DEAD=$(for i in $(seq 1 12); do
+  for q in "public.set_answer_reaction('$RROUND','$RT','chicken')" "public.set_answer_reaction('$RROUND','$RT','laugh')" "public.set_answer_reaction('$RROUND','$RT',null)" \
+           "public.replace_sticker(1,'chicken','pro')" "public.replace_sticker(1,'pro','chicken')" "public.equip_item('frame','frame-tea')"; do
+    { run -tA -c "set role authenticated; select set_config('request.jwt.claim.sub','$RA',false); select $q;" 2>&1 >/dev/null || true; } &
+  done; wait
+done | grep -v 'sticker_not_equipped\|equipment_changed\|^CONTEXT\|^SQL\|^PL/pgSQL' || true)
+RBAD=$(run -tA -c "select count(*) from app_private.reconcile_stickers() where profile_id='$RA'")
+[[ -z "$DEAD" && "$RBAD" == 0 ]] || { echo "FAIL: mixed reactions and replacements: $DEAD"; exit 1; }
+echo 'ok - 72 parallel reactions, replacements and frame changes: no deadlock, no unexpected error'

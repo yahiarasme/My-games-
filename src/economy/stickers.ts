@@ -30,6 +30,8 @@ export interface ReplaceStickerRequest { slot: StickerSlot; kind: ReactionKind; 
 /** Stable error codes of the sticker RPCs (Arabic text lives in src/lib/errors.ts). */
 export type StickerErrorCode =
   | 'invalid_request' | 'invalid_slot' | 'not_owned' | 'duplicate_sticker' | 'equipment_changed' | 'shop_disabled' | 'not_authenticated'
+  /** set_answer_reaction only: owned or free, but not one of the worn three. */
+  | 'sticker_not_equipped'
 
 /** Can `kind` go into `slot` right now? Mirrors the server: owned, and not already worn in another slot. */
 export function canEquip(s: StickerSnapshot, slot: StickerSlot, kind: ReactionKind): { ok: true } | { ok: false; reason: 'not_owned' | 'duplicate_sticker' } {

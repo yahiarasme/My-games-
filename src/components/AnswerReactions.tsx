@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useAction } from '@/hooks/useAction'
-import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import { ReactionSticker as Sticker, reactionLabels as labels } from './ReactionSticker'
-import { equippedKinds, useStickers } from '@/economy/stickerStore'
+import { equippedKinds, sendReaction, useStickers } from '@/economy/stickerStore'
 import reactionStyles from './reactions.css?inline'
 
 const empty: AnswerReaction[] = []
@@ -101,12 +100,22 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
                 <button key={kind} type="button" aria-label={labels[kind]} data-kind={kind} aria-pressed={selected === kind}
                   onClick={() => {
                     dialog.current?.close()
-                    void run(() => api.reactToAnswer(room.id, target, selected === kind ? null : kind))
+                    void run(() => sendReaction(room.id, target, selected === kind ? null : kind))
                   }}>
                   <Sticker kind={kind} />
                   <span>{labels[kind]}</span>
                 </button>
               ))}
+              {/* Sent before the sticker was put away: it can no longer be picked, only removed. */}
+              {selected && !kinds.includes(selected) && (
+                <button type="button" className="col-span-3"
+                  onClick={() => {
+                    dialog.current?.close()
+                    void run(() => sendReaction(room.id, target, null))
+                  }}>
+                  شيل «{labels[selected]}»
+                </button>
+              )}
             </div>
           </dialog>
         </>

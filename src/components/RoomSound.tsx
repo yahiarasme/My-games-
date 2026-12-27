@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useReducedMotion } from 'motion/react'
 import { RANK_SWAP_MS } from '@/lib/ranking'
 import { serverNow } from '@/lib/clock'
-import { RoomAudio, reactionCue, screenCue, soundPreference } from '@/lib/sounds'
+import { ReactionListener, RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
 import type { RoomSnapshot } from '@/lib/types'
 
 const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
@@ -47,10 +47,15 @@ export function RoomSound({ snap, online, children }: {
     window.addEventListener('pagehide', hide)
     window.addEventListener('pageshow', visibility)
     document.addEventListener('visibilitychange', visibility)
+    // A dropped connection is an absence too: a read already on its way can still land and look connected.
+    window.addEventListener('offline', hide)
+    window.addEventListener('online', visibility)
     return () => {
       window.removeEventListener('pagehide', hide)
       window.removeEventListener('pageshow', visibility)
       document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('offline', hide)
+      window.removeEventListener('online', visibility)
       audio.dispose()
     }
   }, [audio])
@@ -96,16 +101,11 @@ export function RoomSound({ snap, online, children }: {
     return () => { clearTimeout(ticks); clearTimeout(end) }
   }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce, round?.is_final])
 
-  // Discard the baseline on mute, disconnect or exit so old reactions stay silent.
-  const results = review && enabled && online && visible ? round?.reveal?.results : undefined
-  const previousReview = useRef<{ event: string; results: typeof results } | null>(null)
+  const [reactions] = useState(() => new ReactionListener())
   useEffect(() => {
-    const previous = previousReview.current
-    previousReview.current = { event, results }
-    if (!results || previous?.event !== event || !previous.results) return
-    const sound = reactionCue(previous.results, results)
-    if (sound) audio.play(sound)
-  }, [audio, event, results])
+    const sound = reactions.next(snap, { audible: enabled && online, visible })
+    if (sound) audio.react(sound)
+  }, [audio, reactions, snap, enabled, online, visible])
 
   const clueCount = round?.question.clues?.length ?? 0
   const priorClues = useRef({ event, clueCount })
