@@ -161,3 +161,13 @@
   20%,41% { transform: rotate(3deg); }
   0%,54.55%,100% { transform: none; }
 }
+
+/* Premium stickers (collection شِلّة القهوة): same boxes as the free ones. */
+.reaction-burst[data-kind=chicken] { background: #ffd9a0; }
+.reaction-burst[data-kind=donkey] { background: #cfe0f2; }
+.reaction-burst[data-kind=croc] { background: #c9f2a8; }
+/* Not bought yet: the picker shows it still and quiet, with its price. */
+.reaction-picker button[data-locked] { opacity: .6; cursor: default; }
+.reaction-picker button[data-locked]:hover { background: transparent; }
+.reaction-picker button[data-locked] .ps * { animation: none; }
+.reaction-lock { display: inline-flex; align-items: center; gap: 3px; margin-top: -2px; font-size: 11px; }

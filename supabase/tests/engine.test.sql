@@ -160,6 +160,23 @@ select public.set_answer_reaction(:'round1', :'g1_pid', null);
 select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
  '[{"reactions":[{"kind":"pro","total":1,"mine":false}]}]'::jsonb, 'removal leaves other reactions intact');
 
+-- Premium stickers (migration 060): only an owner can send one, everyone in the room sees it.
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''chicken'')', :'round1', :'g1_pid'), 'not_owned');
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''reaction-chicken'')', :'round1', :'g1_pid'), 'invalid_request');
+reset role;
+insert into public.wallet_inventory(profile_id, sku, request_id) values (:host, 'reaction-chicken', gen_random_uuid());
+set role authenticated;
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''donkey'')', :'round1', :'g1_pid'), 'not_owned');
+select public.set_answer_reaction(:'round1', :'g1_pid', 'chicken');
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"chicken","total":1,"mine":true}]}]'::jsonb, 'an owner sends a premium sticker');
+select tests.login(:g2);
+select tests.ok(public.get_room_snapshot(:'code') #> '{round,reveal,results}' @>
+ '[{"reactions":[{"kind":"chicken","total":1,"mine":false}]}]'::jsonb, 'other players see it without owning it');
+select tests.expect_error(format('select public.set_answer_reaction(%L,%L,''chicken'')', :'round1', :'g1_pid'), 'not_owned');
+select tests.login(:host);
+select public.set_answer_reaction(:'round1', :'g1_pid', null);
+
 -- Exactly-once scoring.
 reset role;
 select tests.ok(not app_private.finalize_round(:'round1'), 'finalize is a no-op the second time');

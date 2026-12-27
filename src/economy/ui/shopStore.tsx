@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { FrameId } from '@/economy/frames'
 import { FRAMES, getFrame } from '@/economy/frames'
+import { REACTIONS, getReaction } from '@/economy/reactions'
 import { TITLES, getTitle } from '@/economy/titles'
 import { addFakka, equip, purchase, unequip, unequipTitle, type ShopFailure, type ShopState } from '@/economy/shopState'
 
@@ -111,9 +112,9 @@ export function ShopProvider({ balance, start = 'shop', children }: { balance: n
     removeTitle: () => run(s => ({ ok: true, state: unequipTitle(s) }), { kind: 'removed', id: null }),
     earn: n => setShop(s => addFakka(s, n)),
     setBalance: n => setShop(s => ({ ...s, balance: Math.max(0, n) })),
-    items: [...FRAMES.map(f => f.id), ...TITLES.map(t => t.id)],
-    priceOf: id => getFrame(id)?.price ?? getTitle(id)?.price ?? 0,
-    nameOf: id => getFrame(id)?.name ?? getTitle(id)?.name ?? '', status: 'ready', reload: () => {}, fixtures: true, keepSelection: () => {},
+    items: [...FRAMES.map(f => f.id), ...TITLES.map(t => t.id), ...REACTIONS.map(r => r.sku)],
+    priceOf: id => getFrame(id)?.price ?? getTitle(id)?.price ?? getReaction(id)?.price ?? 0,
+    nameOf: id => getFrame(id)?.name ?? getTitle(id)?.name ?? getReaction(id)?.name ?? '', status: 'ready', reload: () => {}, fixtures: true, keepSelection: () => {},
     reset: () => { setShop(initial); setSelected(null); setError(null); setNotice(null); setPending(false); busy.current = false; setView('shop') },
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

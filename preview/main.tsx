@@ -1,12 +1,18 @@
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import '../src/index.css'
+import './app.css'
 import '../src/components/reactions.css'
 import { OnionSticker } from '../src/components/OnionSticker'
 import { CamelBravo } from '../src/components/CamelBravo'
 import { TeaSticker } from '../src/components/TeaAndBean'
 import { PremiumSticker, premiumLabels } from '../src/components/stickers/PremiumStickers'
 import type { PremiumKind } from '../src/components/stickers/PremiumStickers'
+import { AnswerReactions, ReactionRoom } from '../src/components/AnswerReactions'
+import { ShopProvider } from '../src/economy/ui/shopStore'
+import { Shop } from '../src/economy/ui/Shop'
+import { Inventory } from '../src/economy/ui/Inventory'
+import { ItemSheet } from '../src/economy/ui/ItemSheet'
+import { useShop } from '../src/economy/ui/shopStore'
 
 type Item = { id: string; label: string; free: boolean; node: () => React.ReactNode }
 const items: Item[] = [
@@ -96,4 +102,33 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+function Kiosk() {
+  const { view } = useShop()
+  return <main className="mx-auto flex max-w-[430px] flex-col gap-4 p-4" style={{ background: 'var(--cream)', minHeight: '100dvh' }}>
+    {view === 'shop' ? <Shop /> : <Inventory />}
+    <ItemSheet />
+  </main>
+}
+
+/** The real picker and chips from the app, answering one friend's answer. */
+function RealPicker() {
+  return (
+    <ReactionRoom.Provider value={{ id: 'preview', refresh: async () => {} }}>
+      <main className="mx-auto max-w-[430px] p-4" style={{ background: 'var(--cream)', minHeight: '100dvh' }}>
+        <ul className="list-none p-0 pt-40">
+          <li className="relative rounded-2xl bg-white p-3" style={{ border: '2px solid var(--navy)' }}>
+            <div className="text-xs text-ink-soft">سلمى</div>
+            <div className="text-lg font-black">كشري</div>
+            <AnswerReactions target="t" name="سلمى" mine={false} reactions={[
+              { kind: 'chicken', total: 2, mine: false }, { kind: 'croc', total: 1, mine: false }, { kind: 'laugh', total: 1, mine: true }]} />
+          </li>
+        </ul>
+      </main>
+    </ReactionRoom.Provider>
+  )
+}
+
+const view = new URLSearchParams(location.search).get('view')
+createRoot(document.getElementById('root')!).render(<StrictMode>
+  {view === 'kiosk' ? <ShopProvider balance={250}><Kiosk /></ShopProvider> : view === 'picker' ? <RealPicker /> : <App />}
+</StrictMode>)

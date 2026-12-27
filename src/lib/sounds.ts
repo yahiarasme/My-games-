@@ -13,6 +13,8 @@ export function reactionCue(before: RevealResult[], after: RevealResult[]): Cue 
     const old = previous.get(row.player_id)
     if (!old) continue
     for (const reaction of row.reactions ?? []) {
+      // Premium stickers have no sound clip yet.
+      if (reaction.kind !== 'pro' && reaction.kind !== 'laugh' && reaction.kind !== 'doubt') continue
       const prior = old.reactions?.find(r => r.kind === reaction.kind)
       if (reaction.mine && !prior?.mine) return `reaction-${reaction.kind}`
       if (reaction.total > (prior?.total ?? 0)) cue ??= `reaction-${reaction.kind}`

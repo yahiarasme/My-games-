@@ -83,6 +83,15 @@ it('loads once, stops the previous cue, skips hidden playback and preserves the 
   expect(close).toHaveBeenCalledOnce()
 })
 
+it('keeps premium stickers silent until they get a clip', () => {
+  const row = (kind: 'chicken' | 'pro') => [{
+    player_id: 'a', answer: 'x', points: 1, point_pick: 1, value: null, distance: null, reactions: [{ kind, total: 1, mine: true }],
+  }]
+  const base = [{ ...row('pro')[0], reactions: [] }]
+  expect(reactionCue(base, row('chicken'))).toBeUndefined()
+  expect(reactionCue(base, row('pro'))).toBe('reaction-pro')
+})
+
 it('only sounds new reactions and prefers a local change in a batch', () => {
   const rows = (...reactions: AnswerReaction[]) => [{
     player_id: 'a', answer: 'x', points: 1, point_pick: 1, value: null, distance: null, reactions,

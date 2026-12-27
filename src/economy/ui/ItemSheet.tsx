@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { navigate } from '@/lib/router'
 import { getFrame } from '@/economy/frames'
+import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
 import { missingFakka } from '@/economy/shopState'
 import { Coin } from './Coin'
 import { EarnCards } from './EarnCards'
 import { digits } from './digits'
 import { TitleTag } from '@/components/TitleTag'
+import { PremiumSticker } from '@/components/stickers/PremiumStickers'
 import { FramedAvatar } from './FrameTile'
 import { useShop } from './shopStore'
 
@@ -20,11 +22,13 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
   const isTitle = isTitleId(s.selected)
-  const frame = s.status === 'ready' && !isTitle ? getFrame(s.selected) : undefined
-  const titleName = s.status === 'ready' && isTitle && s.selected ? s.nameOf(s.selected) : ''
+  const isReaction = isReactionId(s.selected)
+  const frame = s.status === 'ready' && !isTitle && !isReaction ? getFrame(s.selected) : undefined
+  const titleName = s.status === 'ready' && (isTitle || isReaction) && s.selected ? s.nameOf(s.selected) : ''
   const item = frame ? { id: frame.id, name: frame.name } : titleName ? { id: s.selected!, name: titleName } : undefined
   const price = item ? s.priceOf(item.id) : 0
-  const what = isTitle ? 'اللقب' : 'الإطار'
+  const what = isTitle ? 'اللقب' : isReaction ? 'الستيكر' : 'الإطار'
+  const sticker = (size: string) => <span className={size}>{getReaction(item?.id) && <PremiumSticker kind={getReaction(item?.id)!.kind} />}</span>
 
   const covered = !!earn?.covered
   const has = !!item
@@ -75,29 +79,33 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : s.notice && s.notice.id === item.id ? (
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
-            {isTitle
+            {isReaction ? sticker('my-2 [&_svg]:size-40')
+              : isTitle
               ? <TitleTag title={{ sku: item.id, name: item.name }} className={cn('my-6 text-3xl', s.notice.kind === 'bought' && 'title-land')} />
               : s.notice.kind === "bought" && owned ? <Unlock id={item.id} /> : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
             <p className="text-lg font-bold">
               {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
             <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
-            {s.notice.kind === 'bought' && !equipped && (
+            {isReaction && <p className="text-sm text-ink-soft">هتلاقيه وانت بتتفاعل على إجابات صحابك.</p>}
+            {s.notice.kind === 'bought' && !equipped && !isReaction && (
               <Button block disabled={s.pending} onClick={wear}>البسه دلوقتي</Button>
             )}
             <Button block variant="secondary" size="md" onClick={s.close}>تمام</Button>
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className="py-5">{isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
-            <p className="text-sm text-ink-soft">{isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
+            <div className="py-5">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</div>
+            <p className="text-sm text-ink-soft">{isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
               {!owned && price > 0 && missing === 0 && <Row label="هيفضل معاك" value={<bdi dir="ltr">{digits(after)}</bdi>} />}
             </dl>
             {s.error && <p role="alert" className="w-full rounded-xl bg-bg p-3 text-sm font-semibold text-error">{s.error}</p>}
-            {owned ? (
+            {owned && isReaction ? (
+              <p role="status" className="w-full rounded-xl bg-bg p-3 text-sm font-bold text-success">ملكك. هتلاقيه وانت بتتفاعل على إجابات صحابك.</p>
+            ) : owned ? (
               equipped ? (
                 <Button block variant="secondary" disabled={s.pending} onClick={takeOff}>{s.pending ? 'ثانية…' : isTitle ? 'شيل اللقب' : 'شيل الإطار'}</Button>
               ) : (

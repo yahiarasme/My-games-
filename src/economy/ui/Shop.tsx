@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
 import { useState } from 'react'
 import { getFrame } from '@/economy/frames'
+import { getReaction, isReactionId } from '@/economy/reactions'
 import { isTitleId } from '@/economy/titles'
 import { missingFakka } from '@/economy/shopState'
 import { cn } from '@/lib/cn'
@@ -9,6 +10,7 @@ import { Coin } from './Coin'
 import { KioskIcon } from './KioskIcon'
 import { digits } from './digits'
 import { TitleTag } from '@/components/TitleTag'
+import { PremiumSticker } from '@/components/stickers/PremiumStickers'
 import { FramedAvatar, Price } from './FrameTile'
 import { useShop } from './shopStore'
 import { Button } from '@/components/ui/button'
@@ -84,8 +86,30 @@ function TitleRow({ id }: { id: string }) {
   )
 }
 
-type Tab = 'frame' | 'title'
-const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }]
+/** A reaction sticker is its own artwork, shown at the size players meet it in the picker, and animated. */
+function ReactionTile({ id }: { id: string }) {
+  const { open } = useShop()
+  const item = useItem(id)
+  const reaction = getReaction(id)
+  return (
+    <li>
+      <button onClick={() => open(id)} aria-label={item.aria}
+        className="flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 ring-2 ring-line">
+        <span className="[&_svg]:size-24">{reaction && <PremiumSticker kind={reaction.kind} />}</span>
+        <strong className="text-sm">{item.name}</strong>
+        <Cost item={item} />
+      </button>
+    </li>
+  )
+}
+
+type Tab = 'frame' | 'title' | 'reaction'
+const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'ستيكرات' }]
+const TAB_NOTE: Record<Tab, string> = {
+  frame: 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.',
+  title: 'بيظهر تحت اسمك قدّام الكل، وبيفضل ملكك.',
+  reaction: 'ستيكرات متحرّكة بتبعتها على إجابات صحابك، والكل بيشوفها. بتشتريها مرة وتفضل ملكك.',
+}
 
 /** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
 export function Shop({ tools }: { tools?: ReactNode }) {
@@ -98,14 +122,14 @@ export function Shop({ tools }: { tools?: ReactNode }) {
         {tools}
         <BalanceChip />
       </header>
-      <div role="tablist" aria-label="أقسام الكشك" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
+      <div role="tablist" aria-label="أقسام الكشك" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
         {TABS.map(t => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={cn('min-h-11 rounded-full text-sm font-bold', tab === t.id ? 'bg-ink text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
       <p className="text-sm leading-6 text-ink-soft">
-        {tab === 'frame' ? 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.' : 'بيظهر تحت اسمك قدّام الكل، وبيفضل ملكك.'}
+        {TAB_NOTE[tab]}
       </p>
       {status === 'loading' && <p role="status" className="py-8 text-center text-sm text-ink-soft">ثانية…</p>}
       {status === 'disabled' && <p role="status" className="rounded-2xl bg-white p-5 text-center font-bold">الكشك لسه مفتحش. قريب!</p>}
@@ -115,9 +139,9 @@ export function Shop({ tools }: { tools?: ReactNode }) {
           <Button variant="secondary" size="md" onClick={reload}>جرّب تاني</Button>
         </div>
       )}
-      {status === 'ready' && (tab === 'frame'
-        ? <ul className="grid grid-cols-2 gap-3">{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>
-        : <ul className="flex flex-col gap-2">{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>)}
+      {status === 'ready' && tab === 'frame' && <ul className="grid grid-cols-2 gap-3">{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
+      {status === 'ready' && tab === 'title' && <ul className="flex flex-col gap-2">{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
+      {status === 'ready' && tab === 'reaction' && <ul className="grid grid-cols-2 gap-3">{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
       <Button block variant="dark" size="md" onClick={() => setView('inventory')}>
         <Backpack size={20} />
         مقتنياتي

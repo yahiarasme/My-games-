@@ -9,6 +9,12 @@ export default defineConfig({
   publicDir: '../public',
   base: './',
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: [
+      // The preview has no catalog to read, so the picker gets a fixed owned/locked split.
+      { find: '@/economy/usePremiumReactions', replacement: fileURLToPath(new URL('./preview/fakeReactions.ts', import.meta.url)) },
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+    ],
+  },
   build: { outDir: '../dist-preview', emptyOutDir: true },
 })

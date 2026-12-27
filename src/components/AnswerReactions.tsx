@@ -5,14 +5,20 @@ import type { AnswerReaction, ReactionKind } from '@/lib/types'
 import { OnionSticker } from './OnionSticker'
 import { CamelBravo } from "./CamelBravo"
 import { TeaSticker } from "./TeaAndBean"
+import { PremiumSticker, premiumLabels } from './stickers/PremiumStickers'
+import { isPremiumKind } from '@/economy/reactions'
+import { usePremiumReactions } from '@/economy/usePremiumReactions'
+import { Coin } from '@/economy/ui/Coin'
 import reactionStyles from './reactions.css?inline'
 
-const labels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
-const kinds = Object.keys(labels) as ReactionKind[]
+const freeLabels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
+const labels: Record<ReactionKind, string> = { ...freeLabels, ...premiumLabels }
+const freeKinds = Object.keys(freeLabels) as ReactionKind[]
 const empty: AnswerReaction[] = []
 export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<void> } | null>(null)
 
 function Sticker({ kind }: { kind: ReactionKind }) {
+  if (isPremiumKind(kind)) return <PremiumSticker kind={kind} />
   if (kind === 'pro') return <OnionSticker />
   return kind === "laugh" ? <TeaSticker /> : <CamelBravo />
 }
@@ -21,6 +27,8 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
   target: string; name: string; mine: boolean; reactions?: AnswerReaction[]
 }) {
   const room = useContext(ReactionRoom)
+  const premium = usePremiumReactions()
+  const kinds: ReactionKind[] = [...freeKinds, ...premium.owned.map(r => r.kind)]
   const dialog = useRef<HTMLDialogElement>(null)
   const { run, busy, error } = useAction(room?.refresh)
   const previous = useRef(reactions)
@@ -111,6 +119,14 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
                   }}>
                   <Sticker kind={kind} />
                   <span>{labels[kind]}</span>
+                </button>
+              ))}
+              {premium.locked.map(r => (
+                <button key={r.kind} type="button" disabled data-kind={r.kind} data-locked
+                  aria-label={`${r.name}، في الكشك بـ ${r.price} فكّة`}>
+                  <Sticker kind={r.kind} />
+                  <span>{r.name}</span>
+                  <span className="reaction-lock"><Coin size={14} /><bdi dir="ltr">{r.price}</bdi></span>
                 </button>
               ))}
             </div>
