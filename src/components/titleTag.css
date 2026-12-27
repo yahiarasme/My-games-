@@ -1,17 +1,17 @@
-@layer components {.title-tag {font-size:.75rem}}
+@layer components {.title-tag {font-size:.75rem} .tt-compact {font-size:.6875rem}}
 .title-tag {
   --phase:0s;
   display:inline-flex;max-width:100%;min-width:0;font-weight:800;line-height:1.45;
 }
-.title-tag:is([data-title="title-mahadesh"],[data-title="title-rayes"],[data-title="title-ghaltan"]) {--phase:-.87s}
-.title-tag:is([data-title="title-aksab"],[data-title="title-prince"],[data-title="title-hazz"]) {--phase:-1.64s}
+.title-tag:is([data-title="title-mahadesh"],[data-title="title-lasaa"]) {--phase:-.87s}
+.title-tag:is([data-title="title-prince"],[data-title="title-hazz"]) {--phase:-1.64s}
 .tt-plate {
   position:relative;isolation:isolate;display:block;min-width:0;max-width:100%;
-  overflow:hidden;border-radius:.65em;border:0;padding:.13em .78em;
+  overflow:hidden;border-radius:.65em;border:0;padding:.15em .78em .18em;
   color:#132144;
 }
 .tt-fx {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
-.tt-text {position:relative;display:block;padding-block:.14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-text {position:relative;display:block;padding-block:.34em;margin-block:-.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The edge inherits the material's own light; no dark outline. */
 .tt-plate::after {
@@ -24,6 +24,15 @@
 .tt-gold {--edge-light:#fffbe0;--edge-glow:#fff3ac;--edge-period:3.65s}
 .tt-volt {--edge-light:#90f6ff;--edge-glow:#69caff}
 @keyframes tt-edge {0%,100%{opacity:.35}45%{opacity:.8}75%{opacity:.5}}
+
+/* A drawing sits at the end of the plate, clear of the words. */
+.tt-drawn .tt-plate {padding-inline-end:2.35em}
+.tt-prop {position:absolute;left:.42em;top:50%;width:1.6em;height:1.6em;margin-top:-.8em;overflow:visible}
+.tt-prop :is(g,path) {transform-box:fill-box;transform-origin:center}
+.tt-compact .tt-prop {display:none}
+.tt-champ {--edge-light:#ffb09a;--edge-glow:#ff6a4d;--edge-period:1.8s}
+.tt-night {--edge-light:#8ea6ff;--edge-glow:#6b84ff;--edge-period:4.2s}
+.tt-luck {--edge-light:#a9ffb9;--edge-glow:#6dee8b;--edge-period:3s}
 
 /* Backlit amber centre, rolling fire confined to the lower edge. */
 .tt-fire .tt-plate {background:linear-gradient(#ff8a2b,#ffca50 32%,#ffda68 62%,#ff8a20);box-shadow:inset 0 0 .28em #ff5624}
@@ -68,6 +77,50 @@
 }
 .tt-gold .tt-text {text-shadow:0 1px 0 #ffefb67a}
 
+/* A wrestling poster: turning rays behind an arm that flexes twice, then holds. */
+.tt-champ .tt-plate {color:white;background:#c3122f;box-shadow:inset 0 -.2em .4em #7d0723}
+.tt-rays {position:absolute;left:1.2em;top:50%;width:18em;height:18em;margin:-9em 0 0 -9em;background:repeating-conic-gradient(#ef3340 0 12deg,#b80f2e 12deg 24deg);animation:tt-turn 24s linear infinite}
+.tt-champ .tt-text {text-shadow:0 .06em 0 #6d0520,0 0 .3em #8f0a26}
+.tt-flex {transform-origin:100% 80%!important;animation:tt-flex 2.8s ease-in-out infinite;animation-delay:var(--phase)}
+.tt-bicep {transform-origin:50% 100%!important;animation:tt-bicep 2.8s ease-in-out infinite;animation-delay:var(--phase)}
+.tt-burst {animation:tt-burst 2.8s ease-out infinite;animation-delay:var(--phase)}
+@keyframes tt-turn {to{transform:rotate(1turn)}}
+@keyframes tt-flex {0%,100%{transform:rotate(-7deg) scale(.94)}14%,40%{transform:rotate(5deg) scale(1.08)}27%{transform:rotate(-4deg) scale(.97)}60%{transform:rotate(3deg) scale(1.04)}}
+@keyframes tt-bicep {0%,100%{transform:scaleY(.6)}14%,40%{transform:scaleY(1.5)}27%{transform:scaleY(.75)}60%{transform:scaleY(1.3)}}
+@keyframes tt-burst {0%,34%,75%,100%{opacity:0;transform:scale(.6)}42%{opacity:1;transform:scale(1)}58%{opacity:.8;transform:scale(1.12)}}
+
+/* Cairo after midnight: lit windows, a shooting star, and the moon wearing the crown. */
+.tt-night .tt-plate {color:#ffe58a;background:linear-gradient(#111c5c,#2c47a8 60%,#6d7fe0)}
+.tt-skyline {position:absolute;inset:auto 0 0;width:100%;height:46%}
+.tt-lit {animation:tt-lit 4.2s steps(1) infinite}
+.tt-lit.tt-late {animation-delay:-2.1s}
+.tt-night .tt-text {text-shadow:0 .06em .1em #070d33,0 0 .35em #0f1a52}
+.tt-moon {animation:tt-sway 4.2s ease-in-out infinite;transform-origin:50% 60%}
+.tt-crown {transform-origin:40% 100%!important;animation:tt-tip 4.2s ease-in-out infinite}
+.tt-shooting {position:absolute;top:14%;left:70%;width:1.8em;height:.1em;border-radius:1em;background:linear-gradient(90deg,#fff,#fff0);animation:tt-shoot 4.2s ease-in infinite;animation-delay:var(--phase);opacity:0}
+@keyframes tt-lit {0%,100%{opacity:1}40%{opacity:.25}70%{opacity:1}}
+@keyframes tt-sway {0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+@keyframes tt-tip {0%,55%,100%{transform:none}63%{transform:translateY(-14%) rotate(-10deg)}72%{transform:rotate(5deg)}80%{transform:none}}
+@keyframes tt-shoot {0%,52%{opacity:0;transform:rotate(-14deg) translateX(3em)}58%{opacity:1}74%,100%{opacity:0;transform:rotate(-14deg) translateX(-5em)}}
+
+/* The die tumbles in and always lands on six. */
+.tt-luck .tt-plate {color:white;background:linear-gradient(#17a65a,#0b7a43);box-shadow:inset 0 -.2em .35em #07592f}
+.tt-luck .tt-reflection {opacity:.28}
+.tt-luck .tt-text {text-shadow:0 .06em .1em #04401f}
+.tt-clover {position:absolute;width:.8em;height:.8em;opacity:.55;animation:tt-float 5s ease-in-out infinite}
+.tt-clover-a {right:.1em;top:-.1em}
+.tt-clover-b {right:42%;bottom:-.3em;width:.65em;height:.65em;animation-delay:-1.7s}
+.tt-clover-c {right:24%;top:-.25em;width:.55em;height:.55em;animation-delay:-3.2s}
+.tt-roll {animation:tt-roll 3.4s cubic-bezier(.3,0,.3,1) infinite;animation-delay:var(--phase)}
+.tt-face {opacity:0;animation:tt-face 3.4s steps(1) infinite;animation-delay:var(--phase)}
+.tt-six {opacity:1;animation-name:tt-six}
+.tt-win {animation:tt-win 3.4s ease-out infinite;animation-delay:var(--phase)}
+@keyframes tt-float {0%,100%{transform:rotate(-12deg)}50%{transform:translateY(-.14em) rotate(16deg)}}
+@keyframes tt-roll {0%{transform:none}14%{transform:translate(8%,-22%) rotate(150deg) scale(.86)}28%{transform:translate(-4%,0) rotate(290deg) scale(.94)}36%{transform:translate(0,-8%) rotate(350deg) scale(.96)}44%{transform:rotate(360deg) scale(1.1,.92)}50%,100%{transform:rotate(360deg)}}
+@keyframes tt-face {0%{opacity:0}7%{opacity:1}36%,100%{opacity:0}}
+@keyframes tt-six {0%{opacity:1}7%{opacity:0}36%,100%{opacity:1}}
+@keyframes tt-win {0%,42%,78%,100%{opacity:0;transform:scale(.8)}50%,64%{opacity:1;transform:none}}
+
 /* A perimeter highlight follows the rounded inside edge. */
 .tt-volt .tt-plate {color:white;background:linear-gradient(#6d3df0,#3c1a9e);box-shadow:inset 0 0 .14em #79efff}
 .tt-current {position:absolute;inset:0;width:100%;height:100%;stroke:#81faff;stroke-width:1.3;stroke-linejoin:round;opacity:.32;animation:tt-pulse 3.2s ease-in-out infinite}
@@ -77,10 +130,15 @@
   .tt-charge {display:block;position:absolute;top:0;left:0;width:1.45em;height:.1em;border-radius:100%;background:#efffff;box-shadow:0 0 .18em .05em #5ff0ff;offset-path:inset(.08em round .45em);animation:tt-circuit 3.2s linear infinite}
   .tt-charge.tt-late {animation-delay:calc(var(--phase) - 1.6s)}
 }
+.tt-buzz {animation:tt-buzz 3.2s linear infinite;animation-delay:var(--phase)}
+.tt-zap {animation:tt-zap 3.2s linear infinite;animation-delay:var(--phase)}
+@keyframes tt-buzz {0%,8%,30%,56%,78%,100%{transform:none}12%,18%,60%,68%{transform:translate(-4%,2%) rotate(-5deg) scale(1.05)}15%,22%,64%,72%{transform:translate(4%,-2%) rotate(5deg) scale(1.05)}}
+@keyframes tt-zap {0%,8%,30%,56%,78%,100%{opacity:0;transform:scale(.7)}12%,17%,62%,67%{opacity:1;transform:none}14.5%,64.5%{opacity:.3}}
 @keyframes tt-circuit {to{offset-distance:100%}}
 @keyframes tt-pulse {0%,45%,100%{opacity:.18}14%,66%{opacity:.8}23%,77%{opacity:.34}}
 .tt-fx :is(.tt-fireline,.tt-reflection,.tt-glint,.tt-current,.tt-charge):not(.tt-late) {animation-delay:var(--phase)}
 @media (prefers-reduced-motion:reduce) {
   .title-tag .tt-fx *,.title-tag .tt-plate::after {animation:none}
   .tt-reflection {opacity:.4}
+  .tt-shooting {display:none}
 }

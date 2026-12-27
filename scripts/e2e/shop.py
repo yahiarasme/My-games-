@@ -165,8 +165,9 @@ with sync_playwright() as p:
     sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'e2e-fund-3', 50)")
     a2.goto(BASE + "/shop")
     a2.get_by_role("tab", name="ألقاب").click()
-    expect(a2.locator("main li [data-title]")).to_have_count(9)
+    expect(a2.locator("main li [data-title]")).to_have_count(5)
     a2.get_by_role("button", name=re.compile("مولّعها")).click()
+    expect(a2.locator("dialog figure [data-title]")).to_be_visible()  # their own row, wearing it
     a2.get_by_role("button", name="اشتريه بـ ٥٠ فكّة").click()
     expect(a2.get_by_text("اللقب بقى بتاعك!")).to_be_visible()
     a2.get_by_role("button", name="البسه دلوقتي").click()
