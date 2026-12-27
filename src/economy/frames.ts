@@ -28,7 +28,7 @@ export const FRAMES: readonly FrameItem[] = [
   { id: 'frame-falafel', name: 'إطار الطعمية', price: 75, kind: 'moving', art: { type: 'image', src: '/frames/frame-falafel.webp' } },
   { id: 'frame-lantern', name: 'إطار الفانوس', price: 75, kind: 'moving', art: { type: 'image', src: '/frames/frame-lantern.webp' } },
   { id: 'frame-sun', name: 'إطار الشمس', price: 200, kind: 'moving', art: { type: 'image', src: '/frames/frame-sun.webp' } },
-  { id: 'frame-spark', name: 'إطار الشرارة', price: 200, kind: 'moving', art: { type: 'image', src: '/frames/frame-spark.webp' } },
+  { id: 'frame-spark', name: 'إطار الفرح', price: 200, kind: 'moving', art: { type: 'image', src: '/frames/frame-spark.webp' } },
 ]
 
 const BY_ID = new Map(FRAMES.map(f => [f.id, f]))

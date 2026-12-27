@@ -70,11 +70,10 @@ function Tile({ id }: { id: string }) {
   return (
     <li>
       <button onClick={() => open(id)} aria-label={item.aria}
-        className={cn('press flex min-h-44 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-6 text-center ring-2',
+        className={cn('press flex h-full min-h-40 w-full flex-col items-center gap-2 rounded-2xl bg-white p-3 pt-6 text-center ring-2',
           item.status === 'equipped' ? 'ring-ink' : 'ring-line')}>
         <span data-item-art={id} className="inline-flex"><FramedAvatar frameId={id} /></span>
         <strong className="mt-2 text-sm">{item.name}</strong>
-        {getFrame(id)?.kind === 'moving' && <span className="text-xs text-info">متحرّك</span>}
         <Cost item={item} />
       </button>
     </li>

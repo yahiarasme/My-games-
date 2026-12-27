@@ -190,12 +190,12 @@ export function Lobby({
                 transition={{ type: 'spring', stiffness: 500, damping: 34 }}
               >
                 <button type="button" onClick={() => setViewing(p)} aria-label={`بروفايل ${p.display_name}`}
-                  className="flex min-h-13 w-full min-w-0 items-center gap-3 rounded-xl text-start">
+                  className="flex min-h-16 w-full min-w-0 items-center gap-3 rounded-xl text-start">
                   {/* Fixed cell so names line up with or without a frame. */}
-                  <span className="grid w-12 shrink-0 place-items-center">
+                  <span className="grid w-14 shrink-0 place-items-center">
                     <span id={'ride-to-' + p.id} className="relative flex">
                       <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
-                        <PlayerAvatar celebrate size="sm" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
+                        <PlayerAvatar celebrate size="row" avatar={p.avatar} seed={p.id} online={showPresence ? online.has(p.id) : undefined} />
                       </AvatarFrame>
                       {FAKKA_ON && <EntranceBadge sku={p.lobby_entrance} />}
                       {p.id === room.host_player_id && (

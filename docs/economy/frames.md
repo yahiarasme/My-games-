@@ -15,14 +15,14 @@ Frames are artwork layers drawn around an avatar. Everything about them lives in
 | Transparent center | Centered avatar diameter 394 px. Illustrated motifs may overlap the perimeter in the #101 try-on treatment |
 | Ring band | Keep 8 px of margin to the canvas edge so nothing clips |
 | Safe area | Faces and important detail of the avatar stay inside the center circle; frames must not cover them |
-| Motion | Moving frames loop seamlessly, ≤ 3 s per loop where possible. Provide a `still` image for reduced motion |
+| Motion | Moving frames loop seamlessly: one short scene every 4 to 7 s, with small life around it. Only the 200 tier leaves the circle. Provide a `still` image for reduced motion |
 | Size | Aim for ≤ 60 KB for the drawing, and about the same again for its moving pieces |
 
 ## Motion
 
 Each frame's own objects move: the boat rides, the lanterns swing, the wings beat. `scripts/frames/cut.py` cuts those objects out of the drawing and writes two things: `public/frames/<id>-parts.webp` (the frame without them, with the pieces packed below) and `src/components/frameParts.ts` (where each piece goes and what it turns around). `FrameMotion.tsx` puts them back in place and `frameMotion.css` moves them, using transforms and opacity only.
 
-The plain drawing shows until the sheet has loaded, when the tab is hidden, for frames with no pieces, and with reduced motion, which never downloads the sheet. After changing a drawing, adjust its outlines in `cut.py` and run it again; otherwise the pieces will not match.
+The plain drawing shows until the sheet has loaded, when the tab is hidden, for frames with no pieces, and with reduced motion, which never downloads the sheet. `scripts/frames/clear_face.py` redraws the bunting and bulbs of `frame-lantern` and `frame-spark` away from the face, from the first drawings in `scripts/frames/art`; run it before `cut.py`. After changing a drawing, adjust its outlines in `cut.py` and run it again; otherwise the pieces will not match.
 
 ## Updating artwork
 

@@ -49,6 +49,7 @@ select tests.ok((select count(*) filter (where slot = 'frame') = 6 and count(*) 
                       and count(*) filter (where slot = 'reaction' and price = 100) = 6 from public.catalog_items),
                 'six approved frames (four at 75, two at 200) and five titles on sale at 50, four retired');
 select tests.ok((select array_agg(sku order by sort_order) = array['frame-tea','frame-nile','frame-falafel','frame-lantern','frame-sun','frame-spark'] from public.catalog_items where slot = 'frame'), 'catalog ids preserved');
+select tests.ok((select name = 'إطار الفرح' and price = 200 and version = 1 from public.catalog_items where sku = 'frame-spark'), 'the wedding frame has its new name and old quote');
 set role authenticated;
 select tests.login(null);
 select tests.expect_error($$select public.list_catalog()$$, 'not_authenticated');
