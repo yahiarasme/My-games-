@@ -83,14 +83,14 @@ with sync_playwright() as p:
 
     a.goto(BASE + "/shop")
     btn(a, earn).click()
-    expect(a.get_by_text("كمّل ماتشات")).to_be_visible()
+    expect(a.get_by_text("العب مع صحابك")).to_be_visible()
     expect(btn(a, watch)).to_have_count(0)
     ok("no ad offer while ads are off")
 
     sql("update app_private.ad_rollout set enabled = true, provider = 'test', confirm = 'client'")
     a.reload()
     btn(a, earn).click()
-    a.wait_for_timeout(400)
+    a.wait_for_timeout(700)
     a.screenshot(path=f"{OUT}/ads-1-offer.png")
     btn(a, watch).click()
     expect(a.get_by_text("الإعلان جاهز")).to_be_visible()

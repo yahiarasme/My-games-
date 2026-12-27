@@ -76,7 +76,7 @@ with sync_playwright() as p:
     # Its two icons: how to earn (server quotas) and the history (server ledger).
     a.get_by_role("button", name="ألمّ فكّة إزاي؟").click()
     expect(a.get_by_role("heading", name="ألمّ فكّة إزاي؟")).to_be_visible()
-    expect(a.get_by_text("٥ من ٥")).to_be_visible()
+    expect(a.get_by_role("list", name="مكافآت الماتشات").get_by_text("الجاية")).to_have_count(1)
     expect(a.get_by_text("اتفرّجت على إعلان")).to_have_count(0)
     a.wait_for_timeout(300)
     a.screenshot(path=f"{OUT}/shop-earn.png")
@@ -164,6 +164,10 @@ with sync_playwright() as p:
     # A new player has no Fakka yet and can still read how to earn it.
     n.get_by_role("button", name="ألمّ فكّة إزاي؟").wait_for()
     no_overflow(n, "shop 320")
+    n.get_by_role("button", name="ألمّ فكّة إزاي؟").click()
+    expect(n.get_by_text("هدية أول ماتش")).to_be_visible()
+    n.wait_for_timeout(500)
+    no_overflow(n, "earn 320")
     n.screenshot(path=f"{OUT}/shop-320.png")
     ok("no overflow at 320")
     browser.close()

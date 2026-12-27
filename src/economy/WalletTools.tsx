@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleHelp, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AdButton } from './ads/AdButton'
 import { getAds, refreshAds, useAds } from './ads/adStore'
+import { EarnLive } from './EarnLive'
 import { FAKKA_ON } from './fakka'
 import { Wallet, type WalletSection } from './ui/Wallet'
 import { loadOlder, useWallet } from './useWallet'
@@ -41,7 +41,7 @@ export function WalletTools({ isGuest }: { isGuest: boolean }) {
           entries: w.entries, limits: w.limits, failed: w.failed, loading: w.loading,
           retry: () => void w.refresh(true),
           more: w.next != null ? () => void loadOlder() : null,
-          ads: ads.offer?.enabled ? { remaining: ads.offer.remaining, button: <AdButton ads={ads} /> } : undefined,
+          earn: <EarnLive />,
         }}
       />
     </>

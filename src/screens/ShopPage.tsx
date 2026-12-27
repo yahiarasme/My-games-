@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
-import { AdButton } from '@/economy/ads/AdButton'
 import { useAds } from '@/economy/ads/adStore'
+import { EarnLive } from '@/economy/EarnLive'
 import { RpcShopProvider } from '@/economy/RpcShopProvider'
 import { WalletTools } from '@/economy/WalletTools'
 import { Inventory } from '@/economy/ui/Inventory'
@@ -32,7 +32,7 @@ function Inner({ isGuest }: { isGuest: boolean }) {
       <Button variant="ghost" size="md" block onClick={() => navigate('/')}><ArrowRight size={18} />رجوع للرئيسية</Button>
     }>
       {view === 'shop' ? <Shop tools={<WalletTools isGuest={isGuest} />} /> : <Inventory />}
-      <ItemSheet ads={ads.offer?.enabled ? { covered: ads.phase === 'playing', button: <AdButton ads={ads} /> } : undefined} />
+      <ItemSheet earn={{ covered: ads.phase === 'playing', content: <EarnLive /> }} />
     </Screen>
   )
 }
