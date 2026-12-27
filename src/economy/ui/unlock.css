@@ -1,6 +1,8 @@
-.frame-unlock {position:relative;display:grid;place-items:center;height:160px;width:100%}
-.frame-unlock .avatar-frame {transform:scale(1.32)}
+.frame-unlock {position:relative;display:grid;place-items:center;height:13rem;width:100%}
+.frame-unlock .avatar-frame {transform:scale(1.12)}
 @media(prefers-reduced-motion:no-preference){
+  .frame-unlock .avatar-frame {animation:unlock-grow .6s cubic-bezier(.3,1.6,.5,1) backwards}
+  @keyframes unlock-grow {from{transform:none}}
   .frame-unlock .avatar-frame__layer {animation:unlock-frame .76s both}
   .frame-unlock > i {position:absolute;width:6px;height:6px}
   .frame-unlock > i::after {content:"";display:block;width:6px;height:13px;border-radius:4px;background:currentColor;animation:unlock-dash .54s .32s both}
@@ -11,8 +13,8 @@
     100%{transform:none}
   }
   @keyframes unlock-dash {
-    from{opacity:0;transform:translateY(-58px) scale(.2)}
+    from{opacity:0;transform:translateY(-86px) scale(.2)}
     35%{opacity:1}
-    to{opacity:0;transform:translateY(-99px) scale(.6)}
+    to{opacity:0;transform:translateY(-122px) scale(.6)}
   }
 }

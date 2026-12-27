@@ -4,8 +4,9 @@ Historical entries reflect their original dates. See [context.md](context.md) fo
 
 ## 19. Implementation log
 
+- A frame opens much larger in its sheet, and grows once more when bought.
 - Fixed a bought frame losing its ring in the purchase celebration.
-- الكشك opens its shutter on the first visit of the day on a device (a tap skips it), shows shelf-shaped placeholders while loading and lays the goods out once, and a confirmed purchase sends coins from the balance to the item before it bursts, while the balance counts down.
+- الكشك opens its shutter on every visit (a tap skips it; stepping back from مقتنياتي does not replay it), shows shelf-shaped placeholders while loading and lays the goods out once, and a confirmed purchase sends coins from the balance to the item before it bursts, while the balance counts down.
 - الكشك moves with the player: the tab pill slides, the page follows the finger while swiping and resists at the ends, cards press under the finger, bottom sheets rise and slide away, and a tapped item travels from its card into the sheet. All of it is off or reduced with reduced motion.
 - Show a labeled audio preview below each sticker price in الكشك.
 - Preview sticker sounds from الكشك, sticker details and profile inventory without buying, swapping or changing room audio settings.

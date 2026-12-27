@@ -100,7 +100,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
               </Prize>
             ) : isReaction ? sticker('my-2 [&_svg]:size-40')
               : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
-              : <FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="xl" />}
+              : <div className="py-7"><FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="2xl" /></div>}
             <p className="text-lg font-bold">
               {s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
@@ -113,7 +113,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            <div className={isReaction ? "pt-2" : "py-5"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="xl" />}</span></div>
+            <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>
             {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
             <p className="text-sm text-ink-soft">{isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر تحت اسمك' : frame?.kind === 'moving' ? 'إطار متحرّك' : 'إطار ثابت'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">

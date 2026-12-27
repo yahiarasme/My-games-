@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -28,11 +29,13 @@ export function ShopPage({ view, profile, isGuest }: { view: 'shop' | 'inventory
 function Inner({ isGuest }: { isGuest: boolean }) {
   const { view } = useShop()
   const ads = useAds(true)
+  // The shutter lifts on every visit, but not when stepping back from مقتنياتي.
+  const [greeted, setGreeted] = useState(false)
   return (
     <Screen brand="profile" className="gap-4 pb-8" footer={
       <Button variant="ghost" size="md" block onClick={() => navigate('/')}><ArrowRight size={18} />رجوع للرئيسية</Button>
     }>
-      {view === 'shop' ? <Shop tools={<WalletTools isGuest={isGuest} />} /> : <Inventory />}
+      {view === 'shop' ? <Shop greet={!greeted} onGreeted={() => setGreeted(true)} tools={<WalletTools isGuest={isGuest} />} /> : <Inventory />}
       <StickerSheet />
       <ItemSheet earn={{ covered: ads.phase === 'playing', content: <EarnLive /> }} />
     </Screen>

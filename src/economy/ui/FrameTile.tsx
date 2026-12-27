@@ -11,7 +11,7 @@ export const FIXTURE = { avatar: 'falafel', seed: 'demo' }
 /** Whose avatar the frames wrap. The real shop provides the signed-in player; previews keep the fixture. */
 export const ShopAvatarContext = createContext(FIXTURE)
 
-export function FramedAvatar({ frameId, size = 'lg' }: { frameId: FrameId | null; size?: 'md' | 'lg' | 'xl' }) {
+export function FramedAvatar({ frameId, size = 'lg' }: { frameId: FrameId | null; size?: 'md' | 'lg' | 'xl' | '2xl' }) {
   const who = useContext(ShopAvatarContext)
   return (
     <AvatarFrame frameId={frameId}>

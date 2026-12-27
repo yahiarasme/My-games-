@@ -6,7 +6,7 @@ import { useStickers } from '@/economy/stickerStore'
 import { takeShopTab } from './stickerSheet'
 import './sheetMotion.css'
 import { useSwipeTabs } from './swipeTabs'
-import { Shutter, useOpening } from './Shutter'
+import { Shutter } from './Shutter'
 import { useSpending } from './Prize'
 import { getFrame } from '@/economy/frames'
 import { getReaction, isReactionId } from '@/economy/reactions'
@@ -162,15 +162,23 @@ function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
 }
 
 /** `tools` sits beside the balance: how to earn and the history, when there is a real wallet behind the screen. */
-export function Shop({ tools }: { tools?: ReactNode }) {
-  const { setView, status } = useShop()
+export function Shop({ tools, greet = false, onGreeted }: {
+  tools?: ReactNode
+  /** Lift the shutter: the player has just walked in. */
+  greet?: boolean
+  onGreeted?: () => void
+}) {
+  const { setView, status, selected } = useShop()
   // Pulling the page sideways moves it with the finger; the tab to the left is the next one.
   const [first] = useState(() => {
     const wanted = takeShopTab() ?? 'frame'
     return TABS.findIndex(t => t.id === wanted)
   })
   const { index, moving, go, track, pill, touch } = useSwipeTabs(TABS.length, first)
-  const [opening, opened] = useOpening()
+  const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  // An item reopened after a trip to earn Fakka comes first: no ceremony behind its sheet.
+  const opening = greet && !reduced && selected === null
+  const opened = () => onGreeted?.()
   // The goods are laid out once, when loading ends in front of the player. The shutter is an entrance of its own.
   const [laying, setLaying] = useState(status !== 'ready' && !opening)
   useEffect(() => {

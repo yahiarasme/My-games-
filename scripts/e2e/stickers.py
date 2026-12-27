@@ -67,14 +67,20 @@ with sync_playwright() as p:
 
     # --- Shop: the الاستيكرات tab, an animated preview, a purchase and the two actions.
     a.goto(BASE + "/shop")
-    # The shutter opens on the first visit of the day only, and gets out of the way by itself.
+    # The shutter opens on every visit, and gets out of the way by itself.
     shutter = a.locator("[data-shutter]")
     expect(shutter).to_have_count(1)
     expect(shutter).to_have_count(0, timeout=3000)
     a.reload()
     expect(a.locator("main li button")).to_have_count(6)
-    assert shutter.count() == 0, "the shutter opened twice in a day"
-    ok("the shutter opens once a day")
+    expect(shutter).to_have_count(1)
+    shutter.click(position={"x": 200, "y": 300})
+    expect(shutter).to_have_count(0, timeout=300)
+    a.get_by_role("button", name="مقتنياتي", exact=True).click()
+    a.get_by_role("button", name="الكشك").click()
+    expect(a.locator("main li button")).to_have_count(6)
+    assert shutter.count() == 0, "stepping back from the inventory is not a new visit"
+    ok("the shutter opens on every visit, a tap skips it, and coming back from the inventory does not replay it")
     # Swiping sideways moves between the tabs (they read right to left, so dragging right brings the next one in).
     touch = a.context.new_cdp_session(a)
 
