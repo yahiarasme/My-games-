@@ -64,3 +64,11 @@ Use `AvailableSticker.sku` and `.version`; reuse the request id when retrying. R
 
 ## Verification actually run
 See the pull request description. Reconciliation: `app_private.reconcile_stickers()` (empty = consistent).
+
+## Player experience (frontend)
+- `src/economy/stickerStore.ts` mirrors `get_stickers` per account (same ordering rules as the catalog mirror) and owns `replaceSticker(slot, kind)`, which sends the sticker the player saw in that slot as `expected`.
+- الكشك: tab «الاستيكرات». After a purchase the sheet offers «استخدمه دلوقتي» (opens the replacement sheet) and «خليه في مقتنياتي».
+- مقتنياتي: «استيكراتك في اللعب» (the three worn, in slot order, tap to change one) and «باقي استيكراتك» (3-column grid, includes replaced free stickers); empty shows «اكتشف استيكرات جديدة», which opens the stickers tab.
+- Replacement sheet (`StickerSheet`): an unworn sticker asks «هتبدّله بمين؟» and shows the three worn; a worn one asks «اختار استيكر مكانه» and shows the unworn owned stickers. A tap applies at once; a stale or duplicate answer refreshes the state and shows the Arabic error in the sheet.
+- Reaction picker (`AnswerReactions`): exactly the three worn stickers, free three until the server answers or while the shop is off. Everyone in a room sees every sticker, owned or not. `set_answer_reaction` still only checks ownership (backend gap: it does not require the sticker to be worn).
+- Browser test: `scripts/e2e/stickers.py` (needs `VITE_FAKKA=on`).

@@ -2,33 +2,19 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import type { AnswerReaction, ReactionKind } from '@/lib/types'
-import { OnionSticker } from './OnionSticker'
-import { CamelBravo } from "./CamelBravo"
-import { TeaSticker } from "./TeaAndBean"
-import { CollectionSticker, collectionLabels } from './stickers/CollectionSticker'
-import { isPremiumKind } from '@/economy/reactions'
-import { usePremiumReactions } from '@/economy/usePremiumReactions'
-import { Coin } from '@/economy/ui/Coin'
+import { ReactionSticker as Sticker, reactionLabels as labels } from './ReactionSticker'
+import { equippedKinds, useStickers } from '@/economy/stickerStore'
 import reactionStyles from './reactions.css?inline'
 
-const freeLabels = { pro: 'حرام عليك', laugh: 'عفارم عليك', doubt: 'أحلى فتي' }
-const labels: Record<ReactionKind, string> = { ...freeLabels, ...collectionLabels }
-const freeKinds = Object.keys(freeLabels) as ReactionKind[]
 const empty: AnswerReaction[] = []
 export const ReactionRoom = createContext<{ id: string; refresh: () => Promise<void> } | null>(null)
-
-function Sticker({ kind }: { kind: ReactionKind }) {
-  if (isPremiumKind(kind)) return <CollectionSticker kind={kind} />
-  if (kind === 'pro') return <OnionSticker />
-  return kind === "laugh" ? <TeaSticker /> : <CamelBravo />
-}
 
 export function AnswerReactions({ target, name, mine, reactions = empty }: {
   target: string; name: string; mine: boolean; reactions?: AnswerReaction[]
 }) {
   const room = useContext(ReactionRoom)
-  const premium = usePremiumReactions()
-  const kinds: ReactionKind[] = [...freeKinds, ...premium.owned.map(r => r.kind)]
+  // The picker offers exactly what the player wears: three stickers, in the order of their slots.
+  const kinds = equippedKinds(useStickers())
   const dialog = useRef<HTMLDialogElement>(null)
   const { run, busy, error } = useAction(room?.refresh)
   const previous = useRef(reactions)
@@ -119,14 +105,6 @@ export function AnswerReactions({ target, name, mine, reactions = empty }: {
                   }}>
                   <Sticker kind={kind} />
                   <span>{labels[kind]}</span>
-                </button>
-              ))}
-              {premium.locked.map(r => (
-                <button key={r.kind} type="button" disabled data-kind={r.kind} data-locked
-                  aria-label={`${r.name}، في الكشك بـ ${r.price} فكّة`}>
-                  <Sticker kind={r.kind} />
-                  <span>{r.name}</span>
-                  <span className="reaction-lock"><Coin size={14} /><bdi dir="ltr">{r.price}</bdi></span>
                 </button>
               ))}
             </div>

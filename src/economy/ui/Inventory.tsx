@@ -1,13 +1,17 @@
+import { useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { getReaction, isReactionId } from '@/economy/reactions'
+import { isReactionId } from '@/economy/reactions'
+import { useStickers } from '@/economy/stickerStore'
+import { FAKKA_ON } from '@/economy/fakka'
 import { isTitleId } from '@/economy/titles'
 import { cn } from '@/lib/cn'
 import { KioskIcon } from './KioskIcon'
 import { BalanceChip } from './Shop'
 import { FramedAvatar } from './FrameTile'
 import { TitleTag } from '@/components/TitleTag'
-import { CollectionSticker } from '@/components/stickers/CollectionSticker'
+import { StickerTile } from './StickerSheet'
+import { openStickerSheet, wantShopTab } from './stickerSheet'
 import { useShop } from './shopStore'
 
 export function Inventory() {
@@ -15,7 +19,10 @@ export function Inventory() {
   const { equipped, title, owned } = s.shop
   const frames = owned.filter(id => !isTitleId(id) && !isReactionId(id))
   const titles = owned.filter(isTitleId)
-  const reactions = owned.filter(isReactionId)
+  const st = useStickers()
+  // A replacement made while this screen is open pops once; coming back later does not replay it.
+  const [seenChange] = useState(st.changed?.at)
+  const rest = st.owned.filter(o => o.equipped_slot === null)
   return (
     <>
       <header className="flex items-center justify-between gap-2 pt-1">
@@ -57,21 +64,29 @@ export function Inventory() {
           ))}
         </ul>
       )}
-      <h2 className="pt-2 text-lg font-extrabold">ستيكراتي</h2>
-      {reactions.length === 0 ? (
-        <p className="rounded-2xl bg-white p-4 text-center text-sm text-ink-soft">لسه معاكش ستيكرات. تلاقيها في الكشك بـ ١٠٠ فكّة.</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {reactions.map(id => (
-            <li key={id} className="flex items-center gap-3 rounded-2xl bg-white p-3 pe-4 ring-2 ring-line">
-              <span className="[&_svg]:size-16">{getReaction(id) && <CollectionSticker kind={getReaction(id)!.kind} />}</span>
-              <div className="min-w-0 flex-1">
-                <strong className="block truncate text-sm">{s.nameOf(id)}</strong>
-                <span className="text-xs text-ink-soft">بتبعته وانت بتتفاعل على إجابات صحابك</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {FAKKA_ON && st.status === 'ready' && (
+        <>
+          <h2 className="pt-2 text-lg font-extrabold">استيكراتك في اللعب</h2>
+          <ul className="grid grid-cols-3 gap-2">
+            {st.equipped.map(e => (
+              <li key={e.slot}>
+                <StickerTile kind={e.kind} label={`${e.name}، اضغط تغيّره`} onClick={() => openStickerSheet({ slot: e.slot })}
+                  pop={st.changed?.slot === e.slot && st.changed.kind === e.kind && st.changed.at !== seenChange}
+                  className="ring-ink" key={e.kind + (st.changed?.at ?? 0)} />
+              </li>
+            ))}
+          </ul>
+          <h2 className="pt-2 text-lg font-extrabold">باقي استيكراتك</h2>
+          {rest.length === 0 ? (
+            <div className="rounded-2xl bg-white p-5 text-center">
+              <Button variant="secondary" size="md" onClick={() => { wantShopTab('reaction'); s.setView('shop') }}>اكتشف استيكرات جديدة</Button>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-3 gap-2">
+              {rest.map(o => <li key={o.kind}><StickerTile kind={o.kind} onClick={() => openStickerSheet({ kind: o.kind })} /></li>)}
+            </ul>
+          )}
+        </>
       )}
     </>
   )

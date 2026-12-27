@@ -43,3 +43,8 @@ export function canEquip(s: StickerSnapshot, slot: StickerSlot, kind: ReactionKi
 export function replaceRequest(s: StickerSnapshot, slot: StickerSlot, kind: ReactionKind): ReplaceStickerRequest {
   return { slot, kind, expected: s.equipped.find(e => e.slot === slot)!.kind }
 }
+
+/** The three kinds the player wears, in slot order. Before the server answers (or with the shop off) it is the free three. */
+export function equippedKinds(s: { status: string; equipped: readonly { kind: ReactionKind }[] }): ReactionKind[] {
+  return s.status === 'ready' && s.equipped.length === 3 ? s.equipped.map(e => e.kind) : FREE_STICKERS.map(f => f.kind)
+}

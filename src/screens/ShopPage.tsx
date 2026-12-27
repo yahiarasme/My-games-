@@ -8,6 +8,7 @@ import { WalletTools } from '@/economy/WalletTools'
 import { Inventory } from '@/economy/ui/Inventory'
 import { ItemSheet } from '@/economy/ui/ItemSheet'
 import { ShopAvatarContext } from '@/economy/ui/FrameTile'
+import { StickerSheet } from '@/economy/ui/StickerSheet'
 import { Shop } from '@/economy/ui/Shop'
 import { useShop } from '@/economy/ui/shopStore'
 import type { PlayerProfile } from '@/lib/identity'
@@ -32,6 +33,7 @@ function Inner({ isGuest }: { isGuest: boolean }) {
       <Button variant="ghost" size="md" block onClick={() => navigate('/')}><ArrowRight size={18} />رجوع للرئيسية</Button>
     }>
       {view === 'shop' ? <Shop tools={<WalletTools isGuest={isGuest} />} /> : <Inventory />}
+      <StickerSheet />
       <ItemSheet earn={{ covered: ads.phase === 'playing', content: <EarnLive /> }} />
     </Screen>
   )

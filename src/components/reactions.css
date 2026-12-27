@@ -173,7 +173,6 @@
 .reaction-picker button[data-locked] { opacity: .6; cursor: default; }
 .reaction-picker button[data-locked]:hover { background: transparent; }
 .reaction-picker button[data-locked] .ps * { animation: none; }
-.reaction-lock { display: inline-flex; align-items: center; gap: 3px; margin-top: -2px; font-size: 11px; }
 /* Long premium names wrap inside their column instead of running under the picker's edge. */
 .reaction-picker button:is([data-kind=chicken],[data-kind=donkey],[data-kind=croc],[data-kind=cat],[data-kind=frog],[data-kind=rooster]) {
   white-space: normal;
