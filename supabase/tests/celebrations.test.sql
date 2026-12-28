@@ -227,5 +227,8 @@ select tests.ok(public.equip_item('celebration', 'celebration-suiii') -> 'equipp
 reset role;
 select set_config('request.jwt.claims', '', false);
 select tests.ok(not exists (select 1 from public.wallet_ledger where profile_id = 'e0000000-0000-0000-0000-00000000ce05' and kind = 'purchase'), 'no ledger entry for an admin');
-select tests.ok(not exists (select 1 from app_private.reconcile_wallets()) and not exists (select 1 from app_private.reconcile_inventory() where profile_id <> 'e0000000-0000-0000-0000-00000000ce05'), 'wallets and every paid purchase reconcile');
+-- Only this suite's own profiles: other suites share the database and some of them forge balances on purpose.
+select tests.ok(not exists (select 1 from app_private.reconcile_wallets() where profile_id::text like 'e0000000-0000-0000-0000-00000000ce%')
+            and not exists (select 1 from app_private.reconcile_inventory() where profile_id::text like 'e0000000-0000-0000-0000-00000000ce%' and profile_id <> 'e0000000-0000-0000-0000-00000000ce05'),
+  'wallets and every paid purchase of this suite reconcile');
 select 'CELEBRATION TESTS PASSED' as result;

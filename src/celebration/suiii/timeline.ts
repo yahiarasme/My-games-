@@ -114,7 +114,7 @@ export function animateSuiii(root: HTMLElement, reveal?: () => void): Draw {
       shinR = -shinL
       legScaleL = legScaleR = keys(tt, [[0, 0.8], [0.2, 0.92], [0.5, 1], [1, 1]])
       headRot = keys(tt, [[0, -4], [0.3, 6], [0.5, 3], [0.9, -3], [1, 0]])
-      rot = keys(tt, [[0, 0], [0.5, -6 * 0], [1, 0]])
+      rot = 0
       // the body turns on its way up and back
       sx *= 1 - 0.28 * arc(span(t, B.apex - 0.22, 0.44))
     }

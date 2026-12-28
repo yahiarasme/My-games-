@@ -177,10 +177,9 @@ export function animateNoPlayers(root: HTMLElement, reveal?: () => void): Draw {
     const edgeY = mix(-46, 12, lowered)
     const edgeX = 61 + 4 * Math.sin(t * 5) * (1 - lowered)
     // Falling: arms up.
-    const flail = air * 70
     if (air > 0.01) {
       show('hglass', 0)
-      put('armL', 0, 0, 150 + 20 * Math.sin(t * 22) - flail * 0, 1)
+      put('armL', 0, 0, 150 + 20 * Math.sin(t * 22), 1)
       put('foreL', 0, 0, 20, 1)
       put('armR', 0, 0, -150 - 20 * Math.sin(t * 19), 1)
       put('foreR', 0, 0, -20, 1)
@@ -297,7 +296,7 @@ export function animateNoPlayers(root: HTMLElement, reveal?: () => void): Draw {
     const sc = mix(0.72, 3.9, into(f) * 0.6 + f * 0.4)
     const px = mix(start[0], 195, smooth(f)) + (leave * leave) * -760
     const py = mix(start[1] - 30, 422, smooth(f)) + (leave * leave) * -420
-    const pr = mix(-6, 0, f) + 540 * f * f * 0 + 38 * Math.sin(f * TAU * 0.5) - 52 * leave * leave
+    const pr = mix(-6, 0, f) + 38 * Math.sin(f * TAU * 0.5) - 52 * leave * leave
     put('flyer', px, py, pr, sc + 0.5 * leave, sc + 0.5 * leave)
     show('flyer', gone ? 1 : 0)
     // Once the paper covers everything the café has done its work: only the podium is left behind it.
