@@ -2,6 +2,8 @@
 .frame-base,.frame-part {position:absolute;background-repeat:no-repeat;pointer-events:none}
 .frame-base {inset:0}
 .avatar-frame__layer.is-moving picture {visibility:hidden}
+/* Off screen the scene waits where it is, so a long lobby list or the shop grid animates only what can be seen. */
+.avatar-frame__layer.is-offscreen :is(*,*::before,*::after) {animation-play-state:paused !important}
 
 /* Each frame plays one short scene every few seconds, with small life around it. */
 

@@ -3,8 +3,7 @@ import { EntranceBadge, useLobbyEntrance } from '@/entrance/Entrance'
 import { openingMs } from '@/entrance/registry'
 import { SoundButton } from '@/components/RoomSound'
 import { Clock3, Crown, Layers, Settings, Sparkles } from 'lucide-react'
-import { LobbyCollection } from './LobbyCollection'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
 import { AnimatePresence, motion } from 'motion/react'
@@ -24,6 +23,9 @@ import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
+
+// مقتنياتي is fetched when someone opens it from the lobby.
+const LobbyCollection = lazy(() => import('./LobbyCollection').then((m) => ({ default: m.LobbyCollection })))
 
 export function Lobby({
   snap,
@@ -231,7 +233,7 @@ export function Lobby({
       </Card>
       {animation}
       <AnimatePresence>
-        {collectionOpen && mine && <LobbyCollection me={mine} onClose={() => { setCollectionOpen(false); void refresh() }} />}
+        {collectionOpen && mine && <Suspense fallback={null}><LobbyCollection me={mine} onClose={() => { setCollectionOpen(false); void refresh() }} /></Suspense>}
         {profile && <PlayerProfileSheet key={profile.id} roomId={room.id} player={profile} entranceBusy={FAKKA_ON ? count > 0 : undefined} onClose={() => setViewing(null)} />}
       </AnimatePresence>
     </Screen>

@@ -8,12 +8,13 @@ import { isConfigured } from '@/lib/supabase'
 import { Home } from '@/screens/Home'
 import { ProfileHub } from '@/screens/ProfileHub'
 import { RoomPage } from '@/screens/RoomPage'
-import { ShopPage } from '@/screens/ShopPage'
 import { AdHost } from '@/economy/ads/AdHost'
 import { FAKKA_ON } from '@/economy/fakka'
 
 // Admin code is loaded only when someone opens /admin, so players never download it.
 const AdminApp = lazy(() => import('@/admin/AdminApp'))
+// The shop, its frame art and the sticker sheet are fetched when someone opens الكشك, not on every visit.
+const ShopPage = lazy(() => import('@/screens/ShopPage').then((m) => ({ default: m.ShopPage })))
 
 export default function App() {
   const route = useRoute()
@@ -41,7 +42,7 @@ export default function App() {
           {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
             ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
             : (route.name === 'shop' || route.name === 'inventory') && FAKKA_ON
-              ? <ShopPage view={route.name} profile={profile} isGuest={isGuest}/>
+              ? <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">بنحمّل…</p>}><ShopPage view={route.name} profile={profile} isGuest={isGuest}/></Suspense>
               : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile}/>}
         </ProfileGate>
       )}
