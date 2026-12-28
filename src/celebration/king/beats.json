@@ -1,0 +1,21 @@
+{
+  "doors": 0.15,
+  "carpet": 0.7,
+  "lions": [1.02, 1.18],
+  "throne": 1.4,
+  "descend": 2.1,
+  "land": 2.84,
+  "crown": 3.0,
+  "crownLands": 3.62,
+  "word0": 3.74,
+  "word1": 3.98,
+  "name": 4.2,
+  "coins": 3.82,
+  "wave": 4.1,
+  "retreat": 4.92,
+  "fly": 4.98,
+  "close": 5.2,
+  "cover": 5.58,
+  "open": 5.68,
+  "home": 5.98
+}

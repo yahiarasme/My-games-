@@ -1,9 +1,10 @@
+import { king } from './king'
 import { noPlayers } from './no-players'
 import { suiii } from './suiii'
 import type { CelebrationDef } from './types'
 
 /** To add a celebration: a folder with its definition, one line here, and its catalog row. */
-export const CELEBRATIONS: readonly CelebrationDef[] = [noPlayers, suiii]
+export const CELEBRATIONS: readonly CelebrationDef[] = [noPlayers, suiii, king]
 
 const bySku = new Map(CELEBRATIONS.map((c) => [c.sku, c]))
 
