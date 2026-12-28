@@ -144,13 +144,13 @@ export function Lobby({
         <SoundButton />
         <div className="flex items-center gap-2">
           {FAKKA_ON && mine && (
-            <Button size="sm" variant="secondary" onClick={() => setCollectionOpen(true)}>
-              <Sparkles size={17} aria-hidden /> مقتنياتي
+            <Button size="icon" variant="secondary" aria-label="مقتنياتي" title="مقتنياتي" onClick={() => setCollectionOpen(true)}>
+              <Sparkles size={19} aria-hidden />
             </Button>
           )}
           {isHost && (
-            <Button size="sm" variant="secondary" aria-label="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
-              <Settings size={17} aria-hidden /> <span className="max-[359px]:sr-only">الإعدادات</span>
+            <Button size="icon" variant="secondary" aria-label="الإعدادات" title="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+              <Settings size={19} aria-hidden />
             </Button>
           )}
         </div>
