@@ -26,7 +26,7 @@ import { openStickerSheet } from './stickerSheet'
 import { flyIn, handOver, slideAway } from './sheetMotion'
 
 /** One bottom sheet for the item, purchase confirmation, insufficient balance and earning methods. */
-export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactNode } }) {
+export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactNode; /** Inside a room: go back to it instead of leaving for the home screen. */ backToRoom?: () => void } }) {
   const s = useShop()
   const stickers = useStickers()
   const ref = useRef<HTMLDialogElement>(null)
@@ -96,7 +96,7 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
                 <Button block variant="secondary" size="md" onClick={() => s.earn(5)}>جرّب أكسب ٥ فكّة</Button>
               </>
             ) : (
-              <Button block variant="secondary" size="md" onClick={() => { s.keepSelection(); navigate('/') }}>العب ماتش</Button>
+              <Button block variant="secondary" size="md" onClick={() => { s.keepSelection(); if (earn?.backToRoom) earn.backToRoom(); else navigate('/') }}>{earn?.backToRoom ? 'ارجع للأوضة' : 'العب ماتش'}</Button>
             )}
           </section>
         ) : s.notice && s.notice.id === item.id ? (
