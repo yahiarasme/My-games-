@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest'
 import { podiumOf } from '@/lib/ranking'
 import type { CelebrationEvent, PlayerView } from '@/lib/types'
+import ibnBaladBeats from './ibn-balad/beats.json'
 import kingBeats from './king/beats.json'
+import knockoutBeats from './knockout/beats.json'
 import { CELEBRATIONS, getCelebration, isCelebrationId } from './registry'
 import { dueCelebrations, FRESH_MS, takeNew } from './queue'
 import noPlayersBeats from './no-players/beats.json'
+import oneHandBeats from './one-hand/beats.json'
 import suiiiBeats from './suiii/beats.json'
 
 const NOW = Date.parse('2026-12-28T12:00:30Z')
@@ -22,8 +25,11 @@ const snap = (phase: string, celebrations: CelebrationEvent[] | null | undefined
     server_now: new Date(NOW).toISOString(),
   }) as unknown as Parameters<typeof dueCelebrations>[0]
 
-it('has the three celebrations, each with everything the shop and the runner need', () => {
-  expect(CELEBRATIONS.map((c) => c.sku)).toEqual(['celebration-no-players', 'celebration-suiii', 'celebration-king'])
+it('has the six celebrations, each with everything the shop and the runner need', () => {
+  expect(CELEBRATIONS.map((c) => c.sku)).toEqual([
+    'celebration-no-players', 'celebration-suiii', 'celebration-king',
+    'celebration-one-hand', 'celebration-ibn-balad', 'celebration-knockout',
+  ])
   for (const c of CELEBRATIONS) {
     // Part of the podium's own animation, not a show of its own.
     expect(c.duration).toBeLessThanOrEqual(4000)
@@ -32,7 +38,7 @@ it('has the three celebrations, each with everything the shop and the runner nee
     expect(c.name.length).toBeGreaterThan(0)
     expect(c.note.endsWith('.')).toBe(true)
   }
-  expect(new Set(CELEBRATIONS.map((c) => c.sku)).size).toBe(3)
+  expect(new Set(CELEBRATIONS.map((c) => c.sku)).size).toBe(6)
 })
 
 it('looks a celebration up by SKU and tells a celebration from anything else', () => {
@@ -47,14 +53,19 @@ it('looks a celebration up by SKU and tells a celebration from anything else', (
 })
 
 it('keeps every beat of every celebration in order and inside it', () => {
-  const run = (def: (typeof CELEBRATIONS)[number], beats: number[]) => {
-    expect(beats).toEqual([...beats].sort((a, b) => a - b))
-    expect(Math.max(...beats) * 1000).toBeLessThan(def.duration)
+  const beats: Record<string, (number | number[])[]> = {
+    'celebration-no-players': Object.values(noPlayersBeats),
+    'celebration-suiii': Object.values(suiiiBeats),
+    'celebration-king': Object.values(kingBeats),
+    'celebration-one-hand': Object.values(oneHandBeats),
+    'celebration-ibn-balad': Object.values(ibnBaladBeats),
+    'celebration-knockout': Object.values(knockoutBeats),
   }
-  const [cafe, football, royal] = CELEBRATIONS as [(typeof CELEBRATIONS)[number], (typeof CELEBRATIONS)[number], (typeof CELEBRATIONS)[number]]
-  run(cafe, Object.values(noPlayersBeats))
-  run(football, Object.values(suiiiBeats).flat())
-  run(royal, Object.values(kingBeats))
+  for (const c of CELEBRATIONS) {
+    const times = beats[c.sku]!.flat()
+    expect(times).toEqual([...times].sort((a, b) => a - b))
+    expect(Math.max(...times) * 1000).toBeLessThan(c.duration)
+  }
 })
 
 it('puts exactly three players on the podium, whatever the ties', () => {

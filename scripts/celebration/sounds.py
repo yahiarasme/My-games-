@@ -1,8 +1,8 @@
-"""Synthesises the three victory-celebration sounds from nothing: no samples, no recordings, no chants, no voices of real people.
+"""Synthesises the victory-celebration sounds from nothing: no samples, no recordings, no chants, no voices of real people.
 
 The moments come from the same beats.json files the animations use, so picture and sound cannot drift.
 The building blocks (filters, mix bus, brass, timpani, crowds) are the ones scripts/entrance/sounds.py uses; the sounds are new.
-Run from the repository root:  python3 scripts/celebration/sounds.py [no-players|suiii|king ...]   (needs numpy and ffmpeg)
+Run from the repository root:  python3 scripts/celebration/sounds.py [no-players|suiii|king|one-hand|ibn-balad|knockout ...]   (needs numpy and ffmpeg)
 """
 import json
 import subprocess
@@ -194,6 +194,56 @@ def applause(length, people):
     return out / np.sqrt(people) * ramp(n, 0.12, length * 0.4)[:, None]
 
 
+def dum(size=1.0):
+    """Open stroke in the middle of the skin: a falling fundamental and a short wooden throat."""
+    t = axis(0.6)
+    pitch = 84 / size + 74 * np.exp(-t * 34)
+    body = np.sin(2 * np.pi * np.cumsum(pitch) / SR) * np.exp(-t * 9) * 0.8
+    # Phones play nothing below 200 Hz: the throat is what most people will hear.
+    throat = sum(1.7 * a * np.sin(2 * np.pi * f / size * t + p) * np.exp(-t * d) for f, a, d, p in ((172, 0.42, 17, 0.4), (263, 0.2, 26, 1.1), (391, 0.1, 38, 2.0)))
+    palm = band(rng.standard_normal(len(t)), 300, 2600) * np.exp(-t * 130) * 0.55
+    return np.tanh((body + throat + palm) * 1.35) * ramp(len(t), 0.0008, 0.05)
+
+
+def tek(bright=1.0):
+    """Rim stroke: dry, ringing, all in the first forty milliseconds."""
+    t = axis(0.24)
+    k = 1 + rng.uniform(-0.012, 0.012)
+    modes = ((418, 0.5, 34), (655, 0.62, 42), (948, 0.55, 50), (1391, 0.4, 62), (2110, 0.27, 80), (3240, 0.15, 105))
+    ring = sum(a * np.sin(2 * np.pi * f * k * t + rng.uniform(0, 6)) * np.exp(-t * d) for f, a, d in modes)
+    snap = band(rng.standard_normal(len(t)), 1700, 9500) * np.exp(-t * 170) * 1.0 * bright
+    return np.tanh(ring + snap) * ramp(len(t), 0.0004, 0.04)
+
+
+def claps(people=9, spread=0.013):
+    n = int(0.22 * SR)
+    out = np.zeros(n)
+    for _ in range(people):
+        t = axis(0.09)
+        hand = band(rng.standard_normal(len(t)), rng.uniform(700, 1000), rng.uniform(1900, 3200)) * np.exp(-t * rng.uniform(75, 120))
+        i = int(abs(rng.normal(0, spread)) * SR)
+        out[i : i + len(t)] += hand[: n - i] * rng.uniform(0.6, 1)
+    return out / np.sqrt(people)
+
+
+def zaghrouta(length, top):
+    """The tongue does the rhythm: eleven flicks a second between two vowels, rising, with a yelp at the end."""
+    t = axis(length)
+    n = len(t)
+    u = t / length
+    rate = 10.8 + 1.4 * u
+    flick = np.sin(2 * np.pi * np.cumsum(rate) / SR)
+    contour = top * (0.83 + 0.2 * np.minimum(1, u * 1.7)) * (1 + 0.13 * np.clip((u - 0.9) * 10, 0, 1))
+    pitch = contour * (1 + 0.052 * flick) * (1 + 0.006 * np.sin(2 * np.pi * 31 * t))
+    voice = buzz(pitch, 9)
+    o = formants(voice, ((920, 260, 1.0), (1420, 300, 0.75), (3050, 420, 0.35)))
+    e = formants(voice, ((1050, 300, 0.7), (2350, 380, 0.85), (3300, 480, 0.5)))
+    open_ = 0.5 + 0.5 * flick
+    tongue = 0.34 + 0.66 * np.clip(0.55 + 0.9 * flick, 0, 1)
+    breath = band(rng.standard_normal(n), 2500, 7500) * 0.03
+    return (o * open_ + e * (1 - open_) + breath) * tongue * ramp(n, 0.05, 0.07)
+
+
 # ── New voices ─────────────────────────────────────────────────────────────────
 def thud(size=1.0, tone=60):
     t = axis(0.5)
@@ -314,6 +364,50 @@ def pluck(freq, length=0.9):
     return k * ramp(len(t), 0.002, 0.2)
 
 
+def reed(semitone, length, before):
+    """A street mizmar: a pinched double reed that slides into every note and never quite sits still."""
+    n = int((length + 0.05) * SR)
+    t = np.arange(n) / SR
+    aim, start = (2 * D * 2 ** (x / 12) for x in (semitone, before))
+    pitch = start * (aim / start) ** (1 - np.exp(-t / 0.02))
+    pitch *= 2 ** (np.clip((t - 0.12) * 5, 0, 1) * 0.36 * np.sin(2 * np.pi * 6.7 * t) / 12)
+    x = formants(np.tanh(1.7 * buzz(pitch)), ((1050, 420, 1.0), (1760, 520, 0.95), (2950, 800, 0.8), (520, 420, 0.32)))
+    return x * (1 + 0.07 * np.sin(2 * np.pi * 27 * t)) * ramp(n, 0.009, 0.045)
+
+
+def creak(length, low, high):
+    """Rope under load: a stick-slip that comes quicker and higher the harder it is pulled."""
+    t = axis(length)
+    u = t / length
+    out = np.zeros(len(t))
+    at = 0.0
+    while at < length - 0.02:
+        k = at / length
+        n = int(0.018 * SR)
+        i = int(at * SR)
+        s = np.arange(n) / SR
+        f = low * (high / low) ** k
+        click = (np.sin(2 * np.pi * f * s) + 0.5 * np.sin(2 * np.pi * f * 2.3 * s + 1)) * np.exp(-s * 220) + band(rng.standard_normal(n), 900, 5000) * np.exp(-s * 300) * 0.4
+        out[i : i + n] += (click * rng.uniform(0.6, 1))[: len(out) - i]
+        at += 0.03 * (1 - 0.65 * k) * rng.uniform(0.8, 1.2)
+    return out * (0.4 + 0.6 * u) * ramp(len(t), 0.02, 0.03)
+
+
+def crack(size=1.0):
+    """The end of a rope passing the speed of sound: almost all of it is over in five milliseconds."""
+    t = axis(0.25)
+    return (band(rng.standard_normal(len(t)), 900, 12000) * (np.exp(-t * 260) * 1.6 + np.exp(-t * 32) * 0.2) + np.sin(2 * np.pi * 190 * t) * np.exp(-t * 60) * 0.5) * size * ramp(len(t), 0.0003, 0.08)
+
+
+def smack(size=1.0):
+    """A leather glove arriving: a slap on top, weight underneath."""
+    t = axis(0.3)
+    leather = band(rng.standard_normal(len(t)), 500, 5200) * np.exp(-t * 85)
+    out = leather * 0.9 * size
+    body = thud(size, 78)[: len(t)]
+    return (out + body * 0.9) * ramp(len(t), 0.0005, 0.08)
+
+
 def master(mix, decay, low, high, predelay, lufs, peak, name, lead=0.004):
     out = mix.render(decay=decay, low=low, high=high, predelay=predelay)
     out = np.stack([band(out[:, c], 45, 14500) for c in range(2)], 1)
@@ -426,7 +520,139 @@ def king():
     master(mix, 1.1, 180, 5200, 0.025, -15.0, 0.8, "celebration-king")
 
 
-BUILD = {"no-players": no_players, "suiii": suiii, "king": king}
+# ── كنت بلعب بإيد واحدة ──────────────────────────────────────────────────────────
+def one_hand():
+    b = beats("one-hand")
+    mix = Mix(3.8)
+    # One thumb, bored.
+    for i in range(5):
+        mix.add(b["tap"] + 0.02 + 0.075 * i, tek(0.6) * 0.6, 0.7, 0.2, 0.1)
+    mix.add(b["toss"], whoosh(0.16, 900, 4500, 0.3), 0.25, 0.3, 0.2)
+    # The coat goes, and there is a room full of people who had no idea.
+    mix.add(b["pull"] - 0.06, rustle(0.2, 0.5), 0.5, 0, 0.2)
+    mix.add(b["pull"], whoosh(0.34, 260, 3600, 0.2), 0.75, 0.3, 0.25)
+    blend(mix, b["gasp"], shout(0.42, 16, 230, 620, 0.35, "o"), 0.42, 0.35)
+    for i, step in enumerate((0, 6)):
+        mix.add(b["gasp"] + 0.03 + 0.07 * i, pluck(880 * 2 ** (step / 12), 0.35), 0.4, 0.6 - 1.2 * i, 0.3)
+    mix.add(b["gasp"] + 0.12, creak(0.3, 260, 330), 0.7, 0, 0.2)
+    # Pull...
+    mix.add(b["tug"], creak(b["free"] - b["tug"], 300, 900), 0.9, 0.1, 0.2)
+    k = b["tug"] - 0.12
+    while k < b["free"] - 0.03:
+        mix.add(k, thud(0.5, 105) * 0.5, 0.5, 0, 0.3)
+        k += 0.052
+    # ...and three turns of rope let go one after the other.
+    mix.add(b["free"], crack(1.3), 1.0, 0.3, 0.35)
+    mix.add(b["free"], thud(1.7, 52), 0.8, 0, 0.3)
+    for i in range(3):
+        mix.add(b["free"] + 0.05 * i, crack(0.5), 0.5, -0.4 + 0.4 * i, 0.25)
+    mix.add(b["free"] + 0.02, whoosh(0.3, 500, 6000, 0.2), 0.4, 0.5, 0.3)
+    for i in range(2):
+        mix.add(b["free"] + 0.38 + 0.1 * i, thud(0.6, 110), 0.5, 0.6 - 1.2 * i, 0.2)
+    for key, chord, length in (("word0", (-5, 2, 7), 0.18), ("word1", (-12, 0, 4, 7, 12), 0.8)):
+        at = b[key] + 0.13
+        mix.add(at, thud(1.2, 70), 0.8, 0, 0.2)
+        fanfare(mix, at, chord, length, 0.75, 1.1)
+    # Two hands, at last: a small tune that needs both of them.
+    for i, step in enumerate((0, 4, 7, 12, 7, 12, 16)):
+        mix.add(b["wave"] + 0.14 + 0.09 * i, pluck(587 * 2 ** (step / 12), 0.4), 0.3, -0.4 + 0.8 * (i % 2), 0.35)
+    blend(mix, b["word1"] + 0.15, applause(1.1, 40), 0.3, 0.3)
+    mix.add(b["leave"] + 0.05, sparkle(1.2), 0.12, 0, 0.5)
+    master(mix, 0.6, 200, 5000, 0.015, -15.8, 0.8, "celebration-one-hand")
+
+
+# ── ابن البلد ───────────────────────────────────────────────────────────────────
+def ibn_balad():
+    b = beats("ibn-balad")
+    mix = Mix(3.8)
+    beat = 0.36  # BEAT in the timeline
+    # The street is already loud.
+    bed = crowd_bed(3.7, 0.3, 300, 2600, 0.2)
+    blend(mix, 0, bed * ramp(len(bed), 0.2, 0.5)[:, None], 0.3, 0.3)
+    mix.add(0.04, tek(), 0.5, 0.2, 0.2)
+    mix.add(0.18, dum(0.9), 0.6, 0, 0.2)
+    mix.add(0.27, tek(), 0.5, -0.2, 0.2)
+    # A wedding drum, and everybody's hands on the beat.
+    for i in range(9):
+        at = b["lift"] + beat * i
+        if at > b["leave"] - 0.02:
+            break
+        mix.add(at, claps(14, 0.012), 0.95, 0.25 if i % 2 else -0.25, 0.3)
+        mix.add(at, dum(1.0) if i % 2 == 0 else tek(), 0.9 if i % 2 == 0 else 0.6, 0, 0.2)
+        mix.add(at + beat / 2, tek(0.9), 0.5, 0.3, 0.2)
+        mix.add(at + beat * 0.75, dum(0.8) if i % 2 else tek(0.7), 0.45, -0.2, 0.2)
+    # Up, and up again, higher.
+    for key, size in (("toss0", 1.0), ("toss1", 1.25)):
+        blend(mix, b[key] - 0.02, shout(0.42, 34, 150 * size, 480 * size, 0.3, "e"), 0.7, 0.35)
+        mix.add(b[key], whoosh(0.26, 260, 2600, 0.2), 0.35, 0, 0.3)
+        mix.add(b[key] + 0.46, thud(1.1, 60), 0.6, 0, 0.25)
+        mix.add(b[key] + 0.46, rustle(0.12, 0.5), 0.3, 0, 0.2)
+    # The mizmar turns the corner: a phrase of our own in Hijaz.
+    tune = ((0, 1), (1, 0.5), (4, 0.5), (5, 1), (4, 0.5), (5, 0.5), (7, 1.5), (5, 0.25), (4, 0.25), (1, 0.5), (0, 1.4))
+    at, before = b["toss0"], -1
+    for step, length in tune:
+        if at + length * beat > 3.5:
+            length = (3.5 - at) / beat
+        if length > 0.1:
+            mix.add(at, reed(step, length * beat * 0.92, before), 0.15, 0.35, 0.35)
+            mix.add(at + 0.008, reed(step + 0.12, length * beat * 0.92, before), 0.1, -0.35, 0.35)
+        at, before = at + length * beat, step
+    for key, size in (("word0", 1.1), ("word1", 1.5)):
+        mix.add(b[key] + 0.13, dum(1.2) * size, 0.8, 0, 0.25)
+        mix.add(b[key] + 0.13, thud(size, 64), 0.6, 0, 0.2)
+    mix.add(b["word1"] + 0.12, zaghrouta(0.95, 880), 0.2, -0.5, 0.45)
+    blend(mix, b["word1"] + 0.13, applause(1.1, 50), 0.3, 0.3)
+    master(mix, 0.55, 220, 5200, 0.018, -15.0, 0.8, "celebration-ibn-balad")
+
+
+# ── الضربة القاضية ──────────────────────────────────────────────────────────────
+def knockout():
+    b = beats("knockout")
+    mix = Mix(3.8)
+    bed = crowd_bed(b["hit"], 0.3, 240, 2800, 0.3)
+    bed *= (0.4 + 0.6 * np.linspace(0, 1, len(bed)) ** 2)[:, None] * ramp(len(bed), 0.1, 0.05)[:, None]
+    blend(mix, 0, bed, 0.5, 0.3)
+    mix.add(0.02, knock(0.6), 0.5, 0, 0.3)
+    for i in range(2):
+        mix.add(b["bell"] + 0.13 * i, bell_cluster(1180, 0.9), 0.42, 0.2, 0.4)
+    # One, two, to the ribs of the pride.
+    for key, size in (("jab0", 0.7), ("jab1", 0.85)):
+        mix.add(b[key], whoosh(0.1, 700, 4200, 0.1), 0.4, -0.3, 0.2)
+        mix.add(b[key] + 0.08, smack(size), 0.75, -0.5, 0.25)
+    # The one everybody saw coming, except one player.
+    t = axis(b["hit"] - b["wind"])
+    u = t / t[-1]
+    mix.add(b["wind"], (np.sin(2 * np.pi * np.cumsum(80 + 220 * u ** 2) / SR) * 0.4 + band(rng.standard_normal(len(t)), 500, 5000) * 0.25 * u) * u ** 1.5, 0.7, 0, 0.2)
+    hit = b["hit"]
+    mix.add(hit, smack(1.8), 1.1, 0.3, 0.35)
+    mix.add(hit, thud(2.4, 42), 1.0, 0, 0.3)
+    mix.add(hit, crack(0.9), 0.6, 0.3, 0.3)
+    mix.add(hit + 0.03, whoosh(0.36, 400, 2600, 0.2), 0.3, 0.6, 0.3)
+    mix.add(hit + 0.44, thud(1.3, 66), 0.8, 0.6, 0.3)
+    for i in range(6):
+        mix.add(hit + 0.5 + 0.09 * i, pluck(1760 * 2 ** ((0, 5)[i % 2] / 12), 0.2), 0.12, 0.6, 0.4)
+    blend(mix, hit + 0.05, shout(1.5, 44, 160, 560, 0.25, "o"), 0.5, 0.4)
+    for key, chord, length in (("word0", (-12, -5, 0), 0.18), ("word1", (-10, -3, 2), 0.18)):
+        at = b[key] + 0.13
+        mix.add(at, timpani(chord[0] + 12, 1.1), 0.7, 0, 0.3)
+        fanfare(mix, at, chord, length, 0.7, 1.2)
+    # The belt: caught, held a moment, then up.
+    mix.add(b["belt"], whoosh(0.2, 1800, 500, 0.6), 0.25, 0, 0.3)
+    mix.add(b["belt"] + 0.2, coin_clink(0.6), 0.45, 0, 0.35)
+    mix.add(b["belt"] + 0.2, thud(0.9, 90), 0.5, 0, 0.25)
+    up = b["raise"] + 0.12
+    mix.add(up, timpani(0, 1.4), 0.9, 0, 0.35)
+    fanfare(mix, up, (-12, -5, 0, 4, 7, 12), 1.0, 1.0, 1.3)
+    mix.add(up, bell_cluster(880, 1.3), 0.2, -0.2, 0.5)
+    blend(mix, up - 0.05, shout(1.1, 40, 190, 660, 0.25, "e"), 0.4, 0.4)
+    blend(mix, up, applause(1.3, 50), 0.3, 0.3)
+    for i in range(5):
+        mix.add(b["raise"] + 0.2 + 0.17 * i, tek(1.2) * 0.4, 0.4, rng.uniform(-0.8, 0.8), 0.3)
+    mix.add(b["leave"], bell_cluster(1180, 0.34), 0.3, 0.2, 0.3)
+    master(mix, 0.75, 200, 5000, 0.02, -15.0, 0.8, "celebration-knockout")
+
+
+BUILD = {"no-players": no_players, "suiii": suiii, "king": king, "one-hand": one_hand, "ibn-balad": ibn_balad, "knockout": knockout}
 for name in sys.argv[1:] or list(BUILD):
     rng = np.random.default_rng(2026)
     BUILD[name]()
