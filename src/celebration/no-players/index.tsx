@@ -4,16 +4,18 @@ import type { CelebrationDef } from '../types'
 
 const Thumb = lazy(() => import('./art').then((m) => ({ default: m.NoPlayersThumb })))
 
+/** Milliseconds, on top of the podium's own animation. */
+export const DURATION = 3700
+
 export const noPlayers: CelebrationDef = {
   sku: 'celebration-no-players',
   name: 'مفيش لعيبة',
   note: 'كنت فاكر إننا هنلعب بجد.',
   active: 'القهوة جاهزة. استنى تكسب!',
-  duration: 6000,
-  reveal: 5.6,
-  sounds: ['celebration-no-players.mp3'],
-  still: 4.9,
-  load: () => withFont(import('./NoPlayers'), '400 40px Rakkas'),
+  duration: DURATION,
+  sound: 'celebration-no-players.mp3',
+  still: 3.1,
+  load: () => withFont(import('./scene').then((m) => m.scene), '400 40px Rakkas'),
   // The box keeps its size while the drawing loads.
   Thumb: ({ size = 88 }) => (
     <span className="block" style={{ width: size, height: size }}>

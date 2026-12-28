@@ -4,16 +4,18 @@ import type { CelebrationDef } from '../types'
 
 const Thumb = lazy(() => import('./art').then((m) => ({ default: m.KingThumb })))
 
+/** Milliseconds, on top of the podium's own animation. */
+export const DURATION = 3700
+
 export const king: CelebrationDef = {
   sku: 'celebration-king',
   name: 'الملك وصل',
   note: 'العرش مستني صاحبه.',
   active: 'العرش جاهز. استنى تكسب!',
-  duration: 6000,
-  reveal: 5.52,
-  sounds: ['celebration-king.mp3'],
-  still: 4.5,
-  load: () => withFont(import('./King'), '400 40px Rakkas'),
+  duration: DURATION,
+  sound: 'celebration-king.mp3',
+  still: 2.9,
+  load: () => withFont(import('./scene').then((m) => m.scene), '400 40px Rakkas'),
   Thumb: ({ size = 88 }) => (
     <span className="block" style={{ width: size, height: size }}>
       <Suspense>

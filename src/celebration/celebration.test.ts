@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import type { CelebrationEvent } from '@/lib/types'
+import { podiumOf } from '@/lib/ranking'
+import type { CelebrationEvent, PlayerView } from '@/lib/types'
 import kingBeats from './king/beats.json'
 import { CELEBRATIONS, getCelebration, isCelebrationId } from './registry'
 import { dueCelebrations, FRESH_MS, takeNew } from './queue'
@@ -24,10 +25,10 @@ const snap = (phase: string, celebrations: CelebrationEvent[] | null | undefined
 it('has the three celebrations, each with everything the shop and the runner need', () => {
   expect(CELEBRATIONS.map((c) => c.sku)).toEqual(['celebration-no-players', 'celebration-suiii', 'celebration-king'])
   for (const c of CELEBRATIONS) {
-    expect(c.duration).toBe(6000)
-    expect(c.reveal * 1000).toBeLessThan(c.duration)
+    // Part of the podium's own animation, not a show of its own.
+    expect(c.duration).toBeLessThanOrEqual(4000)
     expect(c.still * 1000).toBeLessThan(c.duration)
-    expect(c.sounds[0]).toBe(c.sku + '.mp3')
+    expect(c.sound).toBe(c.sku + '.mp3')
     expect(c.name.length).toBeGreaterThan(0)
     expect(c.note.endsWith('.')).toBe(true)
   }
@@ -45,26 +46,22 @@ it('looks a celebration up by SKU and tells a celebration from anything else', (
   expect(isCelebrationId(undefined)).toBe(false)
 })
 
-it('keeps every beat of every scene in order and inside the show', () => {
-  const run = (list: (number | undefined)[]) => {
-    const beats = list.filter((x): x is number => typeof x === 'number')
+it('keeps every beat of every celebration in order and inside it', () => {
+  const run = (def: (typeof CELEBRATIONS)[number], beats: number[]) => {
     expect(beats).toEqual([...beats].sort((a, b) => a - b))
-    expect(Math.max(...beats) * 1000).toBeLessThan(6000)
+    expect(Math.max(...beats) * 1000).toBeLessThan(def.duration)
   }
-  const n = noPlayersBeats
-  run([n.spot, n.cut, n.chair, n.table, n.glass, n.fan, n.drop, n.seat, n.cross, n.paper, n.lower, n.right, n.left, n.centre, n.reach, n.lift, n.sip, n.set,
-    n.word0, n.word1, n.name, n.gust, n.fly, n.cover, n.home])
-  run(n.cricket)
-  const s = suiiiBeats
-  run([...s.lights, s.run, s.stop, s.crouch, s.jump, s.apex, s.land, s.word, s.confetti, s.board, s.ball, s.kick, s.cover, s.home])
-  run(s.fire)
-  const k = kingBeats
-  run([k.doors, k.carpet, ...k.lions, k.throne, k.descend, k.land, k.crown, k.crownLands, k.word0, k.word1, k.name, k.retreat, k.fly, k.close, k.cover, k.open, k.home])
-  // Each scene hands the screen over before it ends, and the results are never hidden for long.
-  for (const [def, cover] of [[CELEBRATIONS[0]!, n.cover], [CELEBRATIONS[1]!, s.cover], [CELEBRATIONS[2]!, k.cover]] as const) {
-    expect(def.reveal).toBeLessThan(cover)
-    expect(def.reveal).toBeGreaterThan(cover - 0.2)
-  }
+  const [cafe, football, royal] = CELEBRATIONS as [(typeof CELEBRATIONS)[number], (typeof CELEBRATIONS)[number], (typeof CELEBRATIONS)[number]]
+  run(cafe, Object.values(noPlayersBeats))
+  run(football, Object.values(suiiiBeats).flat())
+  run(royal, Object.values(kingBeats))
+})
+
+it('puts exactly three players on the podium, whatever the ties', () => {
+  const player = (id: string, score: number) => ({ id, score }) as PlayerView
+  const tied = ['a', 'b', 'c', 'd'].map((id) => player(id, 50))
+  expect(podiumOf(tied).map((p) => p.id)).toEqual(['a', 'b', 'c'])
+  expect(podiumOf([player('a', 10), player('b', 30)]).map((p) => [p.id, p.rank])).toEqual([['b', 1], ['a', 2]])
 })
 
 it('plays only what a settled, fresh match names, for players still in the room', () => {

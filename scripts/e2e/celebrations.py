@@ -16,7 +16,8 @@ shots = os.getenv("E2E_SHOTS", "/tmp/lamma-shots")
 os.makedirs(shots, exist_ok=True)
 NOPE, SUI, KING = "celebration-no-players", "celebration-suiii", "celebration-king"
 NAME = {NOPE: "مفيش لعيبة", SUI: "SUIIII", KING: "الملك وصل"}
-BOARD = {NOPE: ".np-plaque", SUI: ".su-board", KING: ".k-plaque"}
+# What a celebration takes on top of the podium's own animation, and how long the page keeps it at the most.
+LENGTH = {NOPE: 3700, SUI: 3300, KING: 3700}
 PARTS = sys.argv[1:] or ["shop", "match"]
 LONG = "عبد الرحمن المنشاوي بك"
 DB = os.getenv("E2E_DB", "lamma_e2e")
@@ -49,18 +50,17 @@ window.Audio = class extends Audio {
 }
 const start = () => new MutationObserver(list => {
   for (const m of list) {
-    for (const n of m.addedNodes) if (n.dataset?.celebration) {
-      const entry = { node: n, sku: n.dataset.celebration, from: performance.now(), to: null, name: null }
-      window.shows.push(entry)
-      const look = () => { const t = n.querySelector('.fit-text'); if (t) entry.name = t.textContent; else if (!entry.to) setTimeout(look, 50) }
-      look()
-    }
-    for (const n of m.removedNodes) for (const s of window.shows) if (s.node === n) s.to = performance.now()
+    for (const n of m.addedNodes) for (const act of [n, ...(n.querySelectorAll?.('[data-celebration]') ?? [])]) if (act.dataset?.celebration)
+      window.shows.push({ node: act, sku: act.dataset.celebration, from: performance.now(), to: null,
+        name: act.closest('[data-podium]').querySelector('[data-k=label] > span').textContent, said: act.querySelector('[role=status]').textContent })
+    for (const n of m.removedNodes) for (const s of window.shows) if (!s.to && (s.node === n || n.contains(s.node))) s.to = performance.now()
   }
-}).observe(document.body, { childList: true })
+}).observe(document.body, { childList: true, subtree: true })
 document.body ? start() : addEventListener('DOMContentLoaded', start)
 """
-SHOWS = "window.shows.map(({ sku, name, from, to }) => ({ sku, name, from, to }))"
+SHOWS = "window.shows.map(({ sku, name, said, from, to }) => ({ sku, name, said, from, to }))"
+# The podium is exactly what it would have been without the celebration.
+CLEAN = "[...document.querySelectorAll('[data-podium] [data-k]')].every(n => !n.style.transform)"
 
 
 sql("update app_private.shop_rollout set enabled = true")
@@ -126,41 +126,39 @@ with sync_playwright() as p:
         ok("three cards with their own art, line and server price at 320, 375, 390 and 430; five tabs fit")
 
         before = ledger(uid)
-        for sku, css in ((NOPE, ".np"), (SUI, ".su"), (KING, ".k")):
+        for sku in (NOPE, SUI, KING):
             buyer.set_viewport_size({"width": 320, "height": 812})
             buyer.get_by_role("button", name=re.compile(NAME[sku])).click()
             sheet = buyer.locator("dialog[aria-labelledby=item-title]")
             expect(sheet.get_by_text("فاضلك ١ فكّة")).to_be_visible()
             expect(sheet.get_by_role("button", name=re.compile("اشتريه"))).to_have_count(0)
             sheet.get_by_role("button", name="جرّب الاحتفال بالصوت").click()
-            scene = buyer.locator(".ride-preview" + css)
-            scene.wait_for()
-            box = scene.bounding_box()
-            assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, 320, 812), box
-            expect(scene.locator(".fit-text").first).to_have_text(LONG)
-            assert "tea" in scene.locator(".avatar-frame img").first.get_attribute("src") if scene.locator(".avatar-frame img").count() else True
+            show = sheet.locator(f"[data-celebration={sku}]")
+            show.wait_for(state="attached")
+            podium = sheet.locator("[data-podium]")
+            assert podium.count() == 3
+            expect(podium.nth(1)).to_contain_text(LONG)
             buyer.wait_for_function("f => clips.at(-1)?.file === f && clips.at(-1).to === null", arg=sku + ".mp3")
-            buyer.wait_for_timeout(4300)
+            buyer.wait_for_timeout(2500)
+            fits(buyer)
+            box = podium.nth(1).bounding_box()
+            assert 0 <= box["x"] and box["x"] + box["width"] <= 320, box
             buyer.screenshot(path=f"{shots}/celebrations-preview-{sku[12:]}-320.png")
-            if sku == NOPE:
-                buyer.keyboard.press("Escape")
-                expect(scene).to_have_count(0)
-                expect(sheet).to_be_visible()
-                assert buyer.evaluate("clips.at(-1).to !== null"), "Escape stopped the picture but not the sound"
-            else:
-                expect(scene).to_have_count(0, timeout=6000)
+            if sku != NOPE:
+                expect(show).to_have_count(0, timeout=4000)
+                assert buyer.evaluate(CLEAN), "the preview left the podium out of place"
             sheet.get_by_role("button", name="اقفل").click()
             expect(sheet).to_have_count(0)
+            buyer.wait_for_function("clips.at(-1).to !== null", timeout=2000)
         assert ledger(uid) == before, "a preview touched the wallet"
-        ok("full-screen preview with sound, the player's own name and frame, before buying and without enough Fakka; nothing in the wallet moves")
+        ok("the sheet previews it on a podium with sound and the player's own name, before buying and without enough Fakka; closing it stops the sound; nothing in the wallet moves")
 
-        # The same previews at the widest phone: the scene fits and nothing leaks.
+        # The same preview at the widest phone.
         buyer.set_viewport_size({"width": 430, "height": 812})
         buyer.get_by_role("button", name=re.compile(NAME[KING])).click()
         buyer.locator("dialog[aria-labelledby=item-title]").get_by_role("button", name="جرّب الاحتفال بالصوت").click()
-        buyer.wait_for_timeout(4400)
+        buyer.wait_for_timeout(3300)
         buyer.screenshot(path=f"{shots}/celebrations-preview-king-430.png")
-        buyer.keyboard.press("Escape")
         buyer.locator("dialog[aria-labelledby=item-title]").get_by_role("button", name="اقفل").click()
 
         sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'rest', 1001)")
@@ -268,11 +266,21 @@ with sync_playwright() as p:
         drive(code, {"هند": 30, "علي": 10, "نور": 10, "سلمى": 0, "كريم": 0})
         for page in everyone:
             page.wait_for_function("shows.length >= 1", timeout=20000)
+        # Nothing waits for it: the podium, the scores and the way out are all there while it plays.
+        for page in everyone:
+            expect(page.get_by_text("خلصت يا معلم!")).to_be_visible()
+            expect(page.locator("[data-podium]")).to_have_count(3)
+        assert host.evaluate("shows[0].to") is None
+        host.get_by_role("button", name="واحدة كمان؟").click(trial=True)
+        for page in everyone:
+            fits(page)
+        host.wait_for_timeout(1900)
+        host.screenshot(path=f"{shots}/celebrations-king-room.png")
         host.wait_for_function("shows.length === 1 && shows[0].to", timeout=15000)
         seen = shows(host)[0]
-        assert seen["sku"] == KING and seen["name"] == "هند", seen
+        assert seen["sku"] == KING and seen["name"] == "هند" and seen["said"].startswith("هند كسب اللمّة"), seen
         length = seen["to"] - seen["from"]
-        assert 5960 <= length <= 6700, length
+        assert LENGTH[KING] + 500 <= length <= LENGTH[KING] + 1700, length
         host.screenshot(path=f"{shots}/celebrations-after-king.png")
         for page in guests:
             s = shows(page)
@@ -280,46 +288,38 @@ with sync_playwright() as p:
         # The reduced-motion phone gets the still frame, briefly, with no sound.
         calm_show = shows(calm)[0]
         calm.wait_for_function("shows[0].to", timeout=8000)
-        assert shows(calm)[0]["to"] - calm_show["from"] < 3200
+        assert shows(calm)[0]["to"] - calm_show["from"] < 4200
         assert calm.evaluate("clips.length") == 0
         for page in (ali, nour, salma):
             assert page.evaluate("clips.length") == 0, "a muted phone made a noise"
         clips = [c for c in host.evaluate("clips") if c["to"] is None or c["to"] - c["from"] > 300]
         assert [c["file"] for c in clips] == [KING + ".mp3"], clips
-        ok("the host's celebration plays on every phone with the host's own name, full length; reduced motion gets a still; only the listener hears it")
+        ok("the host's celebration plays on the podium of every phone, on the host's own step, without blocking the page; reduced motion gets a still; only the listener hears it")
 
-        # The podium comes after the show, never under it.
         for page in everyone:
             page.wait_for_function("document.querySelectorAll('[data-celebration]').length === 0", timeout=15000)
-            expect(page.get_by_text("خلصت يا معلم!")).to_be_visible()
-            expect(page.locator(f"#ride-to-{sql(f'select id from players where room_id=(select id from rooms where code=\'{code}\') and display_name=\'هند\'')}")).to_be_visible()
-        ok("results are there when the show is over")
+            assert page.evaluate(CLEAN), "the show left the podium out of place"
+        ok("afterwards the podium is exactly as it always was")
 
-        # ── Skip is local ──
-        # (the next match: a tie, so two shows; the second player skips the first)
+        # ── A tie ──
         host.get_by_role("button", name="واحدة كمان؟").click()
         for page in everyone:
             expect(page.get_by_text(re.compile("نجرّب لوحدنا|يلا نبدأ|مستنيين الكبير يبدأ")).first).to_be_visible(timeout=15000)
         for page in everyone:
             page.evaluate("shows.length = 0; clips.length = 0")
         drive(code, {"هند": 30, "علي": 30, "نور": 0, "سلمى": 0, "كريم": 0})
-        salma.wait_for_function("shows.length >= 1", timeout=20000)
-        salma.get_by_role("button", name="تخطّي").click()
-        expect(salma.locator("[data-celebration]")).to_have_count(0)
-        expect(salma.get_by_text("خلصت يا معلم!")).to_be_visible()
         host.wait_for_function("shows.length === 2 && shows[1].to", timeout=25000)
         two = shows(host)
         assert [(s["sku"], s["name"]) for s in two] == [(KING, "هند"), (SUI, "علي")], two
         assert two[1]["from"] >= two[0]["to"] - 1, "the two shows overlap"
         for s in two:
-            assert 5960 <= s["to"] - s["from"] <= 6700, s
+            assert LENGTH[s["sku"]] <= s["to"] - s["from"] <= LENGTH[s["sku"]] + 1700, s
         clips = [c for c in host.evaluate("clips") if c["to"] is None or c["to"] - c["from"] > 300]
         assert [c["file"] for c in clips] == [KING + ".mp3", SUI + ".mp3"], clips
         assert clips[1]["from"] >= clips[0]["to"] - 1, "the two sounds overlap"
-        assert len(shows(salma)) == 1, "a skip ends every show for that phone only"
-        for page in (ali, nour):
+        for page in (ali, nour, salma):
             page.wait_for_function("shows.length === 2 && shows[1].to", timeout=25000)
-        ok("a tie plays both winners' shows one after the other in the server's order, never overlapping, never shortened; a skip is only the skipper's")
+        ok("a tie plays both winners' shows one after the other in the server's order, each on its own step, never overlapping, never shortened")
 
         # ── Refresh, reconnect and the same snapshot twice ──
         for page in (host, ali):
@@ -360,7 +360,7 @@ with sync_playwright() as p:
             page.evaluate("shows.length = 0; clips.length = 0")
         drive(code, {"نور": 30})
         nour.wait_for_function("shows.length === 1", timeout=20000)
-        nour.wait_for_timeout(4500)
+        nour.wait_for_timeout(3300)
         nour.screenshot(path=f"{shots}/celebrations-no-players-320.png")
         nour.wait_for_function("shows[0].to", timeout=8000)
         assert shows(nour)[0]["name"] == "نور" and shows(nour)[0]["sku"] == NOPE

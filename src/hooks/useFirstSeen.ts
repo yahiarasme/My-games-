@@ -46,6 +46,3 @@ export function takeFirstSeen(eventKey: string): boolean {
   }
   return true
 }
-
-/** Whether this tab has already taken the event, without taking it. */
-export const peekSeen = (eventKey: string) => memory.has(eventKey) || read().has(eventKey)

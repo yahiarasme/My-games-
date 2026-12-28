@@ -156,6 +156,19 @@ export class RoomAudio {
     this.source = undefined
   }
 
+  /** Lets go of the clip that is playing over a quarter of a second, for a sound that takes over from it. */
+  fade() {
+    const { source, context: ctx } = this
+    if (!source || !ctx) return
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(1, ctx.currentTime)
+    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.25)
+    source.disconnect()
+    source.connect(gain).connect(ctx.destination)
+    source.stop(ctx.currentTime + 0.25)
+    this.source = undefined
+  }
+
   dispose() {
     this.stop()
     void this.context?.close().catch(() => {})

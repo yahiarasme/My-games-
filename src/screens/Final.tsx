@@ -40,8 +40,7 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   const { busy, error, run } = useAction(refresh)
   const [viewing, setViewing] = useState<PlayerView | null>(null)
   const reward = useMatchReward(snap.room.id, FAKKA_ON)
-  // The winners' own shows come first; the podium and the reward line wait for the last one to let the results through.
-  const { show, holding } = useVictoryCelebrations(snap, FAKKA_ON)
+  const act = useVictoryCelebrations(snap, FAKKA_ON)
   const [rewardOpen, setRewardOpen] = useState(false)
   useEffect(() => { if (reward?.state === 'settled') void refreshWallet() }, [reward?.state])
 
@@ -83,16 +82,15 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
         <div className="absolute end-0 top-4"><SoundButton /></div>
         <h1 className="text-3xl font-bold">خلصت يا معلم!</h1>
         <p className="text-ink-soft">{text}</p>
-        {FAKKA_ON && !holding && reward?.state === 'pending' && <p role="status" className="mt-2 text-sm text-ink-soft">بنحسب مكافأتك…</p>}
-        {FAKKA_ON && !holding && reward?.state === 'settled' && reward.total > 0 && (
+        {FAKKA_ON && reward?.state === 'pending' && <p role="status" className="mt-2 text-sm text-ink-soft">بنحسب مكافأتك…</p>}
+        {FAKKA_ON && reward?.state === 'settled' && reward.total > 0 && (
           <Button variant="dark" size="sm" className="mt-2" onClick={() => setRewardOpen(true)}>
             <Coin size={20} />لمّيت <bdi dir="ltr">{digits(reward.total)}</bdi> فكّة
           </Button>
         )}
       </header>
-      <Podium players={snap.players} celebrate={celebrate} hold={holding} />
+      <Podium players={snap.players} celebrate={celebrate} act={act} />
       <Leaderboard players={snap.players} meId={snap.me.player_id} onSelect={setViewing} />
-      {show}
       <AnimatePresence>
         {viewing && <PlayerProfileSheet key={viewing.id} roomId={snap.room.id} player={viewing} onClose={() => setViewing(null)} />}
       </AnimatePresence>

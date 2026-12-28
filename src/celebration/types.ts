@@ -1,19 +1,32 @@
-import type { ComponentType, RefObject } from 'react'
-import type { Entrant } from '@/entrance/types'
+import type { ComponentType } from 'react'
 
-export type Winner = Entrant
+/**
+ * Where a celebration happens: the winner's own place on the podium. Units are screen pixels and the origin is the
+ * middle of the top edge of the winner's step, so y grows downward and everything above the step is negative.
+ */
+export interface Spot {
+  /** The winner's column. Its parts, and the scene's, are found by `data-k`. */
+  column: HTMLElement
+  /** The avatars of the other places, in reading order: right to left. */
+  others: { node: HTMLElement; x: number }[]
+  /** The middle of the avatar at rest. */
+  headY: number
+  /** How far the name has to travel to sit on the face of the step. */
+  nameDrop: number
+  /** Two free places for lettering, first word first: above the heads of the others, never above the winner's. */
+  words: readonly [{ x: number; y: number }, { x: number; y: number }]
+}
 
-export interface CelebrationProps {
-  player: Winner
-  sound: boolean
-  /** The show is over, or the viewer skipped it. Called once. */
-  done: () => void
-  /** Played on request in the shop or the inventory, never for a real match. */
-  preview?: boolean
-  /** Where the avatar ends its trip in a preview. In a match it is the winner's place on the podium. */
-  landing?: RefObject<HTMLElement | null>
-  /** The moment the scene starts to give way to the results. The screen behind it starts its own reveal here. */
-  reveal?: () => void
+/** Paints one moment, in seconds from the start. */
+export type Draw = (t: number) => void
+
+/** The drawn part of a celebration, loaded when it is needed. */
+export interface Scene {
+  /** Drawn behind the winner's avatar. */
+  Back: ComponentType
+  /** Drawn in front of it. */
+  Front: ComponentType
+  animate: (spot: Spot) => Draw
 }
 
 /** Everything the app may know about a celebration before it is played. Artwork, timeline and sound stay behind `load`. */
@@ -25,14 +38,12 @@ export interface CelebrationDef {
   note: string
   /** Confirmation after wearing it. */
   active: string
-  /** Full length in ms. The runner ends the show here: a purchased show is never shortened. */
+  /** Full length in ms. */
   duration: number
-  /** Second, from the start, at which the results begin to show through. */
-  reveal: number
-  /** Files in public/sounds. */
-  sounds: readonly string[]
+  /** public/sounds file */
+  sound: string
   /** Seconds into the show of the one frame that stands in for it when the viewer asks for less motion. */
   still: number
-  load: () => Promise<{ default: ComponentType<CelebrationProps> }>
+  load: () => Promise<Scene>
   Thumb: ComponentType<{ size?: number }>
 }

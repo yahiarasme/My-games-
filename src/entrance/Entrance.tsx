@@ -126,9 +126,9 @@ export function EntranceBadge({ sku }: { sku: string | null | undefined }) {
 }
 
 /** The whole screen, exactly as the room sees it. A dialog, because it opens over a sheet that is one itself. */
-export function FullPreview({ Scene, player, sound, landing, stop, done, label = 'معاينة الدخلة' }: {
+function FullPreview({ Scene, player, sound, landing, stop, done }: {
   Scene: ComponentType<EntranceProps>; player: Entrant; sound: boolean
-  landing?: RefObject<HTMLElement | null>; stop: string; done: () => void; label?: string
+  landing?: RefObject<HTMLElement | null>; stop: string; done: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -138,7 +138,7 @@ export function FullPreview({ Scene, player, sound, landing, stop, done, label =
   }, [])
   return createPortal(
     // React events travel through the portal: Escape and taps here are not for the sheet underneath.
-    <dialog ref={ref} aria-label={label} dir="rtl"
+    <dialog ref={ref} aria-label="معاينة الدخلة" dir="rtl"
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent backdrop:bg-transparent"
       onCancel={(e) => { e.preventDefault(); e.stopPropagation(); done() }}
       onKeyDown={(e) => { if (e.key === 'Escape') e.stopPropagation() }}

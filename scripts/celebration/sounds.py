@@ -18,6 +18,10 @@ rng = np.random.default_rng(2026)
 D = 293.66
 
 
+def beats(name):
+    return json.loads((ROOT / f"src/celebration/{name}/beats.json").read_text())
+
+
 # ── Building blocks ────────────────────────────────────────────────────────────
 def axis(seconds):
     return np.arange(int(seconds * SR)) / SR
@@ -100,8 +104,6 @@ def save(name, x, lufs, peak):
     print(f"{target.relative_to(ROOT)}  {target.stat().st_size // 1024} KB")
 
 
-
-
 def shout(length, people, low, high, bend=0.12, vowel="e"):
     """A crowd is many throats that never agree on pitch, time or vowel."""
     n = int((length + 0.3) * SR)
@@ -125,22 +127,10 @@ def shout(length, people, low, high, bend=0.12, vowel="e"):
     return np.stack([left, right], 1) / np.sqrt(people)
 
 
-
 def sparkle(top=1.0):
     t = axis(0.9)
     return sum(a * np.sin(2 * np.pi * f * top * t) * np.exp(-t * d) * np.clip((t - w) * 900, 0, 1) for f, a, d, w in
                ((3520, 0.5, 7, 0), (5274, 0.35, 8, 0.045), (7040, 0.22, 9, 0.09))) * ramp(len(t), 0.001, 0.2)
-
-
-
-def click(high=1.0):
-    """Two bits of acetate meeting."""
-    t = axis(0.09)
-    k = high
-    ring = sum(a * np.sin(2 * np.pi * f * k * t + p) * np.exp(-t * d) for f, a, d, p in ((1480, 0.5, 120, 0), (2630, 0.6, 150, 1), (4170, 0.4, 190, 2), (6200, 0.2, 240, 0.5)))
-    tick = band(rng.standard_normal(len(t)), 2500, 9000) * np.exp(-t * 420) * 0.8
-    return (ring + tick) * ramp(len(t), 0.0004, 0.03)
-
 
 
 def footstep(weight):
@@ -154,18 +144,6 @@ def footstep(weight):
     return (heel + grit + sole) * weight * ramp(len(t), 0.002, 0.06)
 
 
-
-def meow():
-    """Not a purr."""
-    t = axis(0.36)
-    u = t / 0.36
-    pitch = 560 + 520 * np.sin(np.pi * u**0.6) + 40 * np.sin(2 * np.pi * 31 * t)
-    voice = np.tanh(1.8 * buzz(pitch, 18))
-    mouth = np.sin(np.pi * u) ** 0.7
-    return (formants(voice, ((1000, 300, 0.8), (2500, 500, 0.4))) * (1 - mouth) + formants(voice, ((1350, 400, 1.0), (2900, 700, 0.8))) * mouth) * ramp(len(t), 0.02, 0.1)
-
-
-
 def blend(mix, at, x, gain, room):
     """Adds something that is already stereo."""
     i = int(at * SR)
@@ -174,7 +152,6 @@ def blend(mix, at, x, gain, room):
     mix.wet[i : i + len(x)] += x * gain * room
 
 
-# ── نجم الشباك ──────────────────────────────────────────────────────────────────
 def brass(semitone, length, bite=1.0, fall=0.0):
     """One trumpet: the louder it gets, the more edge it has, and it leans into the note."""
     n = int((length + 0.09) * SR)
@@ -201,7 +178,6 @@ def timpani(semitone, size=1.0):
     return (skin + band(rng.standard_normal(len(t)), 200, 1600) * np.exp(-t * 70) * 0.5) * size * ramp(len(t), 0.001, 0.2)
 
 
-
 def applause(length, people):
     n = int((length + 0.12) * SR)
     out = np.zeros((n, 2))
@@ -216,7 +192,6 @@ def applause(length, people):
             out[i : i + len(t)] += hand[:, None] * [1 - side, side]
             at += pace * rng.uniform(0.86, 1.14)
     return out / np.sqrt(people) * ramp(n, 0.12, length * 0.4)[:, None]
-
 
 
 # ── New voices ─────────────────────────────────────────────────────────────────
@@ -287,16 +262,6 @@ def cricket():
     return tone * np.clip(flutter * 2, 0, 1) * np.sin(np.pi * t / 0.28) ** 0.5 * 0.4
 
 
-def slurp(length):
-    """An exaggerated sip, the kind that is meant to be heard across the room."""
-    t = axis(length)
-    u = t / length
-    pitch = 700 + 1900 * u ** 1.5
-    whistle = np.sin(2 * np.pi * np.cumsum(pitch) / SR) * 0.1 * np.sin(np.pi * u)
-    wet = band(rng.standard_normal(len(t)), 600, 4500) * (0.5 + 0.5 * np.sin(2 * np.pi * (14 + 30 * u) * t + 3 * np.sin(2 * np.pi * 5 * t)) ** 2) * np.sin(np.pi * u) ** 0.8
-    return (wet * 0.8 + whistle) * ramp(len(t), 0.03, 0.12)
-
-
 def sigh(length):
     """The 'aaah' after a hot sip: a breath with a vowel in it."""
     t = axis(length)
@@ -306,32 +271,11 @@ def sigh(length):
     return (vowel * 0.45 + band(rng.standard_normal(len(t)), 1200, 6500) * 0.16) * np.sin(np.pi * u) ** 1.4
 
 
-def lamp_clunk():
-    """A big floodlight switch thrown, and the arc taking its time to wake."""
-    t = axis(1.2)
-    clunk = thud(0.9, 70)
-    hum = np.sin(2 * np.pi * 100 * t) * 0.5 + np.sin(2 * np.pi * 200 * t) * 0.3 + band(rng.standard_normal(len(t)), 800, 3200) * 0.1
-    hum *= np.clip(t * 5, 0, 1) * np.exp(-t * 1.4) * (0.7 + 0.3 * np.sign(np.sin(2 * np.pi * 21 * t)))
-    out = hum * 0.22
-    out[: len(clunk)] += clunk * 0.9
-    return out * ramp(len(t), 0.001, 0.4)
-
-
 def crowd_bed(length, level, low=250, high=3200, motion=0.0):
     """Thousands of people, no one of them audible."""
     t = axis(length)
-    x = band(rng.standard_normal(len(t)), low, high) * (1 + motion * np.sin(2 * np.pi * 0.7 * t))
-    return np.stack([x, np.roll(band(rng.standard_normal(len(t)), low, high), 300) * 0.0 + band(rng.standard_normal(len(t)), low, high)], 1) * level
-
-
-def roar(length, size=1.0):
-    """A lion: a big throat with a rasp in it."""
-    t = axis(length)
-    u = t / length
-    pitch = (82 + 30 * np.sin(np.pi * u ** 0.5)) / size * (1 + 0.04 * np.sin(2 * np.pi * 23 * t))
-    voice = np.tanh(2.2 * buzz(pitch, 30)) * (0.7 + 0.3 * np.sign(np.sin(2 * np.pi * 36 * t)))
-    x = formants(voice, ((330, 120, 1.0), (760, 200, 0.8), (1500, 400, 0.35))) + band(rng.standard_normal(len(t)), 500, 3500) * 0.25 * np.sin(np.pi * u)
-    return x * np.sin(np.pi * u ** 0.6) ** 1.2 * ramp(len(t), 0.05, length * 0.4)
+    swell = 1 + motion * np.sin(2 * np.pi * 0.7 * t)
+    return np.stack([band(rng.standard_normal(len(t)), low, high) * swell for _ in range(2)], 1) * level
 
 
 def burst(size=1.0):
@@ -370,231 +314,116 @@ def pluck(freq, length=0.9):
     return k * ramp(len(t), 0.002, 0.2)
 
 
-def trim(x, until, release=0.004):
-    """Stops a sound dead, the way a cut does."""
-    n = int(until * SR)
-    x = x[:n].copy()
-    r = int(release * SR)
-    x[-r:] *= np.linspace(1, 0, r) if x.ndim == 1 else np.linspace(1, 0, r)[:, None]
-    return x
-
-
-def master(mix, decay, low, high, predelay, lufs, peak, name, lead=0.02):
+def master(mix, decay, low, high, predelay, lufs, peak, name, lead=0.004):
     out = mix.render(decay=decay, low=low, high=high, predelay=predelay)
     out = np.stack([band(out[:, c], 45, 14500) for c in range(2)], 1)
     out = np.tanh(out * 1.1) / 1.1
-    out = out[: int(6.1 * SR)]
-    out *= ramp(len(out), lead, 0.15)[:, None]
+    out *= ramp(len(out), lead, 0.35)[:, None]
     save(name, out, lufs, peak)
 
 
 # ── مفيش لعيبة ──────────────────────────────────────────────────────────────────
 def no_players():
-    b = json.loads((ROOT / "src/celebration/no-players/beats.json").read_text())
-    mix = Mix(6.4)
-    cut = b["cut"]
-    # The build-up the room was promised: a drum roll, a brass chord swelling, a rising shimmer. It stops dead.
-    roll = Mix(cut + 0.2)
-    t = 0.04
-    while t < cut:
-        u = t / cut
-        roll.add(t, thud(0.55 + 0.35 * u, 105) * 0.5, 0.3 + 0.5 * u, rng.uniform(-0.3, 0.3), 0.3)
-        t += 0.115 - 0.07 * u
-    fanfare(roll, 0.12, (-12, -5, 0, 4, 7), cut - 0.1, 0.78, 1.1)
-    roll.add(0.1, whoosh(cut - 0.1, 400, 7000, 1.0), 0.28, 0, 0.3)
-    for at in (0.2, 0.34, 0.5):
-        roll.add(at, sparkle(1 + at), 0.1, rng.uniform(-0.6, 0.6), 0.4)
-    built = roll.render(decay=1.4, low=200, high=5200, predelay=0.02)
-    built = trim(built, cut, 0.006)
-    i = int(0 * SR)
-    mix.dry[i : i + len(built)] += built
-    # Needle off the record: the cut is the joke.
-    t = axis(0.16)
-    mix.add(cut - 0.01, band(rng.standard_normal(len(t)), 700, 6500) * np.exp(-t * 28) * 0.5 + np.sin(2 * np.pi * np.cumsum(2200 * np.exp(-t * 14)) / SR) * 0.12, 0.34, 0, 0.1)
-
-    # A bare café: only what people make by moving.
-    mix.add(b["chair"], scrape(0.34, 820), 0.55, -0.25, 0.25)
-    mix.add(b["chair"] + 0.33, thud(0.45, 140), 0.32, -0.25, 0.2)
-    mix.add(b["table"], scrape(0.2, 1200), 0.38, 0.35, 0.25)
-    mix.add(b["table"] + 0.2, knock(0.9), 0.5, 0.35, 0.25)
-    mix.add(b["glass"], glass_clink(0.9), 0.5, 0.35, 0.3)
-    # An old desk fan starts: a motor that takes a moment, a hum with a blade ticking through it.
-    fan = axis(4.5)
-    spin = np.clip(fan / 0.9, 0, 1) ** 1.4
-    motor = (np.sin(2 * np.pi * np.cumsum(50 + 12 * spin) / SR) * 0.4 + np.sin(2 * np.pi * np.cumsum(100 + 24 * spin) / SR) * 0.2) * spin
-    air = band(rng.standard_normal(len(fan)), 300, 2800) * 0.18 * spin * (0.8 + 0.2 * np.sin(2 * np.pi * 6 * fan))
-    mix.add(b["fan"], (motor + air) * ramp(len(fan), 0.5, 0.3), 0.3, 0.8, 0.15)
-    mix.add(b["drop"], thud(1.0, 64), 0.7, -0.2, 0.25)
-    mix.add(b["drop"] + 0.02, rustle(0.22, 0.6), 0.45, -0.2, 0.2)
-    mix.add(b["seat"], scrape(0.12, 520) * 0.7, 0.3, -0.2, 0.2)
-    mix.add(b["cross"], rustle(0.26, 0.5), 0.4, -0.2, 0.2)
-    mix.add(b["paper"], rustle(0.62, 1.2), 0.55, 0, 0.2)
-    mix.add(b["paper"] + 0.2, knock(0.7), 0.2, 0, 0.2)
-    mix.add(b["lower"], rustle(0.3, 1.0), 0.4, 0, 0.2)
-    mix.add(b["right"], rustle(0.12, 0.6), 0.22, 0.2, 0.2)
-    mix.add(b["left"], rustle(0.12, 0.6), 0.22, -0.3, 0.2)
-    for at in b["cricket"]:
-        mix.add(at, cricket(), 0.3, 0.8, 0.3)
-    mix.add(b["yawn"], meow()[: int(0.3 * SR)] * 0.6, 0.45, -0.6, 0.3)
-    mix.add(b["reach"], glass_clink(0.7) * 0.5, 0.28, 0.2, 0.3)
-    mix.add(b["lift"], rustle(0.12, 0.4), 0.18, 0, 0.2)
-    mix.add(b["sip"] - 0.12, slurp(0.34), 0.55, 0, 0.2)
-    mix.add(b["sip"] + 0.28, sigh(0.4), 0.28, 0, 0.3)
-    mix.add(b["set"], glass_clink(1.0), 0.55, 0.3, 0.3)
-    mix.add(b["clink"], glass_clink(0.8) * 0.5, 0.25, 0.4, 0.3)
-    # The words are the loudest thing since the cut: hand-painted sign, slapped up.
-    for key, size in (("word0", 1.1), ("word1", 1.2), ("name", 1.6)):
-        at = b[key]
-        mix.add(at, thud(size, 70), 0.85, 0, 0.2)
-        mix.add(at, knock(1.1 - 0.15 * size), 0.55, 0, 0.2)
-    mix.add(b["wave"], whoosh(0.3, 500, 4000, 0.5), 0.3, 0.3, 0.2)
-    # The fan gets the last word: a gust, the paper catching it, the whole screen papered over.
-    mix.add(b["gust"], whoosh(0.5, 250, 3800, 0.2), 0.55, 0.6, 0.3)
-    mix.add(b["gust"] + 0.02, rustle(0.5, 1.4), 0.6, 0, 0.2)
-    mix.add(b["fly"], whoosh(0.3, 300, 2500, 0.8), 0.42, 0, 0.3)
-    mix.add(b["cover"] - 0.02, thud(0.9, 90), 0.5, 0, 0.3)
-    mix.add(b["home"] - 0.02, thud(0.7, 110), 0.5, 0, 0.25)
-    mix.add(b["home"], sparkle(0.9), 0.16, 0.2, 0.4)
+    b = beats("no-players")
+    mix = Mix(3.7)
+    # Needle off the record: the room's own fanfare was playing, and somebody is not impressed.
+    t = axis(0.2)
+    mix.add(0, band(rng.standard_normal(len(t)), 700, 6500) * np.exp(-t * 20) * 0.5 + np.sin(2 * np.pi * np.cumsum(2200 * np.exp(-t * 14)) / SR) * 0.14, 0.7, 0, 0.1)
+    # Then only what one person makes by getting comfortable.
+    mix.add(b["chair"] + 0.04, scrape(0.24, 820), 0.55, 0.3, 0.25)
+    mix.add(b["chair"] + 0.25, thud(0.45, 140), 0.4, 0, 0.2)
+    mix.add(b["table"] + 0.15, knock(0.9), 0.55, -0.35, 0.25)
+    mix.add(b["table"] + 0.16, glass_clink(0.9), 0.5, -0.35, 0.3)
+    mix.add(b["seat"], thud(0.9, 70), 0.6, 0, 0.25)
+    mix.add(b["seat"] + 0.03, scrape(0.1, 520) * 0.7, 0.3, 0, 0.2)
+    mix.add(b["cross"], rustle(0.2, 0.5), 0.35, 0, 0.2)
+    mix.add(b["paper"], rustle(0.34, 1.2), 0.7, 0, 0.2)
+    mix.add(b["lower"], rustle(0.2, 1.0), 0.5, 0, 0.2)
+    # One look, one cricket. The other look, the other cricket.
+    mix.add(b["right"] + 0.12, cricket(), 0.5, 0.7, 0.35)
+    mix.add(b["left"] + 0.12, cricket(), 0.5, -0.7, 0.35)
+    # The verdict, slapped up like a hand-painted sign.
+    for key, size, side in (("word0", 1.2, 0.3), ("word1", 1.5, -0.3)):
+        mix.add(b[key] + 0.13, thud(size, 70), 0.9, side, 0.2)
+        mix.add(b[key] + 0.13, knock(1.1 - 0.15 * size), 0.6, side, 0.2)
+    mix.add(b["wave"], whoosh(0.26, 500, 4000, 0.5), 0.26, 0.3, 0.2)
+    mix.add(b["wave"] + 0.1, sigh(0.6), 0.34, 0, 0.3)
+    mix.add(b["leave"], rustle(0.2, 0.9), 0.35, 0, 0.2)
+    mix.add(b["leave"] + 0.26, thud(0.5, 120), 0.35, 0, 0.25)
     master(mix, 0.45, 220, 4800, 0.012, -16.5, 0.8, "celebration-no-players")
 
 
 # ── SUIIII ──────────────────────────────────────────────────────────────────────
 def suiii():
-    b = json.loads((ROOT / "src/celebration/suiii/beats.json").read_text())
-    mix = Mix(6.4)
-    land = b["land"]
-    hush0, hush1 = b["apex"] - 0.14, b["apex"] + 0.3
-    # The stadium: it breathes, swells with the run, goes quiet for the jump, then explodes.
-    n1 = int((hush0 - 0.2) * SR)
-    bed = crowd_bed(hush0 - 0.2, 0.3, 220, 3000, 0.25)
-    bed *= (0.3 + 0.9 * np.linspace(0, 1, len(bed)) ** 1.3)[:, None] * ramp(len(bed), 0.8, 0.12)[:, None]
-    blend(mix, 0.2, bed, 0.55, 0.3)
-    for i, at in enumerate(b["lights"]):
-        mix.add(at, lamp_clunk(), 0.8 - 0.05 * i, (-0.7 + 0.47 * i), 0.3)
-    # Boots on grass: two thumps a stride, quick, then a skid.
-    k = b["run"]
-    while k < b["stop"]:
-        mix.add(k, footstep(0.75) * 0.6, 0.5, 0.0, 0.1)
-        k += 0.16
-    mix.add(b["stop"], whoosh(0.3, 300, 3000, 0.2), 0.3, 0, 0.2)
-    # Gathering: a low rising tone and a long rush — held breath.
-    t = axis(b["jump"] - b["crouch"])
+    b = beats("suiii")
+    mix = Mix(3.3)
+    jump, land = b["jump"], b["land"]
+    # The stand swells while the winner winds up, and holds its breath for the jump.
+    bed = crowd_bed(jump, 0.3, 220, 3000, 0.25)
+    bed *= (0.25 + 0.9 * np.linspace(0, 1, len(bed)) ** 1.3)[:, None] * ramp(len(bed), 0.12, 0.1)[:, None]
+    blend(mix, 0, bed, 0.6, 0.3)
+    for i in range(2):
+        mix.add(0.12 + 0.156 * i, footstep(0.75) * 0.6, 0.5, 0.0, 0.1)
+    t = axis(jump - b["crouch"])
     u = t / t[-1]
-    mix.add(b["crouch"], (np.sin(2 * np.pi * np.cumsum(70 + 170 * u ** 2) / SR) * 0.3 + band(rng.standard_normal(len(t)), 600, 6000) * 0.15 * u) * u, 0.5, 0, 0.3)
-    mix.add(b["jump"], whoosh(0.5, 200, 5000, 0.2), 0.42, 0, 0.3)
-    # The hush: one held bell-like air tone, and nothing under it.
-    t = axis(hush1 - hush0 + 0.1)
-    mix.add(hush0, np.sin(2 * np.pi * 1040 * t) * np.sin(np.pi * t / t[-1]) ** 2 * 0.12, 1, 0, 0.5)
-    # The landing: sub, turf, shockwave and everyone at once.
-    mix.add(land, thud(2.6, 46), 1.0, 0, 0.3)
+    mix.add(b["crouch"], (np.sin(2 * np.pi * np.cumsum(70 + 170 * u ** 2) / SR) * 0.3 + band(rng.standard_normal(len(t)), 600, 6000) * 0.15 * u) * u, 0.6, 0, 0.3)
+    mix.add(jump, whoosh(land - jump, 200, 5000, 0.2), 0.55, 0, 0.3)
+    # The landing: the ground, then everyone at once.
+    mix.add(land, thud(2.2, 46), 1.0, 0, 0.3)
     mix.add(land, thud(1.0, 120), 0.6, 0, 0.2)
-    t = axis(0.5)
-    mix.add(land, band(rng.standard_normal(len(t)), 120, 6500) * np.exp(-t * 14), 0.7, 0, 0.35)
-    blend(mix, land, shout(1.6, 40, 170, 560, 0.2, "o") * 1.0, 0.45, 0.4)
-    blend(mix, land + 0.05, shout(1.2, 30, 200, 700, 0.3, "e"), 0.32, 0.4)
-    blend(mix, land + 0.1, crowd_bed(2.4, 0.2, 250, 3600, 0.3) * ramp(int(2.4 * SR), 0.05, 1.2)[:, None], 0.6, 0.3)
-    blend(mix, land + 0.15, applause(2.8, 60), 0.3, 0.3)
-    for at, size in zip(b["fire"], (1.0, 0.9, 1.0, 1.15)):
-        mix.add(at - 0.18, whoosh(0.2, 700, 4500, 0.3), 0.14, 0.0, 0.3)
-        mix.add(at, burst(size), 0.5, rng.uniform(-0.7, 0.7), 0.35)
-    # The word: eleven letters, each a rising plink, then a brass stack on the last.
-    for i in range(11):
-        at = b["word"] + i * 0.055
-        mix.add(at, pluck(660 * 2 ** (i / 12 * 1.2), 0.3) * 0.7, 0.3, -0.5 + 0.1 * i, 0.3)
-    fanfare(mix, b["word"] + 0.4, (-12, -5, 0, 4, 7), 0.9, 0.7, 1.15)
-    mix.add(b["word"], thud(1.6, 55), 0.8, 0, 0.2)
-    # Confetti cannons, the board, the point to the sky.
-    mix.add(b["confetti"], thud(0.8, 90), 0.4, -0.3, 0.3)
-    mix.add(b["confetti"] + 0.03, rustle(0.9, 1.3), 0.3, 0, 0.4)
-    mix.add(b["board"], thud(0.8, 100), 0.35, 0, 0.3)
-    mix.add(b["board"] + 0.4, bell_cluster(1180, 1.2), 0.22, 0.2, 0.4)
-    mix.add(4.1, whoosh(0.34, 500, 5000, 0.2), 0.22, 0.4, 0.3)
-    # The kick: a thump, and a ball that grows until it fills the world.
-    mix.add(b["kick"], thud(1.2, 90), 0.65, -0.2, 0.2)
-    mix.add(b["kick"], knock(1.4) * 0.5, 0.3, 0, 0.2)
-    mix.add(b["kick"] + 0.02, whoosh(b["cover"] - b["kick"], 200, 6500, 1.2), 0.6, 0, 0.4)
-    mix.add(b["cover"] - 0.02, thud(1.6, 60), 0.75, 0, 0.3)
-    mix.add(b["home"] - 0.02, thud(0.7, 120), 0.5, 0, 0.25)
-    mix.add(b["home"], sparkle(0.9), 0.16, 0.2, 0.4)
-    master(mix, 0.9, 200, 4800, 0.02, -15.5, 0.8, "celebration-suiii")
+    t = axis(0.4)
+    mix.add(land, band(rng.standard_normal(len(t)), 120, 6500) * np.exp(-t * 15), 0.6, 0, 0.3)
+    blend(mix, land + 0.02, shout(1.5, 40, 170, 560, 0.2, "o"), 0.5, 0.4)
+    blend(mix, land + 0.05, shout(1.0, 30, 200, 700, 0.3, "e"), 0.3, 0.4)
+    blend(mix, land + 0.12, applause(1.9, 50), 0.3, 0.3)
+    # Every letter climbs a step, with a brass stack under the last one.
+    for i, at in enumerate([b["su"], *b["i"]]):
+        mix.add(at + 0.13, pluck(587 * 2 ** ((0, 4, 7, 12, 16)[i] / 12), 0.4), 0.42, -0.4 + 0.2 * i, 0.3)
+        mix.add(at + 0.13, thud(0.6, 100), 0.35, 0, 0.2)
+    fanfare(mix, b["i"][-1] + 0.12, (-12, -5, 0, 4, 7), 0.8, 0.7, 1.15)
+    master(mix, 0.8, 200, 4800, 0.02, -15.5, 0.8, "celebration-suiii")
 
 
 # ── الملك وصل ───────────────────────────────────────────────────────────────────
 def king():
-    b = json.loads((ROOT / "src/celebration/king/beats.json").read_text())
-    mix = Mix(6.4)
-    # Doors: heavy wood on iron, grinding open, with a golden shimmer in the gap.
-    mix.add(b["doors"], rumble(0.8, 30, 180, 0.4), 1.4, 0, 0.3)
-    mix.add(b["doors"], scrape(0.7, 240) * 0.9, 0.8, -0.3, 0.3)
-    mix.add(b["doors"] + 0.05, scrape(0.7, 260) * 0.9, 0.8, 0.3, 0.3)
-    mix.add(b["doors"] + 0.7, thud(1.8, 44), 0.8, 0, 0.35)
-    mix.add(b["doors"] + 0.4, sparkle(0.8), 0.14, 0, 0.5)
-    # The carpet unrolls: cloth and soft thumps.
-    mix.add(b["carpet"], rustle(0.6, 0.35), 0.45, 0, 0.3)
-    for i in range(5):
-        mix.add(b["carpet"] + 0.1 + 0.12 * i, thud(0.4, 90), 0.2, 0, 0.25)
-    # Lions, each with a roar and a gold thud.
-    for i, at in enumerate(b["lions"]):
-        mix.add(at, thud(1.2, 58), 0.7, -0.5 + i, 0.3)
-        mix.add(at + 0.05, roar(0.85, 1.0 + 0.1 * i), 0.62, -0.6 + 1.2 * i, 0.35)
-        mix.add(at + 0.02, bell_cluster(330, 1.0), 0.14, -0.5 + i, 0.4)
-    # The throne rises: stone grinding upward, a rising chord underneath.
-    mix.add(b["throne"], rumble(0.8, 28, 140, 0.3), 0.7, 0, 0.35)
-    mix.add(b["throne"], scrape(0.7, 180) * 0.7, 0.28, 0, 0.3)
-    fanfare(mix, b["throne"] + 0.3, (-17, -10, -5), 0.9, 0.35, 0.5)
-    mix.add(b["throne"] + 0.72, thud(1.4, 48), 0.65, 0, 0.35)
-    mix.add(b["throne"] + 0.7, bell_cluster(520, 1.4), 0.2, 0, 0.4)
-    # The king descends: cloth rush, a harp sweeping down, a soft landing.
-    mix.add(b["descend"], whoosh(0.74, 250, 3600, 0.1), 0.4, 0, 0.3)
-    for i in range(10):
-        mix.add(b["descend"] + 0.05 * i, pluck(1568 * 2 ** (-i * 2 / 12), 0.7) * 0.5, 0.2, -0.5 + 0.1 * i, 0.4)
-    mix.add(b["land"], thud(0.9, 80), 0.5, 0, 0.3)
-    mix.add(b["land"], rustle(0.25, 0.4), 0.3, 0, 0.3)
-    # The crown: a shimmer climbing for 0.6 s, a drum roll, then the peak.
-    cd = b["crownLands"] - b["crown"]
-    t = axis(cd)
-    u = t / cd
+    b = beats("king")
+    mix = Mix(3.7)
+    # Cloth over the step, and the throne coming up through it.
+    mix.add(b["cloth"], rustle(0.28, 0.4), 0.45, 0, 0.3)
+    mix.add(b["throne"], rumble(0.5, 30, 150, 0.3), 0.8, 0, 0.35)
+    fanfare(mix, b["throne"] + 0.06, (-17, -10, -5), 0.6, 0.4, 0.5)
+    mix.add(b["throne"] + 0.4, thud(1.3, 48), 0.65, 0, 0.35)
+    mix.add(b["doff"], whoosh(0.24, 700, 4200, 0.3), 0.22, 0.4, 0.3)
+    # The crown comes down on a roll of drums and a climbing shimmer.
+    fall = b["land"] - b["crown"]
+    t = axis(fall)
+    u = t / fall
     mix.add(b["crown"], np.sin(2 * np.pi * np.cumsum(500 * 2 ** (u * 2.2)) / SR) * 0.14 * u ** 1.5, 0.8, 0, 0.5)
-    mix.add(b["crown"], whoosh(cd, 600, 9000, 1.2), 0.26, 0, 0.5)
-    k = b["crown"] + 0.1
-    while k < b["crownLands"] - 0.05:
-        mix.add(k, thud(0.5, 105) * 0.5, 0.24 + 0.5 * (k - b["crown"]) / cd, rng.uniform(-0.3, 0.3), 0.3)
-        k += 0.06
-    peak = b["crownLands"]
-    mix.add(peak, thud(2.4, 44), 1.0, 0, 0.4)
+    k = b["crown"] - 0.1
+    while k < b["land"] - 0.05:
+        mix.add(k, thud(0.5, 105) * 0.5, 0.26 + 0.6 * max(0, k - b["crown"]) / fall, rng.uniform(-0.3, 0.3), 0.3)
+        k += 0.058
+    peak = b["land"]
+    mix.add(peak, thud(2.0, 44), 0.9, 0, 0.4)
     mix.add(peak, timpani(0, 1.4), 0.9, 0, 0.4)
-    mix.add(peak, timpani(7, 1.1), 0.6, 0.1, 0.4)
-    fanfare(mix, peak + 0.01, (-24, -12, -5, 0, 4, 7, 12), 1.9, 1.1, 1.3)
-    fanfare(mix, peak + 0.02, (0, 4, 7, 12, 16), 1.7, 0.7, 1.5)
-    t = axis(1.4)
-    mix.add(peak, band(rng.standard_normal(len(t)), 3500, 13000) * np.exp(-t * 3.2) * 0.4, 0.5, 0, 0.5)
-    mix.add(peak, bell_cluster(880, 2.2), 0.3, -0.2, 0.5)
-    mix.add(peak + 0.03, bell_cluster(1318, 2.0), 0.22, 0.3, 0.5)
-    for i in range(14):
-        mix.add(peak + 0.05 + 0.045 * i, sparkle(1.0 + 0.1 * (i % 5)), 0.08, rng.uniform(-0.8, 0.8), 0.5)
-    # The words land on the brass, the name on a plucked chord.
-    for key, root in (("word0", 7), ("word1", 12)):
-        at = b[key]
-        mix.add(at, timpani(root - 12, 1.1), 0.7, 0, 0.35)
-        fanfare(mix, at, (root - 12, root - 5, root), 0.4, 0.55, 1.2)
-    for i, f in enumerate((392, 494, 587, 784)):
-        mix.add(b["name"] + 0.04 * i, pluck(f, 1.0), 0.32, -0.3 + 0.2 * i, 0.4)
-    # Coins for show: a light, uneven rain of clinks.
-    at = b["coins"]
-    while at < b["retreat"] - 0.05:
-        mix.add(at, coin_clink(rng.uniform(0.85, 1.2)), rng.uniform(0.09, 0.2), rng.uniform(-0.9, 0.9), 0.4)
-        at += rng.uniform(0.03, 0.12)
-    mix.add(b["wave"], whoosh(0.4, 400, 3500, 0.4), 0.14, 0.3, 0.3)
-    # Leaving: the throne sinks, the crown flies, the doors close on the room and open on the results.
-    mix.add(b["retreat"], rumble(0.5, 30, 130, 0.2), 0.5, 0, 0.35)
-    mix.add(b["fly"], whoosh(0.4, 700, 8000, 0.6), 0.3, 0.3, 0.4)
-    mix.add(b["fly"] + 0.05, sparkle(1.2), 0.15, 0.3, 0.5)
-    mix.add(b["close"], whoosh(b["cover"] - b["close"], 120, 2500, 1.2), 0.4, 0, 0.35)
-    mix.add(b["cover"] - 0.03, thud(2.2, 42), 0.95, 0, 0.4)
-    mix.add(b["cover"] - 0.03, scrape(0.2, 300) * 0.4, 0.3, 0, 0.3)
-    mix.add(b["open"], sparkle(0.8), 0.14, 0, 0.5)
-    mix.add(b["home"] - 0.02, bell_cluster(1046, 1.0), 0.16, 0.2, 0.4)
-    master(mix, 1.3, 180, 5200, 0.025, -15.0, 0.8, "celebration-king")
+    fanfare(mix, peak + 0.01, (-12, -5, 0, 4, 7), 0.42, 0.9, 1.3)
+    mix.add(peak, bell_cluster(880, 1.6), 0.26, -0.2, 0.5)
+    for i in range(9):
+        mix.add(peak + 0.05 + 0.05 * i, sparkle(1.0 + 0.1 * (i % 5)), 0.07, rng.uniform(-0.8, 0.8), 0.5)
+    # Two words, two steps up: the second is the arrival.
+    for key, chord, length in (("word0", (-5, 2, 7, 11), 0.22), ("word1", (-12, 0, 4, 7, 12), 1.1)):
+        at = b[key] + 0.13
+        mix.add(at, timpani(chord[0] + 12, 1.1), 0.7, 0, 0.35)
+        fanfare(mix, at, chord, length, 1.0, 1.3)
+    # The handful of gold lands.
+    at = peak + 0.35
+    while at < peak + 1.1:
+        mix.add(at, coin_clink(rng.uniform(0.85, 1.2)), rng.uniform(0.1, 0.2), rng.uniform(-0.9, 0.9), 0.4)
+        at += rng.uniform(0.04, 0.13)
+    mix.add(b["wave"] + 0.1, sparkle(1.1), 0.12, 0.2, 0.5)
+    mix.add(b["leave"], whoosh(0.3, 250, 2500, 0.4), 0.2, 0, 0.35)
+    mix.add(b["leave"] + 0.22, sparkle(1.3), 0.12, 0, 0.5)
+    master(mix, 1.1, 180, 5200, 0.025, -15.0, 0.8, "celebration-king")
 
 
 BUILD = {"no-players": no_players, "suiii": suiii, "king": king}
