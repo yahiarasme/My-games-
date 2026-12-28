@@ -122,4 +122,33 @@ select tests.expect_error($$delete from public.catalog_items where sku = 'frame-
 select tests.expect_error($$update public.catalog_items set slot = 'frame', sku = 'frame-other' where sku = 'frame-tea'$$, 'catalog_identity_immutable');
 -- Put the edited item back for later suites (versions only ever go up).
 update public.catalog_items set price = :p_nile, name = :'n_nile', sort_order = :o_nile where sku = 'frame-nile';
+
+-- Shop statistics: admin only, totals match the ledger, no player ids or receipts ------------------
+set role authenticated;
+select tests.login(:own);
+select tests.expect_error($$select public.admin_shop_stats(30)$$, 'admin_only');
+select tests.login(null);
+select tests.expect_error($$select public.admin_shop_stats(30)$$, 'not_authenticated');
+reset role;
+set role anon;
+select tests.expect_error($$select public.admin_shop_stats(30)$$, 'permission denied');
+reset role;
+set role authenticated;
+select tests.login(:adm);
+select public.admin_shop_stats(30) as st \gset
+reset role;
+select tests.ok((:'st'::jsonb -> 'totals' ->> 'paid_sales')::int = (select count(*) from public.wallet_ledger where kind = 'purchase' and delta < 0)
+            and (:'st'::jsonb -> 'totals' ->> 'revenue')::bigint = (select coalesce(sum(-delta), 0) from public.wallet_ledger where kind = 'purchase' and delta < 0),
+  'shop totals match the ledger');
+select tests.ok((select (e ->> 'paid_sales')::int from jsonb_array_elements(:'st'::jsonb -> 'items') e where e ->> 'sku' = 'frame-nile')
+              = (select count(*) from public.wallet_ledger where kind = 'purchase' and delta < 0 and sku = 'frame-nile')
+            and (select (e ->> 'revenue')::bigint from jsonb_array_elements(:'st'::jsonb -> 'items') e where e ->> 'sku' = 'frame-nile')
+              = (select coalesce(sum(-delta), 0) from public.wallet_ledger where kind = 'purchase' and delta < 0 and sku = 'frame-nile'),
+  'per-item sales and revenue match the ledger');
+select tests.ok(jsonb_array_length(:'st'::jsonb -> 'items') = 32 and jsonb_array_length(:'st'::jsonb -> 'daily') = 14,
+  'every catalog item and fourteen days are reported');
+select tests.ok((select sum((e ->> 'sales')::int) from jsonb_array_elements(:'st'::jsonb -> 'daily') e)
+              = (select count(*) from public.wallet_ledger where kind = 'purchase' and delta < 0 and (event_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 13),
+  'the daily series covers the paid purchases of the last fourteen days');
+select tests.ok(not (:'st'::jsonb::text ~ 'profile|receipt|request'), 'shop statistics expose no player ids or receipts');
 select 'ADMIN CATALOG TESTS PASSED' as result;

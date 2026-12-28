@@ -5,6 +5,7 @@ import type {
   ImportResult,
   Overview,
   CatalogRow,
+  ShopStats,
   PackRow,
   QuestionFilters,
   QuestionInput,
@@ -88,6 +89,7 @@ export const adminApi = {
     rpc<string>('admin_save_pack', { p_pack: p }),
   deletePack: (id: string) => rpc<void>('admin_delete_pack', { p_id: id }),
   listCatalog: () => rpc<CatalogRow[]>('admin_list_catalog'),
+  shopStats: (days: number) => rpc<ShopStats>('admin_shop_stats', { p_days: days }),
   updateCatalogItem: (i: { sku: string; name: string; price: number; active: boolean; sort_order: number }) =>
     rpc<{ sku: string; price: number; version: number; active: boolean }>('admin_update_catalog_item', {
       p_sku: i.sku, p_name: i.name, p_price: i.price, p_active: i.active, p_sort_order: i.sort_order,
