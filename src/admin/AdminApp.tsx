@@ -10,12 +10,13 @@ import { ImportExport } from './ImportExport'
 import { OverviewScreen } from './OverviewScreen'
 import { Games } from './Games'
 import { Catalog } from './Catalog'
+import { ShopStatsView } from './ShopStats'
 import { Packs } from './Packs'
 import { Questions } from './Questions'
 import type { QuestionFilters } from './types'
 import { Banner, Field, TextInput } from './ui'
 
-export type Tab = 'games' | 'overview' | 'questions' | 'packs' | 'shop' | 'import'
+export type Tab = 'games' | 'overview' | 'questions' | 'packs' | 'shop' | 'shopstats' | 'import'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -23,6 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'questions', label: 'الأسئلة' },
   { id: 'packs', label: 'الحزم' },
   { id: 'shop', label: 'الكشك' },
+  { id: 'shopstats', label: 'إحصائيات الكشك' },
   { id: 'import', label: 'استيراد وتصدير' },
 ]
 
@@ -206,6 +208,7 @@ function Dashboard({ email }: { email: string | null }) {
         {tab === 'games' && <Games onOpen={openQuestions} />}
         {tab === 'packs' && <Packs onOpen={(pack_id) => openQuestions({ pack_id })} />}
         {tab === 'shop' && <Catalog />}
+        {tab === 'shopstats' && <ShopStatsView />}
         {tab === 'import' && <ImportExport onDone={() => openQuestions({})} />}
       </main>
     </Shell>

@@ -113,3 +113,27 @@ export interface CatalogRow {
   /** Premium stickers only: how many players wear it in slot 1, 2 and 3 (counts, never identities). */
   equipped_slots: Record<'1' | '2' | '3', number> | null
 }
+
+export interface ShopStatsItem {
+  sku: string
+  slot: string
+  name: string
+  price: number
+  active: boolean
+  owners: number
+  paid_sales: number
+  revenue: number
+  sales_period: number
+  revenue_period: number
+  last_sale_at: string | null
+  equipped: number
+  /** Celebrations only: how many wins played it. */
+  times_shown: number | null
+}
+
+export interface ShopStats {
+  days: number
+  totals: { paid_sales: number; revenue: number; buyers: number; paid_sales_period: number; revenue_period: number; buyers_period: number }
+  items: ShopStatsItem[]
+  daily: { day: string; sales: number; revenue: number }[]
+}
