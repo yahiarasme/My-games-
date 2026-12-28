@@ -3,12 +3,15 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useReducedMotion } from 'motion/react'
 import { RANK_SWAP_MS } from '@/lib/ranking'
 import { serverNow } from '@/lib/clock'
-import { ReactionListener, RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
+import { dueCelebrations } from '@/celebration/queue'
+import { ReactionListener, RoomAudio, screenCue, soundPreference, type Cue } from '@/lib/sounds'
 import type { RoomSnapshot } from '@/lib/types'
 
-const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
+const Sound = createContext<{ enabled: boolean; toggle: () => void; cue: (cue: Cue) => void } | null>(null)
 
 export function useRoomSoundEnabled() { return useContext(Sound)?.enabled ?? false }
+/** Plays one of the room's own cues, when the room is audible. For a screen that held it back. */
+export function useRoomCue() { return useContext(Sound)?.cue ?? (() => {}) }
 
 export function SoundButton({ children }: { children?: ReactNode }) {
   const sound = useContext(Sound)
@@ -34,6 +37,8 @@ export function RoomSound({ snap, online, children }: {
   const [audio] = useState(() => new RoomAudio())
   const { room, round } = snap
   const cue = screenCue(snap)
+  // The winner's own celebration plays first. The room's fanfare is played by the screen when it has finished.
+  const held = cue === 'winner' && dueCelebrations(snap).length > 0
   const reduce = useReducedMotion()
   const standings = room.phase === 'REVEAL' && !!round?.showing_scores
   const event = `${room.id}:${room.session_number}:${round?.id}:${standings ? 'scores' : cue}`
@@ -81,7 +86,7 @@ export function RoomSound({ snap, online, children }: {
       } catch { /* In-memory deduplication still works. */ }
     }
     seen.current.add(event)
-    const announce = first && lastOnline.current && active
+    const announce = first && lastOnline.current && active && !held
     lastOnline.current = active
     if (!active || !cue) return
     if (standings) {
@@ -101,7 +106,7 @@ export function RoomSound({ snap, online, children }: {
       if (serverNow() - deadline < 400) audio.play('time-up')
     }, remaining)
     return () => { clearTimeout(ticks); clearTimeout(end) }
-  }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce, round?.is_final])
+  }, [audio, enabled, online, visible, event, deadline, cue, review, standings, reduce, round?.is_final, held])
 
   const [reactions] = useState(() => new ReactionListener())
   useEffect(() => {
@@ -125,5 +130,6 @@ export function RoomSound({ snap, online, children }: {
     try { localStorage.setItem(preference.key, enabled ? 'off' : 'on') } catch { /* Room-only preference. */ }
   }
 
-  return <Sound.Provider value={{ enabled, toggle }}>{children}</Sound.Provider>
+  const cueNow = (name: Cue) => { if (enabled && online && visible) audio.play(name) }
+  return <Sound.Provider value={{ enabled, toggle, cue: cueNow }}>{children}</Sound.Provider>
 }

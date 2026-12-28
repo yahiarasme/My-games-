@@ -10,7 +10,7 @@ import type { PlayerView } from '@/lib/types'
 const STEP_HEIGHT = ['h-28', 'h-20', 'h-16']
 const STEP_COLOR = ['bg-reward', 'bg-(--sky)', 'bg-primary']
 
-export function Podium({ players, celebrate }: { players: PlayerView[]; celebrate: boolean }) {
+export function Podium({ players, celebrate, hold = false }: { players: PlayerView[]; celebrate: boolean; hold?: boolean }) {
   const reduce = useReducedMotion()
   const top = rankPlayers(players).slice(0, 3)
   // RTL row: first child renders on the right → 2nd on the right, 1st centre, 3rd left.
@@ -18,22 +18,25 @@ export function Podium({ players, celebrate }: { players: PlayerView[]; celebrat
 
   return (
     <div className="relative">
-      {celebrate && !reduce && <Confetti />}
+      {celebrate && !reduce && !hold && <Confetti />}
       <div className="flex items-end justify-center gap-3 pt-8">
         {order.map((p) => {
           const place = p.rank - 1
           return (
             <motion.div
               key={p.id}
-              initial={celebrate && !reduce ? { y: 60, opacity: 0 } : false}
-              animate={{ y: 0, opacity: 1 }}
+              initial={(celebrate && !reduce) || hold ? { y: 60, opacity: 0 } : false}
+              animate={hold ? { y: 60, opacity: 0 } : { y: 0, opacity: 1 }}
               transition={{ delay: celebrate ? 0.15 * (2 - Math.min(place, 2)) : 0, type: 'spring', stiffness: 220, damping: 20 }}
               className="flex min-w-0 w-24 flex-col items-center gap-2"
             >
               {place === 0 && <Crown size={36} fill="var(--yellow)" aria-hidden />}
+              {/* Where a victory celebration ends its trip, the same way a lobby row receives an entrance. */}
+              <span id={place === 0 ? 'ride-to-' + p.id : undefined} className="relative flex">
               <AvatarFrame frameId={FAKKA_ON ? p.frame : null}>
-                <PlayerAvatar celebrate={celebrate && place === 0} avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
+                <PlayerAvatar celebrate={celebrate && place === 0 && !hold} avatar={p.avatar} seed={p.id} size={place === 0 ? 'xl' : 'lg'} />
               </AvatarFrame>
+              </span>
               <span className="w-full truncate text-center text-sm font-semibold">{p.display_name}</span>
               {FAKKA_ON && p.title && <TitleTag title={p.title} compact />}
               <div

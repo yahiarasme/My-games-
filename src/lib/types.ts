@@ -141,6 +141,20 @@ export interface RoomSnapshot {
   players: PlayerView[]
   round: RoundView | null
   wager: WagerView | null
+  /**
+   * The winners of a match that has just been settled, who wore a victory celebration when it ended, in the order they
+   * play. Present only while the room is FINISHED and the match is fresh; null otherwise.
+   */
+  celebrations?: CelebrationEvent[] | null
+}
+
+export interface CelebrationEvent {
+  /** Room, session and winner's membership: the same match and winner never produce another id. */
+  id: string
+  player_id: string
+  sku: string
+  /** When the server settled the match. */
+  at: string
 }
 
 /** The final-question wager, while room.phase is WAGER. Stakes of others stay private until the reveal. */

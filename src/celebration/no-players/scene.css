@@ -1,0 +1,110 @@
+@import '@fontsource/rakkas/arabic-400.css';
+@import '@fontsource/rakkas/latin-400.css';
+.np-world,
+.np-layer {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.np-shade {
+  position: absolute;
+  left: -700px;
+  top: -400px;
+  width: 1800px;
+  height: 1700px;
+  background: #0d0719;
+}
+.np-actor {
+  position: absolute;
+  left: -60px;
+  top: -188px;
+  width: 120px;
+  height: 120px;
+  transform-origin: 60px 188px;
+  opacity: 0;
+}
+.np-actor .actor-look {
+  position: absolute;
+  inset: 0;
+}
+.np-head {
+  position: absolute;
+  inset: 0;
+  transform-origin: 60px 104px;
+}
+.np-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.np-pin > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+}
+.np-word {
+  translate: -50% -50%;
+  font: 92px/1.2 'Rakkas', 'Alexandria Variable', sans-serif;
+  color: #ffe04a;
+  -webkit-text-stroke: 16px #2b1710;
+  paint-order: stroke fill;
+  text-shadow: 6px 8px 0 #2b1710;
+  opacity: 0;
+}
+.np-word-2 {
+  color: #ff7a3c;
+}
+.np-plaque {
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 150px;
+  padding: 2px 18px 4px;
+  border: 4px solid #2b1710;
+  border-radius: 14px;
+  background: linear-gradient(#d28a45, #b0692f);
+  box-shadow: 0 5px 0 #2b1710;
+  font-family: 'Rakkas', 'Alexandria Variable', sans-serif;
+  color: #fff3d6;
+  opacity: 0;
+}
+.np-plaque .fit-text {
+  line-height: 1.5;
+  overflow: visible;
+  text-shadow: 0 3px 0 #2b1710;
+}
+.np-title {
+  display: flex;
+}
+.np-chip {
+  translate: -50% -50%;
+  opacity: 0;
+}
+.np-sign {
+  font: 24px 'Rakkas', sans-serif;
+  fill: #2f6e83;
+}
+.np-sign-small {
+  font: 13px 'Rakkas', sans-serif;
+  fill: #b04a1a;
+}
+.np-banner {
+  font: 44px 'Rakkas', sans-serif;
+  fill: #5a2a00;
+  stroke: none;
+}
+.np-paper-title {
+  font: 15px 'Rakkas', sans-serif;
+  fill: #2b1710;
+  stroke: none;
+}
+.np-paper-head {
+  font: 19px 'Rakkas', sans-serif;
+  fill: #fff6df;
+  stroke: none;
+}

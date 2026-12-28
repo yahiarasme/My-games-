@@ -14,10 +14,11 @@ export interface CatalogState {
   frame: FrameId | null
   /** Equipped title SKU. */
   entrance: string | null
+  celebration: string | null
   title: string | null
   status: 'loading' | 'ready' | 'error' | 'disabled'
 }
-const EMPTY: CatalogState = { unlimited: false, items: [], frame: null, title: null, entrance: null, status: 'loading' }
+const EMPTY: CatalogState = { unlimited: false, items: [], frame: null, title: null, entrance: null, celebration: null, status: 'loading' }
 let state = EMPTY
 let appliedAt = 0
 /** One request id per quote (sku + version), reused on retry so an uncertain outcome never charges twice. */
@@ -39,7 +40,7 @@ export async function loadCatalog(): Promise<boolean> {
     if (r.at > appliedAt) {
       appliedAt = r.at
       confirmBalance(r.value.balance, r.at)
-      set({ unlimited: r.value.unlimited === true, items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, entrance: r.value.equipped.entrance ?? null, status: 'ready' })
+      set({ unlimited: r.value.unlimited === true, items: r.value.items, frame: r.value.equipped.frame, title: r.value.equipped.title ?? null, entrance: r.value.equipped.entrance ?? null, celebration: r.value.equipped.celebration ?? null, status: 'ready' })
     }
     return true
   } catch (e) {
@@ -96,13 +97,13 @@ export async function buyItem(sku: FrameId): Promise<boolean> {
 export const buyFrame = buyItem
 
 /** Equips an owned item in its slot, or removes the current one with null. Slots are independent. */
-async function wear(slot: 'frame' | 'title' | 'entrance', sku: string | null): Promise<boolean> {
+async function wear(slot: 'frame' | 'title' | 'entrance' | 'celebration', sku: string | null): Promise<boolean> {
   const wearer = getOwner()
   try {
     const r = await ownerWrite(() => api.equipItem(slot, sku), ({ value, at }) => {
-      const { frame, title = null, entrance = null } = value.equipped
+      const { frame, title = null, entrance = null, celebration = null } = value.equipped
       appliedAt = at
-      set({ frame, title, entrance, items: state.items.map(i => ({ ...i, equipped: i.sku === (i.slot === 'entrance' ? entrance : i.slot === 'title' ? title : frame) })) })
+      set({ frame, title, entrance, celebration, items: state.items.map(i => ({ ...i, equipped: i.sku === (i.slot === 'celebration' ? celebration : i.slot === 'entrance' ? entrance : i.slot === 'title' ? title : frame) })) })
     })
     void loadCatalog()
     return r !== null
@@ -118,5 +119,7 @@ async function wear(slot: 'frame' | 'title' | 'entrance', sku: string | null): P
 export const wearFrame = (sku: FrameId | null) => wear('frame', sku)
 /** Independent of frame and title. */
 export const wearEntrance = (sku: string | null) => wear('entrance', sku)
+/** Independent of every other slot. */
+export const wearCelebration = (sku: string | null) => wear('celebration', sku)
 /** Equips an owned title, or removes the current one with null. */
 export const wearTitle = (sku: string | null) => wear('title', sku)

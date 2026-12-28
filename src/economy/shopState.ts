@@ -12,6 +12,7 @@ export interface ShopState {
   equipped: FrameId | null
   /** Worn title SKU, null when none. */
   entrance?: string | null
+  celebration?: string | null
   title: string | null
 }
 

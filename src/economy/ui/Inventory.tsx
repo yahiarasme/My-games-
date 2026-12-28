@@ -1,5 +1,7 @@
 import { EntranceThumb } from '@/entrance/Entrance'
 import { getEntrance, isEntranceId } from '@/entrance/registry'
+import { CelebrationThumb } from '@/celebration/Celebration'
+import { getCelebration, isCelebrationId } from '@/celebration/registry'
 import { StickerSound } from './StickerSound'
 import { useState } from 'react'
 import type { ReactionKind } from '@/lib/types'
@@ -24,9 +26,10 @@ import { useShop } from './shopStore'
 export function Inventory() {
   const s = useShop()
   const { equipped, title, owned } = s.shop
-  const frames = owned.filter(id => !isEntranceId(id) && !isTitleId(id) && !isReactionId(id))
+  const frames = owned.filter(id => !isEntranceId(id) && !isCelebrationId(id) && !isTitleId(id) && !isReactionId(id))
   const titles = owned.filter(isTitleId)
   const entrances = owned.filter(id => getEntrance(id))
+  const celebrations = owned.filter(id => getCelebration(id))
   const st = useStickers()
   // A replacement made while this screen is open pops once; coming back later does not replay it.
   const [seenChange] = useState(st.changed?.at)
@@ -97,6 +100,27 @@ export function Inventory() {
                 </button>
                 <Button size="sm" variant={on ? 'secondary' : 'primary'} disabled={s.pending} aria-label={`${on ? 'وقّف' : 'شغّل'} ${s.nameOf(id)}`}
                   onClick={() => s.setEntrance(on ? null : id)}>{on ? 'وقّفها' : s.shop.entrance ? 'غيّر لدي' : 'شغّلها'}</Button>
+              </li>
+            )
+          })}
+        </ul>
+      </>}
+      {celebrations.length > 0 && <>
+        <h2 className="pt-2 text-lg font-extrabold">احتفالات الفوز</h2>
+        <ul className="flex flex-col gap-3">
+          {celebrations.map(id => {
+            const on = s.shop.celebration === id
+            return (
+              <li key={id} className={cn('flex items-center gap-2 rounded-2xl bg-white p-3 ring-2', on ? 'ring-ink' : 'ring-line')}>
+                <button type="button" onClick={() => s.open(id)} className="flex min-w-0 flex-1 items-center gap-2 text-start">
+                  <span data-item-art={id} className="shrink-0"><CelebrationThumb sku={id} size={54} /></span>
+                  <span className="min-w-0">{s.nameOf(id)}
+                    {on ? <small className="flex items-center gap-1 font-bold text-success"><Check size={14} />شغّال</small>
+                      : <small className="block text-ink-soft">جرّب الاحتفال</small>}
+                  </span>
+                </button>
+                <Button size="sm" variant={on ? 'secondary' : 'primary'} disabled={s.pending} aria-label={`${on ? 'وقّف' : 'شغّل'} ${s.nameOf(id)}`}
+                  onClick={() => s.setCelebration(on ? null : id)}>{on ? 'وقّفه' : s.shop.celebration ? 'غيّر لده' : 'شغّله'}</Button>
               </li>
             )
           })}
