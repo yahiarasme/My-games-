@@ -2,7 +2,7 @@ import { serverNow } from '@/lib/clock'
 import { EntranceBadge, useLobbyEntrance } from '@/entrance/Entrance'
 import { openingMs } from '@/entrance/registry'
 import { SoundButton } from '@/components/RoomSound'
-import { Clock3, Crown, Layers, Settings, Sparkles } from 'lucide-react'
+import { Clock3, Crown, Layers, Settings, Paintbrush } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
@@ -141,16 +141,16 @@ export function Lobby({
     >
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
-        <SoundButton />
         <div className="flex items-center gap-2">
+          <SoundButton />
           {FAKKA_ON && mine && (
-            <Button size="sm" variant="secondary" onClick={() => setCollectionOpen(true)}>
-              <Sparkles size={17} aria-hidden /> مقتنياتي
+            <Button size="icon" variant="secondary" aria-label="مقتنياتي" title="مقتنياتي" onClick={() => setCollectionOpen(true)}>
+              <Paintbrush size={19} aria-hidden />
             </Button>
           )}
           {isHost && (
-            <Button size="sm" variant="secondary" aria-label="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
-              <Settings size={17} aria-hidden /> <span className="max-[359px]:sr-only">الإعدادات</span>
+            <Button size="icon" variant="secondary" aria-label="الإعدادات" title="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+              <Settings size={19} aria-hidden />
             </Button>
           )}
         </div>
