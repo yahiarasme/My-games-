@@ -140,16 +140,18 @@ export function Lobby({
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
         <SoundButton />
-        {FAKKA_ON && mine && (
-          <Button size="sm" variant="secondary" onClick={() => setCollectionOpen(true)}>
-            <Sparkles size={17} aria-hidden /> مقتنياتي
-          </Button>
-        )}
-        {isHost && (
-          <Button size="sm" variant="secondary" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
-            <Settings size={17} aria-hidden /> الإعدادات
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {FAKKA_ON && mine && (
+            <Button size="sm" variant="secondary" onClick={() => setCollectionOpen(true)}>
+              <Sparkles size={17} aria-hidden /> مقتنياتي
+            </Button>
+          )}
+          {isHost && (
+            <Button size="sm" variant="secondary" aria-label="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+              <Settings size={17} aria-hidden /> <span className="max-[359px]:sr-only">الإعدادات</span>
+            </Button>
+          )}
+        </div>
       </header>
 
       <Card>
