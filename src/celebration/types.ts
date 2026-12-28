@@ -1,5 +1,14 @@
 import type { ComponentType } from 'react'
 
+/** Someone else on the podium, measured from the winner's own origin. */
+export interface Rival {
+  /** The avatar. */
+  node: HTMLElement
+  x: number
+  /** Just above everything of theirs, where a word can go. */
+  top: number
+}
+
 /**
  * Where a celebration happens: the winner's own place on the podium. Units are screen pixels and the origin is the
  * middle of the top edge of the winner's step, so y grows downward and everything above the step is negative.
@@ -8,7 +17,7 @@ export interface Spot {
   /** The winner's column. Its parts, and the scene's, are found by `data-k`. */
   column: HTMLElement
   /** The avatars of the other places, in reading order: right to left. */
-  others: { node: HTMLElement; x: number }[]
+  others: Rival[]
   /** The middle of the avatar at rest. */
   headY: number
   /** How far the name has to travel to sit on the face of the step. */

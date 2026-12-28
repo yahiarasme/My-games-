@@ -30,9 +30,9 @@ insert into public.player_profiles(id, display_name, avatar) values (:ua,'الم
 update app_private.shop_rollout set enabled = true;
 
 -- Catalog -------------------------------------------------------------------------------------------
-select tests.ok((select count(*) = 3 and bool_and(price = 500 and active and tier = 'standard') from public.catalog_items where slot = 'celebration'),
-  'three celebrations at 500');
-select tests.ok((select array_agg(sku order by sort_order) = array['celebration-no-players', 'celebration-suiii', 'celebration-king']
+select tests.ok((select count(*) = 6 and bool_and(price = 500 and active and tier = 'standard') from public.catalog_items where slot = 'celebration'),
+  'six celebrations at 500');
+select tests.ok((select array_agg(sku order by sort_order) = array['celebration-no-players', 'celebration-suiii', 'celebration-king', 'celebration-one-hand', 'celebration-ibn-balad', 'celebration-knockout']
   from public.catalog_items where slot = 'celebration'), 'in shop order');
 select tests.ok((select count(*) = 5 and bool_and(price = 500) from public.catalog_items where slot = 'entrance')
   and (select count(*) = 1 from public.catalog_items where sku = 'frame-tea' and price = 75), 'nothing else was repriced');

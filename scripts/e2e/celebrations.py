@@ -15,9 +15,11 @@ base = os.getenv("E2E_BASE", "http://127.0.0.1:5173")
 shots = os.getenv("E2E_SHOTS", "/tmp/lamma-shots")
 os.makedirs(shots, exist_ok=True)
 NOPE, SUI, KING = "celebration-no-players", "celebration-suiii", "celebration-king"
-NAME = {NOPE: "مفيش لعيبة", SUI: "SUIIII", KING: "الملك وصل"}
+HAND, BALAD, KO = "celebration-one-hand", "celebration-ibn-balad", "celebration-knockout"
+ALL = (NOPE, SUI, KING, HAND, BALAD, KO)
+NAME = {NOPE: "مفيش لعيبة", SUI: "SUIIII", KING: "الملك وصل", HAND: "كنت بلعب بإيد واحدة", BALAD: "ابن البلد", KO: "الضربة القاضية"}
 # What a celebration takes on top of the podium's own animation, and how long the page keeps it at the most.
-LENGTH = {NOPE: 3700, SUI: 3300, KING: 3700}
+LENGTH = {NOPE: 3700, SUI: 3300, KING: 3700, HAND: 3800, BALAD: 3800, KO: 3800}
 PARTS = sys.argv[1:] or ["shop", "match"]
 LONG = "عبد الرحمن المنشاوي بك"
 DB = os.getenv("E2E_DB", "lamma_e2e")
@@ -106,12 +108,13 @@ with sync_playwright() as p:
         buyer.goto(base + "/shop")
         buyer.get_by_role("tab", name="الاحتفالات").click()
         expect(buyer.get_by_text("لما تكسب، خلّي الشلة كلها تفتكرها.")).to_be_visible()
-        for sku in (NOPE, SUI, KING):
+        for sku in ALL:
             card = buyer.get_by_role("button", name=re.compile(NAME[sku]))
             expect(card).to_contain_text("٥٠٠")
             expect(card).to_contain_text("فاضلك ١ فكّة")
             card.locator("svg").first.wait_for()
-        for line in ("كنت فاكر إننا هنلعب بجد.", "الاستاد كله حافظ الاحتفال.", "العرش مستني صاحبه."):
+        for line in ("كنت فاكر إننا هنلعب بجد.", "الاستاد كله حافظ الاحتفال.", "العرش مستني صاحبه.",
+                     "والتانية كانت مربوطة طول الجيم.", "الشارع كله شايلك على الأعناق.", "ضربة واحدة والحزام بتاعك."):
             expect(buyer.get_by_text(line)).to_be_visible()
         for width in (320, 375, 390, 430):
             buyer.set_viewport_size({"width": width, "height": 812})
@@ -123,10 +126,10 @@ with sync_playwright() as p:
             boxes = [tabs.nth(i).bounding_box() for i in range(5)]
             assert all(b["x"] >= 0 and b["x"] + b["width"] <= width for b in boxes), boxes
             buyer.screenshot(path=f"{shots}/celebrations-shop-{width}.png")
-        ok("three cards with their own art, line and server price at 320, 375, 390 and 430; five tabs fit")
+        ok("six cards with their own art, line and server price at 320, 375, 390 and 430; five tabs fit")
 
         before = ledger(uid)
-        for sku in (NOPE, SUI, KING):
+        for sku in ALL:
             buyer.set_viewport_size({"width": 320, "height": 812})
             buyer.get_by_role("button", name=re.compile(NAME[sku])).click()
             sheet = buyer.locator("dialog[aria-labelledby=item-title]")
@@ -161,12 +164,13 @@ with sync_playwright() as p:
         buyer.screenshot(path=f"{shots}/celebrations-preview-king-430.png")
         buyer.locator("dialog[aria-labelledby=item-title]").get_by_role("button", name="اقفل").click()
 
-        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'rest', 1001)")
+        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'rest', 2501)")
         buyer.set_viewport_size({"width": 390, "height": 812})
         buyer.goto(base + "/shop")
         buyer.get_by_role("tab", name="الاحتفالات").click()
         worn = lambda: sql(f"select coalesce(string_agg(sku, ','), '-') from wallet_equipped where profile_id='{uid}' and slot='celebration'")
-        for sku, left, line in ((KING, 1000, "العرش جاهز. استنى تكسب!"), (SUI, 500, "الاستاد جاهز. استنى تكسب!"), (NOPE, 0, "القهوة جاهزة. استنى تكسب!")):
+        for sku, left, line in ((KING, 2500, "العرش جاهز. استنى تكسب!"), (SUI, 2000, "الاستاد جاهز. استنى تكسب!"), (HAND, 1500, "الحبل جاهز. استنى تكسب!"),
+                                (BALAD, 1000, "الشارع جاهز. استنى تكسب!"), (KO, 500, "الحلبة جاهزة. استنى تكسب!"), (NOPE, 0, "القهوة جاهزة. استنى تكسب!")):
             buyer.get_by_role("button", name=re.compile(NAME[sku])).click()
             sheet = buyer.locator("dialog[open]")
             sheet.get_by_role("button", name="اشتريه بـ ٥٠٠ فكّة").click()
@@ -183,7 +187,7 @@ with sync_playwright() as p:
 
         buyer.goto(base + "/shop/inventory")
         rows = buyer.locator("h2:has-text('احتفالات الفوز') + ul > li")
-        expect(rows).to_have_count(3)
+        expect(rows).to_have_count(6)
         for sku in (KING, SUI):
             rows.filter(has_text=NAME[sku]).get_by_role("button", name="شغّل " + NAME[sku]).click()
             expect(rows.filter(has_text="شغّال")).to_have_count(1)
@@ -367,6 +371,30 @@ with sync_playwright() as p:
         for page in everyone:
             expect(page.get_by_text("خلصت يا معلم!")).to_be_visible()
         ok("a guest who wins with مفيش لعيبة shows it to the room")
+
+        # ── The same guest again, once with each of the street, the rope and the ring ──
+        winner = owner("نور")
+        for sku in (HAND, BALAD, KO):
+            sql(f"set role authenticated; set request.jwt.claim.sub='{winner}'; "
+                f"select public.purchase_item('{sku}',1,gen_random_uuid()); select public.equip_item('celebration','{sku}');")
+            host.get_by_role("button", name="واحدة كمان؟").click()
+            for page in everyone:
+                expect(page.get_by_text(re.compile("نجرّب لوحدنا|يلا نبدأ|مستنيين الكبير يبدأ")).first).to_be_visible(timeout=15000)
+                page.evaluate("shows.length = 0; clips.length = 0")
+            drive(code, {"نور": 30, "علي": 10})
+            nour.wait_for_function("shows.length === 1", timeout=20000)
+            nour.wait_for_timeout(2900)
+            fits(nour)
+            nour.screenshot(path=f"{shots}/celebrations-{sku[12:]}-320.png")
+            for page in everyone:
+                page.wait_for_function("shows.length === 1 && shows[0].to", timeout=15000)
+                assert [(s["sku"], s["name"]) for s in shows(page)] == [(sku, "نور")], shows(page)
+                assert page.evaluate(CLEAN), "the show left the podium out of place"
+            s = shows(host)[0]
+            assert LENGTH[sku] <= s["to"] - s["from"] <= LENGTH[sku] + 1700, s
+            assert [c["file"] for c in host.evaluate("clips")] == [sku + ".mp3"], host.evaluate("clips")
+        ok("كنت بلعب بإيد واحدة, ابن البلد and الضربة القاضية each play once for the whole room, at full length, and leave the podium as it was")
+        spent0["نور"] = ledger(winner)
 
         # ── Nothing moved in anyone's wallet because of a show ──
         for n, before in spent0.items():
