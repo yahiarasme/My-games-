@@ -2,7 +2,8 @@ import { serverNow } from '@/lib/clock'
 import { EntranceBadge, useLobbyEntrance } from '@/entrance/Entrance'
 import { openingMs } from '@/entrance/registry'
 import { SoundButton } from '@/components/RoomSound'
-import { Clock3, Crown, Layers, Settings } from 'lucide-react'
+import { Clock3, Crown, Layers, Settings, Sparkles } from 'lucide-react'
+import { LobbyCollection } from './LobbyCollection'
 import { useEffect, useState } from 'react'
 import { navigate, roomPath, useRoute } from '@/lib/router'
 import { RoomSettingsPage } from './RoomSettingsPage'
@@ -41,6 +42,8 @@ export function Lobby({
 
   const route = useRoute()
   const [viewing, setViewing] = useState<PlayerView | null>(null)
+  const [collectionOpen, setCollectionOpen] = useState(false)
+  const mine = players.find(p => p.id === me.player_id)
   const [card, setCard] = useState<Awaited<ReturnType<typeof api.gameCard>> | null>(null)
   const id = room.settings.library_id
   useEffect(() => {
@@ -137,11 +140,18 @@ export function Lobby({
       <header className="flex items-center justify-between pt-2">
         <Brand compact />
         <SoundButton />
-        {isHost && (
-          <Button size="sm" variant="secondary" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
-            <Settings size={17} aria-hidden /> الإعدادات
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {FAKKA_ON && mine && (
+            <Button size="sm" variant="secondary" onClick={() => setCollectionOpen(true)}>
+              <Sparkles size={17} aria-hidden /> مقتنياتي
+            </Button>
+          )}
+          {isHost && (
+            <Button size="sm" variant="secondary" aria-label="الإعدادات" disabled={starting} onClick={() => navigate(roomPath(room.code) + '/settings')}>
+              <Settings size={17} aria-hidden /> <span className="max-[359px]:sr-only">الإعدادات</span>
+            </Button>
+          )}
+        </div>
       </header>
 
       <Card>
@@ -221,6 +231,7 @@ export function Lobby({
       </Card>
       {animation}
       <AnimatePresence>
+        {collectionOpen && mine && <LobbyCollection me={mine} onClose={() => { setCollectionOpen(false); void refresh() }} />}
         {profile && <PlayerProfileSheet key={profile.id} roomId={room.id} player={profile} entranceBusy={FAKKA_ON ? count > 0 : undefined} onClose={() => setViewing(null)} />}
       </AnimatePresence>
     </Screen>
