@@ -1,5 +1,7 @@
 import { EntranceThumb } from '@/entrance/Entrance'
 import { getEntrance, isEntranceId } from '@/entrance/registry'
+import { CelebrationThumb } from '@/celebration/Celebration'
+import { getCelebration, isCelebrationId } from '@/celebration/registry'
 import { StickerSound } from './StickerSound'
 import type { ReactNode } from 'react'
 import { Backpack } from 'lucide-react'
@@ -36,8 +38,8 @@ export function BalanceChip() {
   )
 }
 
-export function statusOf(id: string, shop: { owned: readonly string[]; equipped: string | null; title?: string | null; entrance?: string | null }) {
-  if (shop.equipped === id || shop.title === id || shop.entrance === id) return 'equipped' as const
+export function statusOf(id: string, shop: { owned: readonly string[]; equipped: string | null; title?: string | null; entrance?: string | null; celebration?: string | null }) {
+  if (shop.equipped === id || shop.title === id || shop.entrance === id || shop.celebration === id) return 'equipped' as const
   if (shop.owned.includes(id)) return 'owned' as const
   return 'buy' as const
 }
@@ -48,7 +50,7 @@ function useItem(id: string) {
   const worn = useStickers().equipped.some(e => e.sku === id)
   const status = worn ? 'equipped' as const : statusOf(id, shop)
   const missing = missingFakka(shop.balance, price)
-  const label = { equipped: (isEntranceId(id) ? 'شغّالة' : 'لابسه دلوقتي'), owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
+  const label = { equipped: (isEntranceId(id) || isCelebrationId(id) ? 'شغّالة' : 'لابسه دلوقتي'), owned: 'ملكك', buy: missing ? 'فاضلك ' + digits(missing) + ' فكّة' : 'تقدر تشتريه' }[status]
   const name = nameOf(id)
   return { name, price, status, missing, label, aria: `${name}، ${status === 'buy' ? digits(price) + ' فكّة' : ''} ${label}` }
 }
@@ -132,9 +134,28 @@ function EntranceCard({ id }: { id: string }) {
   )
 }
 
-type Tab = 'frame' | 'title' | 'reaction' | 'entrance'
-const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }, { id: 'entrance', label: 'الدخلات' }]
+function CelebrationCard({ id }: { id: string }) {
+  const { open } = useShop()
+  const item = useItem(id)
+  return (
+    <li>
+      <button type="button" aria-label={item.aria} onClick={() => open(id)}
+        className={cn('press flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-start ring-2', item.status === 'equipped' ? 'ring-ink' : 'ring-line')}>
+        <span data-item-art={id} className="shrink-0"><CelebrationThumb sku={id} size={104} /></span>
+        <span className="flex min-w-0 flex-col items-start gap-1.5">
+          <strong className="text-lg">{item.name}</strong>
+          <span className="text-sm leading-6 text-ink-soft">{getCelebration(id)?.note}</span>
+          <Cost item={item} />
+        </span>
+      </button>
+    </li>
+  )
+}
+
+type Tab = 'frame' | 'title' | 'reaction' | 'entrance' | 'celebration'
+const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }, { id: 'entrance', label: 'الدخلات' }, { id: 'celebration', label: 'الاحتفالات' }]
 const TAB_NOTE: Record<Tab, string> = {
+  celebration: 'لما تكسب، خلّي الشلة كلها تفتكرها.',
   entrance: 'اختار دخلة تظهر للشلة أول ما تدخل اللمّة.',
   frame: 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.',
   title: 'بيظهر مع اسمك قدّام الكل، وبيفضل ملكك.',
@@ -162,6 +183,7 @@ function Skeleton({ rows }: { rows: boolean }) {
 function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
   const { items, status, reload } = useShop()
   const entrances = items.filter(id => getEntrance(id))
+  const celebrations = items.filter(id => getCelebration(id))
   return (
     <>
       <p className="text-sm leading-6 text-ink-soft">
@@ -178,6 +200,9 @@ function Page({ tab, laying }: { tab: Tab; laying: boolean }) {
       {status === 'ready' && tab === 'entrance' && (entrances.length
         ? <ul className={cn('flex flex-col gap-3', laying && 'shelf-in')}>{entrances.map(id => <EntranceCard key={id} id={id} />)}</ul>
         : <p className="text-center text-sm">مفيش دخلات متاحة دلوقتي.</p>)}
+      {status === 'ready' && tab === 'celebration' && (celebrations.length
+        ? <ul className={cn('flex flex-col gap-3', laying && 'shelf-in')}>{celebrations.map(id => <CelebrationCard key={id} id={id} />)}</ul>
+        : <p className="text-center text-sm">مفيش احتفالات متاحة دلوقتي.</p>)}
       {status === 'ready' && tab === 'frame' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(id => getFrame(id)).map(id => <Tile key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'title' && <ul className={cn('flex flex-col gap-2', laying && 'shelf-in')}>{items.filter(isTitleId).map(id => <TitleRow key={id} id={id} />)}</ul>}
       {status === 'ready' && tab === 'reaction' && <ul className={cn('grid grid-cols-2 gap-3', laying && 'shelf-in')}>{items.filter(isReactionId).map(id => <ReactionTile key={id} id={id} />)}</ul>}
@@ -217,11 +242,11 @@ export function Shop({ tools, greet = false, onGreeted }: {
         {tools}
         <BalanceChip />
       </header>
-      <div role="tablist" aria-label="أقسام الكشك" className="relative grid grid-cols-4 rounded-full bg-white p-1 ring-1 ring-line">
-        <span aria-hidden="true" className="absolute inset-1"><span ref={pill} className="block h-full w-1/4 rounded-full bg-ink" /></span>
+      <div role="tablist" aria-label="أقسام الكشك" className="relative grid grid-cols-5 rounded-full bg-white p-1 ring-1 ring-line">
+        <span aria-hidden="true" className="absolute inset-1"><span ref={pill} className="block h-full w-1/5 rounded-full bg-ink" /></span>
         {TABS.map((t, i) => (
           <button key={t.id} role="tab" aria-selected={index === i} onClick={() => go(i)}
-            className={cn('relative min-h-11 rounded-full text-xs min-[390px]:text-sm font-bold transition-colors duration-200', index === i ? 'text-white' : 'text-ink-soft')}>{t.label}</button>
+            className={cn('relative min-h-11 rounded-full text-[11px] min-[390px]:text-sm font-bold transition-colors duration-200', index === i ? 'text-white' : 'text-ink-soft')}>{t.label}</button>
         ))}
       </div>
       <div className="relative -mx-4 -my-1 touch-pan-y overflow-clip py-1" {...touch}>

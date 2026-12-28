@@ -59,7 +59,7 @@ select public.equip_item('frame', 'frame-tea') is not null as x \gset
 -- Admin reads the catalog with ownership counts ----------------------------------------------------
 select tests.login(:adm);
 select public.admin_list_catalog() as cat \gset
-select tests.ok(jsonb_array_length(:'cat'::jsonb) = 26, 'admin sees all six frames, nine titles, six reactions and five entrances');
+select tests.ok(jsonb_array_length(:'cat'::jsonb) = 29, 'admin sees all six frames, nine titles, six reactions, five entrances and three celebrations');
 select tests.ok((select (e ->> 'owners')::int from jsonb_array_elements(:'cat'::jsonb) e where e ->> 'sku' = 'frame-tea') = :owners0 + 1
             and (select (e ->> 'equipped')::int from jsonb_array_elements(:'cat'::jsonb) e where e ->> 'sku' = 'frame-tea') = :equipped0 + 1,
   'ownership and equipped counts are reported');

@@ -14,6 +14,7 @@ import { navigate } from '@/lib/router'
 import type { PlayerView, RoomSnapshot } from '@/lib/types'
 import { requestAd, useAds } from '@/economy/ads/adStore'
 import { FAKKA_ON } from '@/economy/fakka'
+import { useVictoryCelebrations } from '@/celebration/Celebration'
 import { useMatchReward } from '@/economy/useMatchReward'
 import { refreshWallet } from '@/economy/useWallet'
 import { Reward } from '@/economy/ui/Reward'
@@ -39,6 +40,7 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
   const { busy, error, run } = useAction(refresh)
   const [viewing, setViewing] = useState<PlayerView | null>(null)
   const reward = useMatchReward(snap.room.id, FAKKA_ON)
+  const act = useVictoryCelebrations(snap, FAKKA_ON)
   const [rewardOpen, setRewardOpen] = useState(false)
   useEffect(() => { if (reward?.state === 'settled') void refreshWallet() }, [reward?.state])
 
@@ -87,7 +89,7 @@ export function Final({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Pr
           </Button>
         )}
       </header>
-      <Podium players={snap.players} celebrate={celebrate} />
+      <Podium players={snap.players} celebrate={celebrate} act={act} />
       <Leaderboard players={snap.players} meId={snap.me.player_id} onSelect={setViewing} />
       <AnimatePresence>
         {viewing && <PlayerProfileSheet key={viewing.id} roomId={snap.room.id} player={viewing} onClose={() => setViewing(null)} />}

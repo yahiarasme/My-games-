@@ -6,9 +6,11 @@ import { serverNow } from '@/lib/clock'
 import { ReactionListener, RoomAudio, screenCue, soundPreference } from '@/lib/sounds'
 import type { RoomSnapshot } from '@/lib/types'
 
-const Sound = createContext<{ enabled: boolean; toggle: () => void } | null>(null)
+const Sound = createContext<{ enabled: boolean; toggle: () => void; hush: () => void } | null>(null)
 
 export function useRoomSoundEnabled() { return useContext(Sound)?.enabled ?? false }
+/** Fades out the cue that is playing now. A victory celebration takes over from the room's fanfare with this. */
+export function useRoomHush() { return useContext(Sound)?.hush }
 
 export function SoundButton({ children }: { children?: ReactNode }) {
   const sound = useContext(Sound)
@@ -32,6 +34,7 @@ export function RoomSound({ snap, online, children }: {
   const [preference] = useState(() => soundPreference(snap.me.is_host))
   const [enabled, setEnabled] = useState(preference.enabled)
   const [audio] = useState(() => new RoomAudio())
+  const [hush] = useState(() => () => audio.fade())
   const { room, round } = snap
   const cue = screenCue(snap)
   const reduce = useReducedMotion()
@@ -125,5 +128,5 @@ export function RoomSound({ snap, online, children }: {
     try { localStorage.setItem(preference.key, enabled ? 'off' : 'on') } catch { /* Room-only preference. */ }
   }
 
-  return <Sound.Provider value={{ enabled, toggle }}>{children}</Sound.Provider>
+  return <Sound.Provider value={{ enabled, toggle, hush }}>{children}</Sound.Provider>
 }

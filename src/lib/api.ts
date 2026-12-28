@@ -29,7 +29,7 @@ export const api = {
   catalog: () => rpc<CatalogSnapshot>('list_catalog', {}),
   purchaseItem: (sku: string, version: number, requestId: string) =>
     rpc<PurchaseResult>('purchase_item', { p_sku: sku, p_version: version, p_request_id: requestId }),
-  equipItem: (slot: 'frame' | 'title' | 'entrance', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
+  equipItem: (slot: 'frame' | 'title' | 'entrance' | 'celebration', sku: string | null) => rpc<EquipResult>('equip_item', { p_slot: slot, p_sku: sku }),
   stickers: () => rpc<StickerSnapshot>('get_stickers', {}),
   replaceSticker: (r: ReplaceStickerRequest) =>
     rpc<ReplaceStickerResult>('replace_sticker', { p_slot: r.slot, p_kind: r.kind, p_expected: r.expected }),

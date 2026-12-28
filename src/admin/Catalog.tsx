@@ -1,3 +1,4 @@
+import { CelebrationThumb } from '@/celebration/Celebration'
 import { EntranceThumb } from '@/entrance/Entrance'
 import { useCallback, useEffect, useState } from 'react'
 import { AvatarFrame } from '@/components/AvatarFrame'
@@ -13,6 +14,7 @@ import { Banner, Empty, Field, Segmented, TextInput } from './ui'
 
 function Preview({ sku, slot, size }: { sku: string; slot: string; size: 'sm' | 'md' }) {
   if (slot === 'entrance') return <EntranceThumb sku={sku} size={64} />
+  if (slot === 'celebration') return <CelebrationThumb sku={sku} size={64} />
   if (slot === 'reaction') return <div className={size === 'md' ? 'size-20' : 'size-16'}><CollectionSticker kind={sku.replace('reaction-', '') as CollectionKind} /></div>
   return (
     <AvatarFrame frameId={sku}>
@@ -27,7 +29,7 @@ export function Catalog() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [filter, setFilter] = useState<'all' | 'frame' | 'title' | 'reaction' | 'entrance'>('all')
+  const [filter, setFilter] = useState<'all' | 'frame' | 'title' | 'reaction' | 'entrance' | 'celebration'>('all')
 
   const load = useCallback(() => {
     adminApi.listCatalog().then(setRows).catch((e: Error) => setError(e.message))
@@ -126,7 +128,7 @@ export function Catalog() {
         label="النوع"
         value={filter}
         onChange={(v) => setFilter(v as typeof filter)}
-        options={[{ value: 'all', label: 'الكل' }, { value: 'frame', label: 'إطارات' }, { value: 'title', label: 'ألقاب' }, { value: 'reaction', label: 'ستيكرات' }, { value: 'entrance', label: 'دخلات' }]}
+        options={[{ value: 'all', label: 'الكل' }, { value: 'frame', label: 'إطارات' }, { value: 'title', label: 'ألقاب' }, { value: 'reaction', label: 'ستيكرات' }, { value: 'entrance', label: 'دخلات' }, { value: 'celebration', label: 'احتفالات' }]}
       />
       {!rows ? (
         <p className="text-ink-soft">جارٍ التحميل…</p>

@@ -1,5 +1,7 @@
 import { EntrancePreview, EntranceThumb } from '@/entrance/Entrance'
 import { getEntrance } from '@/entrance/registry'
+import { CelebrationPreview, CelebrationThumb } from '@/celebration/Celebration'
+import { getCelebration } from '@/celebration/registry'
 import { StickerSound } from './StickerSound'
 import { Unlock } from './Unlock'
 import { Prize } from './Prize'
@@ -30,13 +32,16 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const ref = useRef<HTMLDialogElement>(null)
   // No price or balance to show until the first catalog answer arrives.
   const entrance = getEntrance(s.selected)
+  const celebration = getCelebration(s.selected)
+  /** An entrance or a celebration: the two shows share every sentence of this sheet but the nouns. */
+  const show = entrance ?? celebration
   const isTitle = isTitleId(s.selected)
   const isReaction = isReactionId(s.selected)
-  const frame = s.status === 'ready' && !entrance && !isTitle && !isReaction ? getFrame(s.selected) : undefined
-  const titleName = s.status === 'ready' && (entrance || isTitle || isReaction) && s.selected ? s.nameOf(s.selected) : ''
+  const frame = s.status === 'ready' && !show && !isTitle && !isReaction ? getFrame(s.selected) : undefined
+  const titleName = s.status === 'ready' && (show || isTitle || isReaction) && s.selected ? s.nameOf(s.selected) : ''
   const item = frame ? { id: frame.id, name: frame.name } : titleName ? { id: s.selected!, name: titleName } : undefined
   const price = item ? s.priceOf(item.id) : 0
-  const what = entrance ? 'الدخلة' : isTitle ? 'اللقب' : isReaction ? 'الستيكر' : 'الإطار'
+  const what = entrance ? 'الدخلة' : celebration ? 'الاحتفال' : isTitle ? 'اللقب' : isReaction ? 'الستيكر' : 'الإطار'
   const sticker = (size: string) => <span className={size}>{getReaction(item?.id) && <CollectionSticker kind={getReaction(item?.id)!.kind} />}</span>
 
   const covered = !!earn?.covered
@@ -56,12 +61,12 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
   const missing = missingFakka(s.shop.balance, price)
   const owned = s.shop.owned.includes(item.id)
   const stickerKind = getReaction(item.id)?.kind
-  const equipped = s.shop.entrance === item.id || s.shop.equipped === item.id || s.shop.title === item.id || (!!stickerKind && stickers.equipped.some(e => e.kind === stickerKind))
+  const equipped = s.shop.entrance === item.id || s.shop.celebration === item.id || s.shop.equipped === item.id || s.shop.title === item.id || (!!stickerKind && stickers.equipped.some(e => e.kind === stickerKind))
   // Hand over to the replacement sheet: the item sheet closes first so only one sheet is ever open.
   const useNow = () => { if (!stickerKind) return; handOver(); s.close(); openStickerSheet({ kind: stickerKind }) }
   const close = () => { if (!s.pending) slideAway(ref.current, s.close) }
-  const wear = () => entrance ? s.setEntrance(item.id) : (isTitle ? s.equipTitle(item.id) : s.equipFrame(item.id))
-  const takeOff = () => entrance ? s.setEntrance(null) : (isTitle ? s.removeTitle() : s.removeFrame())
+  const wear = () => entrance ? s.setEntrance(item.id) : celebration ? s.setCelebration(item.id) : (isTitle ? s.equipTitle(item.id) : s.equipFrame(item.id))
+  const takeOff = () => entrance ? s.setEntrance(null) : celebration ? s.setCelebration(null) : (isTitle ? s.removeTitle() : s.removeFrame())
   const after = s.shop.balance - price
   const earning = s.sheet === 'earn'
 
@@ -98,30 +103,30 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
           <section role="status" className="flex flex-col items-center gap-3 py-2 text-center">
             {s.notice.kind === 'bought' && owned ? (
               <Prize key={item.id} paid={price > 0} rays={!frame}>
-                {entrance ? <EntranceThumb sku={entrance.sku} size={150} /> : isReaction ? sticker('block my-2 [&_svg]:size-40')
+                {show ? <ShowThumb sku={show.sku} size={150} /> : isReaction ? sticker('block my-2 [&_svg]:size-40')
                   : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
                   : <Unlock id={item.id} />}
               </Prize>
-            ) : entrance ? <EntranceThumb sku={entrance.sku} size={150} /> : isReaction ? sticker('my-2 [&_svg]:size-40')
+            ) : show ? <ShowThumb sku={show.sku} size={150} /> : isReaction ? sticker('my-2 [&_svg]:size-40')
               : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="my-6 text-3xl" />
               : <div className="py-7"><FramedAvatar frameId={s.notice.kind === 'removed' ? null : item.id} size="2xl" /></div>}
             <p className="text-lg font-bold">
-              {entrance ? (s.notice.kind === 'bought' ? 'الدخلة بقت بتاعتك!' : s.notice.kind === 'removed' ? 'وقّفت الدخلة' : entrance.active) : s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
+              {show ? (s.notice.kind === 'bought' ? (celebration ? 'الاحتفال بقى بتاعك!' : 'الدخلة بقت بتاعتك!') : s.notice.kind === 'removed' ? (celebration ? 'وقّفت الاحتفال' : 'وقّفت الدخلة') : show.active) : s.notice.kind === 'bought' ? `${what} بقى بتاعك!` : s.notice.kind === 'equipped' ? (isTitle ? 'لبست اللقب' : 'لبست الإطار') : (isTitle ? 'شيلت اللقب' : 'شيلت الإطار')}
             </p>
             <p className="text-sm text-ink-soft">رصيدك دلوقتي <bdi dir="ltr">{digits(s.shop.balance)}</bdi> فكّة</p>
             {s.notice.kind === 'bought' && !equipped && !isReaction && (
-              <Button block disabled={s.pending} onClick={wear}>{entrance ? 'شغّل الدخلة' : 'البسه دلوقتي'}</Button>
+              <Button block disabled={s.pending} onClick={wear}>{celebration ? 'شغّل الاحتفال' : entrance ? 'شغّل الدخلة' : 'البسه دلوقتي'}</Button>
             )}
             {isReaction && !equipped && <Button block onClick={useNow}>استخدمه دلوقتي</Button>}
             <Button block variant="secondary" size="md" onClick={close}>{isReaction && !equipped ? 'خليه في مقتنياتي' : 'تمام'}</Button>
           </section>
         ) : (
           <section className="flex flex-col items-center gap-3 pt-2 text-center">
-            {entrance ? <EntrancePreview sku={entrance.sku} /> : <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>}
+            {entrance ? <EntrancePreview sku={entrance.sku} /> : celebration ? <CelebrationPreview sku={celebration.sku} /> : <div className={isReaction ? "pt-2" : isTitle ? "py-5" : "py-7"}><span data-sheet-art className="inline-flex">{isReaction ? sticker('[&_svg]:size-40') : isTitle ? <TitleTag title={{ sku: item.id, name: item.name }} className="text-3xl" /> : <FramedAvatar frameId={item.id} size="2xl" />}</span></div>}
             {isTitle && <RowPreview title={{ sku: item.id, name: item.name }} />}
             {frame && <RowPreview frame={frame.id} />}
             {stickerKind && <StickerSound key={stickerKind} kind={stickerKind} name={item.name} detail />}
-            <p className="text-sm text-ink-soft">{entrance ? entrance.note.replace(/\.$/, '') : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر مع اسمك قدّام الكل' : 'بيظهر حوالين صورتك'} · الشراء مرة واحدة ودايم</p>
+            <p className="text-sm text-ink-soft">{show ? show.note.replace(/\.$/, '') : isReaction ? 'ستيكر تفاعل متحرّك، الكل بيشوفه' : isTitle ? 'بيظهر مع اسمك قدّام الكل' : 'بيظهر حوالين صورتك'} · الشراء مرة واحدة ودايم</p>
             <dl className="w-full divide-y divide-line rounded-2xl bg-bg px-4 text-sm">
               {!owned && <Row label="السعر" value={<><Coin size={18} /> <bdi dir="ltr">{digits(price)}</bdi></>} />}
               <Row label="رصيدك" value={<><Coin size={18} /> <bdi dir="ltr">{digits(s.shop.balance)}</bdi></>} />
@@ -136,9 +141,9 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
               )
             ) : owned ? (
               equipped ? (
-                <Button block variant="secondary" disabled={s.pending} onClick={takeOff}>{s.pending ? 'ثانية…' : entrance ? 'وقّف الدخلة' : isTitle ? 'شيل اللقب' : 'شيل الإطار'}</Button>
+                <Button block variant="secondary" disabled={s.pending} onClick={takeOff}>{s.pending ? 'ثانية…' : celebration ? 'وقّف الاحتفال' : entrance ? 'وقّف الدخلة' : isTitle ? 'شيل اللقب' : 'شيل الإطار'}</Button>
               ) : (
-                <Button block disabled={s.pending} onClick={wear}>{s.pending ? 'ثانية…' : entrance ? 'شغّل الدخلة' : 'البسه'}</Button>
+                <Button block disabled={s.pending} onClick={wear}>{s.pending ? 'ثانية…' : celebration ? 'شغّل الاحتفال' : entrance ? 'شغّل الدخلة' : 'البسه'}</Button>
               )
             ) : missing > 0 ? (
               <>
@@ -156,6 +161,10 @@ export function ItemSheet({ earn }: { earn?: { covered: boolean; content: ReactN
       </div>
     </dialog>
   )
+}
+
+function ShowThumb({ sku, size }: { sku: string; size: number }) {
+  return getEntrance(sku) ? <EntranceThumb sku={sku} size={size} /> : <CelebrationThumb sku={sku} size={size} />
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {

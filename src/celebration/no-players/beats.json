@@ -1,0 +1,15 @@
+{
+  "chair": 0.02,
+  "table": 0.2,
+  "seat": 0.34,
+  "cross": 0.5,
+  "paper": 0.62,
+  "lower": 1.12,
+  "right": 1.28,
+  "left": 1.68,
+  "centre": 2.08,
+  "word0": 2.16,
+  "word1": 2.44,
+  "wave": 2.56,
+  "leave": 3.36
+}

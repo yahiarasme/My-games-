@@ -5,6 +5,7 @@ import { slideAway } from './sheetMotion'
 import { digits } from './digits'
 import { EarnCards } from './EarnCards'
 import { Button } from '@/components/ui/button'
+import { isCelebrationId } from '@/celebration/registry'
 import { getFrame } from '@/economy/frames'
 import { getTitle, isTitleId } from '@/economy/titles'
 import type { DailyLimits, WalletEntry } from '@/economy/types'
@@ -29,7 +30,7 @@ const when = (iso: string) =>
   new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 
 function describe(e: WalletEntry) {
-  if (e.kind === 'purchase') return { icon: Gift, title: isTitleId(e.sku) ? ['اشتريت لقب', getTitle(e.sku)?.name].filter(Boolean).join(' ') : 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
+  if (e.kind === 'purchase') return { icon: Gift, title: isCelebrationId(e.sku) ? 'اشتريت احتفال' : isTitleId(e.sku) ? ['اشتريت لقب', getTitle(e.sku)?.name].filter(Boolean).join(' ') : 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
   if (e.kind === 'ad') return { icon: CirclePlay, title: e.components.double ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
   return { icon: Gamepad2, title: Number(e.components.welcome) > 0 ? 'أول ماتش' : 'مكافأة ماتش' }
 }

@@ -97,6 +97,9 @@ run -f supabase/tests/room_frames.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p
 echo "== lobby entrances"
 run -f supabase/tests/entrances.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== victory celebrations"
+run -f supabase/tests/celebrations.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== titles"
 run -f supabase/tests/titles.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 echo "== admin catalog (#106, #107)"

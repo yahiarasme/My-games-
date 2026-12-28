@@ -1,0 +1,25 @@
+@import '@fontsource/rakkas/arabic-400.css';
+@import '@fontsource/rakkas/latin-400.css';
+.cel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.cel-word,
+.cel-plain {
+  font-family: 'Rakkas', 'Alexandria Variable', sans-serif;
+  text-anchor: middle;
+}
+.cel-plain {
+  stroke: none;
+}
+.cel-word {
+  font-size: 40px;
+  dominant-baseline: middle;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

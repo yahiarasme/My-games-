@@ -30,3 +30,19 @@ export function useFirstSeen(eventKey: string | null | undefined): boolean {
   }, [eventKey])
   return first
 }
+
+/** The same memory without a render: true the first time this tab asks about an event, and never again. */
+const memory = new Set<string>()
+export function takeFirstSeen(eventKey: string): boolean {
+  const seen = read()
+  // Storage can be disabled: the page's own memory still stops a remount from playing it twice.
+  if (seen.has(eventKey) || memory.has(eventKey)) return false
+  seen.add(eventKey)
+  memory.add(eventKey)
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify([...seen].slice(-200)))
+  } catch {
+    /* ignore */
+  }
+  return true
+}

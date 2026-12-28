@@ -8,6 +8,9 @@ export function rankPlayers(players: PlayerView[]) {
   return sorted.map((p) => ({ ...p, rank: sorted.findIndex((x) => x.score === p.score) + 1 }))
 }
 
+/** The players who stand on the podium. */
+export const podiumOf = (players: PlayerView[]) => rankPlayers(players).slice(0, 3)
+
 /** Rebuild the order immediately before this round, including negative wagers. */
 export function roundRanking(players: PlayerView[], gains: Record<string, number>) {
   const before = rankPlayers(players.map(p => ({ ...p, score: p.score - (gains[p.id] ?? 0) })))

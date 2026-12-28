@@ -37,6 +37,7 @@ export interface Store {
   equipFrame: (id: FrameId) => Promise<void>
   removeFrame: () => Promise<void>
   setEntrance: (id: string | null) => Promise<void>
+  setCelebration: (id: string | null) => Promise<void>
   equipTitle: (id: string) => Promise<void>
   removeTitle: () => Promise<void>
   earn: (n: number) => void
@@ -110,6 +111,7 @@ export function ShopProvider({ balance, start = 'shop', children }: { balance: n
     equipFrame: id => run(s => equip(s, id), { kind: 'equipped', id }),
     removeFrame: () => run(s => ({ ok: true, state: unequip(s) }), { kind: 'removed', id: null }),
     setEntrance: id => run(s => id && !s.owned.includes(id) ? { ok:false, reason:'not_owned' } : { ok:true, state: { ...s, entrance:id } }, { kind: id ? 'equipped' : 'removed', id }),
+    setCelebration: id => run(s => id && !s.owned.includes(id) ? { ok:false, reason:'not_owned' } : { ok:true, state: { ...s, celebration:id } }, { kind: id ? 'equipped' : 'removed', id }),
     equipTitle: id => run(s => equip(s, id), { kind: 'equipped', id }),
     removeTitle: () => run(s => ({ ok: true, state: unequipTitle(s) }), { kind: 'removed', id: null }),
     earn: n => setShop(s => addFakka(s, n)),

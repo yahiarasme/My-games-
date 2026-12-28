@@ -249,3 +249,31 @@ it('keeps one channel: a reaction replaces a reaction, waits for nothing and nev
   audio.react('reaction-cat')
   expect(played).toHaveLength(6)
 })
+
+it('fades the fanfare out for a victory celebration instead of cutting it', async () => {
+  const stop = vi.fn()
+  const ramp = vi.fn()
+  const node = { gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp }, connect: vi.fn() }
+  class Audio {
+    state = 'running'
+    currentTime = 10
+    decodeAudioData = async () => ({ duration: 5 })
+    createGain = () => node
+    createBufferSource = () => ({ connect: () => node, disconnect: vi.fn(), start: vi.fn(), stop })
+    close = vi.fn(async () => {})
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(0) })))
+  vi.stubGlobal('window', { AudioContext: Audio })
+  vi.stubGlobal('AudioContext', Audio)
+  vi.stubGlobal('document', { hidden: false })
+  const audio = new RoomAudio()
+  audio.fade() // Nothing is playing: nothing happens.
+  audio.unlock()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  audio.play('winner')
+  audio.fade()
+  expect(ramp).toHaveBeenCalledWith(0, 10.25)
+  expect(stop.mock.calls).toEqual([[10.25]])
+  audio.stop()
+  expect(stop).toHaveBeenCalledTimes(1)
+})
