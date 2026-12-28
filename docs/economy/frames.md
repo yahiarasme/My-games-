@@ -24,6 +24,8 @@ Each frame's own objects move: the boat rides, the lanterns swing, the wings bea
 
 The plain drawing shows until the sheet has loaded, when the tab is hidden, for frames with no pieces, and with reduced motion, which never downloads the sheet. `scripts/frames/clear_face.py` redraws the bunting and bulbs of `frame-lantern` and `frame-spark` away from the face, from the first drawings in `scripts/frames/art`; run it before `cut.py`. After changing a drawing, adjust its outlines in `cut.py` and run it again; otherwise the pieces will not match.
 
+The sheet is fetched when the frame first reaches the screen (80 px margin) and its scene pauses off screen (`.is-offscreen`). Reduced motion, Save-Data and devices reporting 2 GB of memory or less (`isLightDevice`) keep the still drawing and never download the sheet.
+
 ## Updating artwork
 
 1. Drop the file in `public/frames/` (for example `frame-tea.webp`).
