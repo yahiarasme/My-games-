@@ -142,7 +142,9 @@ Migration 52 (#113) adds `get_ads()`, `begin_ad(placement, receipt)`, `confirm_a
 
 `app_private.ad_rollout` holds the switch, the provider (`test` or `google-h5`) and `confirm`. In `callback` mode only a verified provider proof credits. **`client` mode is weaker than the contract above:** the browser reports completion, so a forged report can collect the daily quota (five ads: 100 Fakka direct, slightly more when doubling wins). Yahia chose Google AdSense H5 Games Ads on 2026-12-27 knowing this, because its Ad Placement API reports completion in the browser only. Fakka cannot be cashed out or transferred.
 
-To switch on after Google approves: set `VITE_ADSENSE_CLIENT`, publish `ads.txt`, update the privacy page, then `update app_private.ad_rollout set provider = 'google-h5', confirm = 'client', enabled = true`. Never enable `test` for real players. Client code: `src/economy/ads/`. Tests: `supabase/tests/ads.test.sql`, `scripts/test-ads.sh`, `src/economy/ads/adStore.test.ts`, `scripts/e2e/ads.py`.
+Site verification: a real `VITE_ADSENSE_CLIENT` in `.env.production` makes the build add the `google-adsense-account` meta tag to every page and publish `/ads.txt` (`src/economy/ads/adsenseSite.ts`). That shows no ads and loads no Google script. AdSense lists whole domains, not subdomains, so Google may review `yahiarasme.com` itself, which this repo does not serve: the same tag and `ads.txt` line have to go there too. The privacy page already covers rewarded ads.
+
+To switch on after Google approves both the AdSense site and H5 Games Ads: test the real script, settle the reward size and consent for EEA, UK and Swiss visitors, then `update app_private.ad_rollout set provider = 'google-h5', confirm = 'client', enabled = true`. Never enable `test` for real players. Client code: `src/economy/ads/`. Tests: `supabase/tests/ads.test.sql`, `scripts/test-ads.sh`, `src/economy/ads/adStore.test.ts`, `scripts/e2e/ads.py`.
 
 #### Client reconciliation
 
