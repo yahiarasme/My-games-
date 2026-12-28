@@ -65,13 +65,14 @@ export function ShopStatsView() {
 
           <Card className="flex flex-col gap-2">
             <h2 className="font-bold">المبيعات يوم بيوم (آخر ١٤ يوم)</h2>
-            <div className="flex h-24 items-end gap-1" dir="ltr" role="img" aria-label="عدد المبيعات في كل يوم من آخر أربعة عشر يومًا">
+            <div className="flex h-24 items-end gap-1" role="img" aria-label="عدد المبيعات في كل يوم من آخر أربعة عشر يومًا">
               {stats.daily.map((d) => (
                 <div key={d.day} className="flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.sales}`}>
                   <div className="rounded-t bg-ink" style={{ height: `${(d.sales / maxDaily) * 100}%`, minHeight: d.sales ? 3 : 0 }} />
                 </div>
               ))}
             </div>
+            <div className="flex justify-between text-xs text-ink-soft"><span>من ١٤ يوم</span><span>اليوم</span></div>
             <p className="text-xs text-ink-soft">أعلى يوم: <span className="num">{digits(Math.max(...stats.daily.map((d) => d.sales)))}</span> مبيعات. اليوم بتوقيت القاهرة.</p>
           </Card>
 
@@ -92,20 +93,25 @@ export function ShopStatsView() {
                     <Card className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate font-bold">
-                          <span className="num text-ink-soft">{digits(n + 1)}</span> · {i.name}{' '}
+                          <span className="num text-ink-soft">{digits(n + 1)}</span> - {i.name}{' '}
                           <span className="text-sm font-normal text-ink-soft">({SLOT_LABEL[i.slot] ?? i.slot}{i.active ? '' : '، متقاعد'})</span>
                         </span>
                         <span className="num shrink-0 text-sm">{digits(i.price)} فكّة</span>
                       </div>
                       <p className="text-sm">
-                        بيع <span className="num font-bold">{digits(i.sales_period)}</span> في الفترة ·{' '}
-                        <span className="num">{digits(i.paid_sales)}</span> من الأول · إيراد <span className="num">{digits(i.revenue)}</span> فكّة
+                        {i.paid_sales === 0 ? (
+                          <span className="text-ink-soft">لسه ما اتباعش</span>
+                        ) : (
+                          <>
+                            بيع <span className="num font-bold">{digits(i.sales_period)}</span> في الفترة،{' '}
+                            <span className="num">{digits(i.paid_sales)}</span> من الأول، إيراد <span className="num">{digits(i.revenue)}</span> فكّة
+                          </>
+                        )}
                       </p>
                       <p className="text-sm text-ink-soft">
-                        مع <span className="num">{digits(i.owners)}</span> · لابسه <span className="num">{digits(i.equipped)}</span>
+                        مع <span className="num">{digits(i.owners)}</span>، لابسه <span className="num">{digits(i.equipped)}</span>
                         {share !== null && <> (<span className="num">{digits(share)}</span>٪ من اللي معاهم)</>}
-                        {i.times_shown !== null && <> · ظهر في <span className="num">{digits(i.times_shown)}</span> فوز</>}
-                        {i.paid_sales === 0 && <> · لسه ما اتباعش</>}
+                        {i.times_shown !== null && <>، ظهر في <span className="num">{digits(i.times_shown)}</span> فوز</>}
                       </p>
                     </Card>
                   </li>
