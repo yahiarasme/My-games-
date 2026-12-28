@@ -1,4 +1,4 @@
-"""Three lobby entrances in one slot: buying, switching, one shared queue, openings, mute, reduced motion.
+"""Five lobby entrances in one slot: buying, switching, one shared queue, openings, mute, reduced motion.
 
 Run with the local stand-in and a fresh disposable database, VITE_FAKKA=on. The parts (shop, lobby, openings) do not
 depend on each other: name one or more to run only those, each against its own database.
@@ -12,11 +12,11 @@ from playwright.sync_api import sync_playwright, expect
 base = os.getenv("E2E_BASE", "http://127.0.0.1:5173")
 shots = os.getenv("E2E_SHOTS", "/tmp/lamma-shots")
 os.makedirs(shots, exist_ok=True)
-TUK, ZAFFA, SILENT = "entrance-tuktuk", "entrance-zaffa", "entrance-silent"
-LENGTH = {TUK: 5150, ZAFFA: 5500, SILENT: 5000}
-BADGE = {TUK: "دخلة التوكتوك", ZAFFA: "دخلة الزفّة البلدي", SILENT: "دخلة في صمت"}
+TUK, ZAFFA, SILENT, STAR, BIKER = "entrance-tuktuk", "entrance-zaffa", "entrance-silent", "entrance-superstar", "entrance-biker"
+LENGTH = {TUK: 5150, ZAFFA: 5500, SILENT: 5000, STAR: 5900, BIKER: 6000}
+BADGE = {TUK: "دخلة التوكتوك", ZAFFA: "دخلة الزفّة البلدي", SILENT: "دخلة في صمت", STAR: "دخلة نجم الشباك", BIKER: "دخلة عريس الجنة"}
 PARTS = sys.argv[1:] or ["shop", "lobby", "openings"]
-LONG = "عبد الرحمن المنشاوي بك"
+LONG, LONG2 = "عبد الرحمن المنشاوي بك", "عبد الحميد أبو الفتوح"
 
 
 def sql(q):
@@ -40,7 +40,7 @@ window.Audio = class extends Audio {
     return super.play()
   }
 }
-const kind = n => n.classList.contains('zaffa') ? 'entrance-zaffa' : n.classList.contains('silent') ? 'entrance-silent' : 'entrance-tuktuk'
+const kind = n => 'entrance-' + (['zaffa', 'silent', 'superstar', 'biker'].find(c => n.classList.contains(c)) ?? 'tuktuk')
 const start = () => new MutationObserver(list => {
   for (const m of list) {
     for (const n of m.addedNodes) if (n.classList?.contains('ride-lobby'))
@@ -74,11 +74,12 @@ with sync_playwright() as p:
     def owner(name):
         return sql(f"select id from public.player_profiles where display_name='{name}'")
 
-    def give(name, sku):
+    def give(name, sku, frame=None):
         uid = owner(name)
-        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'give-{sku}-{uid}', 500); "
+        dress = f"select public.purchase_item('{frame}',1,gen_random_uuid()); select public.equip_item('frame','{frame}');" if frame else ""
+        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'give-{sku}-{uid}', 800); "
             f"set role authenticated; set request.jwt.claim.sub='{uid}'; "
-            f"select public.purchase_item('{sku}',1,gen_random_uuid()); select public.equip_item('entrance','{sku}')")
+            f"select public.purchase_item('{sku}',1,gen_random_uuid()); select public.equip_item('entrance','{sku}'); {dress}")
 
     def open_room(page):
         page.goto(base)
@@ -104,7 +105,8 @@ with sync_playwright() as p:
         buyer.goto(base + "/shop")
         buyer.get_by_role("tab", name="الدخلات").click()
         cards = buyer.get_by_role("tabpanel").or_(buyer.locator("main")).first
-        for name, line in (("وسّع يا عم", None), ("الزفّة البلدي", "الشلة كلها هتعرف إنك وصلت."), ("في صمت", "الهيبة مش محتاجة دوشة.")):
+        for name, line in (("وسّع يا عم", None), ("الزفّة البلدي", "الشلة كلها هتعرف إنك وصلت."), ("في صمت", "الهيبة مش محتاجة دوشة."),
+                           ("نجم الشباك", "الشلة كلها كومبارس وإنت البطل."), ("عريس الجنة", "وسّع كده عشان الفرامل بايظة.")):
             card = buyer.get_by_role("button", name=re.compile(name))
             expect(card).to_contain_text("٥٠٠")
             expect(card).to_contain_text("فاضلك ١ فكّة")
@@ -116,9 +118,10 @@ with sync_playwright() as p:
             buyer.wait_for_timeout(300)
             fits(buyer)
             buyer.screenshot(path=f"{shots}/entrances-shop-{width}.png")
-        ok("three cards with their own art, line and server price at 320, 375 and 430")
+        ok("five cards with their own art, line and server price at 320, 375 and 430")
 
-        for name, css, file in (("الزفّة البلدي", ".zaffa", "entrance-zaffa.mp3"), ("في صمت", ".silent", "entrance-silent.mp3")):
+        for name, css, file in (("الزفّة البلدي", ".zaffa", "entrance-zaffa.mp3"), ("في صمت", ".silent", "entrance-silent.mp3"),
+                                ("نجم الشباك", ".superstar", "entrance-superstar.mp3"), ("عريس الجنة", ".biker", "entrance-biker.mp3")):
             buyer.get_by_role("button", name=re.compile(name)).click()
             sheet = buyer.locator("dialog[aria-labelledby=item-title]")
             expect(sheet.get_by_text("فاضلك ١ فكّة")).to_be_visible()
@@ -131,7 +134,7 @@ with sync_playwright() as p:
             assert (box["x"], box["y"], box["width"], box["height"]) == (0, 0, buyer.viewport_size["width"], 812), box
             buyer.wait_for_timeout(700)
             buyer.screenshot(path=f"{shots}/entrances-preview-{css[1:]}.png")
-            expect(scene.locator(".fit-text")).to_have_text(LONG)
+            expect(scene.locator(".fit-text").first).to_have_text(LONG)
             assert "tea" in scene.locator(".avatar-frame img").first.get_attribute("src")
             buyer.wait_for_function("f => clips.at(-1)?.file === f && clips.at(-1).to === null", arg=file)
             if css == ".zaffa":
@@ -145,23 +148,24 @@ with sync_playwright() as p:
                 expect(scene).to_have_count(0)
                 assert buyer.evaluate("clips.at(-1).to !== null")
             else:
-                expect(scene).to_have_count(0, timeout=7000)
+                expect(scene).to_have_count(0, timeout=8000)
             sheet.get_by_role("button", name="اقفل").click()
             expect(sheet).to_have_count(0)
         ok("full preview with sound, real avatar and name, before buying and without enough Fakka")
 
-        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'rest', 1001)")
+        sql(f"select app_private.post_ledger_entry('{uid}', 'ad', 'rest', 2001)")
         buyer.goto(base + "/shop")
         buyer.get_by_role("tab", name="الدخلات").click()
         worn = lambda: sql(f"select coalesce(string_agg(sku, ','), '-') from wallet_equipped where profile_id='{uid}' and slot='entrance'")
-        for name, sku, left in (("الزفّة البلدي", ZAFFA, 1000), ("في صمت", SILENT, 500), ("وسّع يا عم", TUK, 0)):
+        for name, sku, left in (("الزفّة البلدي", ZAFFA, 2000), ("في صمت", SILENT, 1500), ("نجم الشباك", STAR, 1000), ("عريس الجنة", BIKER, 500), ("وسّع يا عم", TUK, 0)):
             buyer.get_by_role("button", name=re.compile(name)).click()
             sheet = buyer.locator("dialog[open]")
             sheet.get_by_role("button", name="اشتريه بـ ٥٠٠ فكّة").click()
             sheet.get_by_text("الدخلة بقت بتاعتك!").wait_for()
             assert sql(f"select balance from wallets where profile_id='{uid}'") == str(left)
             sheet.get_by_role("button", name="شغّل الدخلة").click()
-            sheet.get_by_text({ZAFFA: "الزفّة البلدي مستنياك!", SILENT: "من غير ولا كلمة", TUK: "دخلة التوكتوك شغّالة!"}[sku]).wait_for()
+            sheet.get_by_text({ZAFFA: "الزفّة البلدي مستنياك!", SILENT: "من غير ولا كلمة", TUK: "دخلة التوكتوك شغّالة!",
+                               STAR: "الكاميرات مستنياك يا نجم!", BIKER: "الموتوسيكل سخن ومستنيك!"}[sku]).wait_for()
             assert worn() == sku
             sheet.get_by_role("button", name="تمام").click()
             expect(sheet).to_have_count(0)
@@ -170,8 +174,8 @@ with sync_playwright() as p:
 
         buyer.goto(base + "/shop/inventory")
         rows = buyer.locator("h2:has-text('دخلة اللمّة') + ul > li")
-        expect(rows).to_have_count(3)
-        for name, sku in (("الزفّة البلدي", ZAFFA), ("في صمت", SILENT)):
+        expect(rows).to_have_count(5)
+        for name, sku in (("الزفّة البلدي", ZAFFA), ("نجم الشباك", STAR), ("عريس الجنة", BIKER), ("في صمت", SILENT)):
             rows.filter(has_text=name).get_by_role("button", name="شغّل " + name).click()
             expect(rows.filter(has_text="شغّالة")).to_have_count(1)
             expect(rows.filter(has_text="شغّالة")).to_contain_text(name)
@@ -189,27 +193,30 @@ with sync_playwright() as p:
         ok("inventory switches, replaces and turns off")
 
     if "lobby" in PARTS:
-        # ── Three guests with three different entrances, in the same moment ──
+        # ── Five guests with five different entrances, in the same moment ──
         host = phone("هند", "شاي صعيدي")
         g1, g2 = phone("علي", width=430), phone("نور", "فولة")
         give("علي", TUK)
         buyer = phone(LONG, "شاي صعيدي", 320)
         give("نور", ZAFFA)
         give(LONG, SILENT)
+        g3, g4 = phone("ليلى", "شاي صعيدي", 320), phone(LONG2, "فولة")
+        give("ليلى", STAR, "frame-sun")
+        give(LONG2, BIKER, "frame-spark")
         calm = phone("سلمى", reduced_motion="reduce")
         url = open_room(host)
         room = sql("select id from rooms order by created_at desc limit 1")
         enter(calm, url)
         calm.get_by_role("button", name="بروفايل هند").wait_for()
-        guests = [g1, g2, buyer]
+        guests = [g1, g2, buyer, g3, g4]
         for page in guests:
             page.goto(url)
             page.get_by_role("button", name="ادخل الأوضة").wait_for()
         for page in guests:
             page.get_by_role("button", name="ادخل الأوضة").evaluate("b => setTimeout(() => b.click(), 50)")
-        host.wait_for_function("scenes.length === 3 && scenes[2].to", timeout=30000)
+        host.wait_for_function("scenes.length === 5 && scenes[4].to", timeout=45000)
         seen = host.evaluate(SCENES)
-        assert {(s["sku"], s["name"]) for s in seen} == {(TUK, "علي"), (ZAFFA, "نور"), (SILENT, LONG)}, seen
+        assert {(s["sku"], s["name"]) for s in seen} == {(TUK, "علي"), (ZAFFA, "نور"), (SILENT, LONG), (STAR, "ليلى"), (BIKER, LONG2)}, seen
         for s in seen:
             length = s["to"] - s["from"]
             assert LENGTH[s["sku"]] - 40 <= length <= LENGTH[s["sku"]] + 500, (s["sku"], length)
@@ -220,7 +227,7 @@ with sync_playwright() as p:
         assert [c["file"] for c in clips] == [s["sku"] + ".mp3" for s in seen]
         for a, b in zip(clips, clips[1:]):
             assert a["to"] is not None and b["from"] >= a["to"] - 1, "sounds overlap"
-        ok("three different entrances, one queue, full length, no overlap in picture or sound")
+        ok("five different entrances, one queue, full length, no overlap in picture or sound")
         assert calm.evaluate("scenes.length") == 0 and calm.evaluate("clips.length") == 0
         for page in guests:
             # Guests start muted: they watch, they do not make a noise.
@@ -229,7 +236,7 @@ with sync_playwright() as p:
         ok("reduced motion skips the show, guests stay muted")
         for sku in LENGTH:
             expect(host.get_by_role("img", name=BADGE[sku], exact=True)).to_have_count(1)
-        expect(host.locator("[data-entrance]")).to_have_count(3)
+        expect(host.locator("[data-entrance]")).to_have_count(5)
         expect(host.locator(".ride")).to_have_count(0)
         host.screenshot(path=f"{shots}/entrances-lobby.png")
         ok("each badge matches its owner's entrance")
@@ -247,12 +254,14 @@ with sync_playwright() as p:
         expect(late.locator(".ride")).to_have_count(0)
         late.get_by_role("button", name="اقفل", exact=True).click()
         expect(late.get_by_role("dialog")).to_have_count(0)
-        late.get_by_role("button", name="بروفايل " + LONG).click()
-        late.get_by_role("button", name="شوف الدخلة").click()
-        expect(late.locator(".ride-preview.silent .fit-text")).to_have_text(LONG)
-        late.keyboard.press("Escape")
-        expect(late.locator(".ride")).to_have_count(0)
-        late.get_by_role("button", name="اقفل", exact=True).click()
+        for who, css in ((LONG, "silent"), ("ليلى", "superstar"), (LONG2, "biker")):
+            late.get_by_role("button", name="بروفايل " + who).click()
+            late.get_by_role("button", name="شوف الدخلة").click()
+            expect(late.locator(f".ride-preview.{css} .fit-text").first).to_have_text(who)
+            late.keyboard.press("Escape")
+            expect(late.locator(".ride")).to_have_count(0)
+            late.get_by_role("button", name="اقفل", exact=True).click()
+            expect(late.get_by_role("dialog")).to_have_count(0)
         assert host.evaluate("scenes.length") == before
         ok("late joiner replays privately from the profile, the right entrance each time")
         for page in (g2, host):
@@ -272,10 +281,13 @@ with sync_playwright() as p:
         give("علي", TUK)
         give("نور", ZAFFA)
         give(LONG, SILENT)
+        g3, g4 = phone("ليلى", "شاي صعيدي"), phone(LONG2, "فولة")
+        give("ليلى", STAR, "frame-sun")
+        give(LONG2, BIKER)
         # ── The host opens the game with each entrance ──
-        for name, sku, start_during in (("نور", ZAFFA, False), (LONG, SILENT, True), ("علي", TUK, False)):
-            boss = {"نور": g2, LONG: buyer, "علي": g1}[name]
-            other = {"نور": buyer, LONG: g2, "علي": g2}[name] if start_during else late
+        for name, sku, start_during in (("نور", ZAFFA, False), (LONG, SILENT, True), ("علي", TUK, False), ("ليلى", STAR, False), (LONG2, BIKER, True)):
+            boss = {"نور": g2, LONG: buyer, "علي": g1, "ليلى": g3, LONG2: g4}[name]
+            other = g2 if start_during else late
             url = open_room(boss)
             code = url[-6:]
             assert boss.evaluate("scenes.length") == 0, "the host never plays on creating the room"

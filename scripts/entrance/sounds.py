@@ -1,10 +1,11 @@
 """Synthesises the entrance sounds from nothing: no samples, no recordings, no borrowed tunes.
 
 The moments come from the same beats.json files the animations use, so picture and sound cannot drift.
-Run from the repository root:  python3 scripts/entrance/sounds.py   (needs numpy and ffmpeg)
+Run from the repository root:  python3 scripts/entrance/sounds.py [name ...]   (needs numpy and ffmpeg)
 """
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -480,6 +481,332 @@ def tuktuk():
     save("entrance-tuktuk", out, -16.5, 0.8)
 
 
-zaffa()
-silent()
-tuktuk()
+
+def blend(mix, at, x, gain, room):
+    """Adds something that is already stereo."""
+    i = int(at * SR)
+    x = x[: len(mix.dry) - i]
+    mix.dry[i : i + len(x)] += x * gain
+    mix.wet[i : i + len(x)] += x * gain * room
+
+
+# ── نجم الشباك ──────────────────────────────────────────────────────────────────
+def brass(semitone, length, bite=1.0, fall=0.0):
+    """One trumpet: the louder it gets, the more edge it has, and it leans into the note."""
+    n = int((length + 0.09) * SR)
+    t = np.arange(n) / SR
+    env = np.minimum(1, t / 0.035) * (0.78 + 0.22 * np.exp(-t * 9)) * np.where(t > length, np.exp(-(t - length) * 45), 1)
+    env *= 1 + 0.16 * np.clip((t - 0.18) * 3, 0, 1)
+    pitch = D * 2 ** (semitone / 12) * (1 - 0.035 * np.exp(-t * 50)) * rng.uniform(0.9965, 1.0035)
+    pitch *= 1 + 0.007 * np.sin(2 * np.pi * 5.6 * t + rng.uniform(0, 6)) * np.clip((t - 0.16) * 5, 0, 1)
+    pitch *= 1 - fall * np.clip((t - length * 0.7) / (length * 0.3), 0, 1) ** 2
+    phase = 2 * np.pi * np.cumsum(pitch) / SR
+    x = sum(np.sin(k * phase + 0.3 * k) * env ** (1 + 0.32 * k) * np.exp(-k / (7.5 * bite)) for k in range(1, int(min(26, 14000 / pitch.max()))))
+    return (x + 0.03 * band(rng.standard_normal(n), 1500, 6000) * env) * ramp(n, 0.004, 0.04)
+
+
+def fanfare(mix, at, chord, length, gain, bite=1.0, fall=0.0):
+    for i, note in enumerate(chord):
+        mix.add(at + 0.004 * i, brass(note, length, bite, fall), gain / np.sqrt(len(chord)), -0.5 + i / max(1, len(chord) - 1), 0.34)
+
+
+def timpani(semitone, size=1.0):
+    t = axis(0.9)
+    f = D / 4 * 2 ** (semitone / 12)
+    skin = sum(a * np.sin(2 * np.pi * f * k * t * (1 + 0.02 * np.exp(-t * 20))) * np.exp(-t * d) for k, a, d in ((1, 0.8, 5), (1.5, 0.5, 7), (1.99, 0.4, 9), (3.01, 0.25, 14), (4.4, 0.15, 20)))
+    return (skin + band(rng.standard_normal(len(t)), 200, 1600) * np.exp(-t * 70) * 0.5) * size * ramp(len(t), 0.001, 0.2)
+
+
+def shutter(weight=1.0):
+    """A press camera: mirror up, curtain, mirror down, and the film moves on."""
+    t = axis(0.2)
+    out = np.zeros(len(t))
+    for at, f, g, d in ((0, 1900, 1, 150), (0.021, 3100, 0.6, 210), (0.058, 1500, 0.9, 120), (0.064, 620, 0.5, 90)):
+        i = int(at * SR)
+        u = t[: len(t) - i]
+        out[i:] += (band(rng.standard_normal(len(u)), f * 0.6, f * 2.4) * np.exp(-u * d) * 1.7 + np.sin(2 * np.pi * f * u) * np.exp(-u * d * 1.4) * 0.35) * g
+    return out * weight * ramp(len(t), 0.0004, 0.04)
+
+
+def flash():
+    """The bulb goes, then the pack sings its way back up."""
+    t = axis(0.5)
+    whine = np.sin(2 * np.pi * np.cumsum(2600 + 4200 * (t / 0.5) ** 0.6) / SR) * np.sin(np.pi * t / 0.5) * 0.07
+    return band(rng.standard_normal(len(t)), 900, 9000) * np.exp(-t * 34) * 0.7 + whine
+
+
+def projector(length, stops):
+    """Film through a gate: a claw, a sprocket and a loose reel. Its speed follows the picture."""
+    t = axis(length)
+    rate = np.interp(t, *stops)
+    phase = np.cumsum(rate) / SR
+    cycle = phase % 1
+    turn = np.clip(rate / 18, 0, 1)
+    tick = band(rng.standard_normal(len(t)), 1300, 6500) * (np.exp(-cycle * 15) + 0.45 * np.exp(-((cycle - 0.5) % 1) * 20))
+    claw = np.sin(2 * np.pi * 430 * t) * np.exp(-cycle * 10) * 0.35
+    reel = band(rng.standard_normal(len(t)), 180, 700) * 0.14 * (1 + 0.5 * np.sin(2 * np.pi * phase / 9))
+    return (tick + claw + reel) * turn
+
+
+def velvet(length, down=True):
+    """Heavy cloth: a wide soft rush with folds in it and rings on a brass rail."""
+    t = axis(length)
+    u = t / length
+    folds = 0.65 + 0.35 * np.sin(2 * np.pi * (5 * u + 5 * u**2))
+    low = band(rng.standard_normal(len(t)), 140, 900) * (u if down else 1 - u)
+    high = band(rng.standard_normal(len(t)), 900, 3400) * 0.6
+    out = (low + high) * folds * np.sin(np.pi * u**0.8) ** 1.3
+    for i in range(7):
+        j = int((0.1 + 0.11 * i) * length * SR)
+        ring = axis(0.07)
+        ring = sum(np.sin(2 * np.pi * f * ring) for f in rng.uniform(2800, 6200, 3)) * np.exp(-ring * 75) * 0.1
+        out[j : j + len(ring)] += ring[: len(out) - j]
+    return out
+
+
+def applause(length, people):
+    n = int((length + 0.12) * SR)
+    out = np.zeros((n, 2))
+    for _ in range(people):
+        pace, side = rng.uniform(0.17, 0.27), rng.uniform(0.1, 0.9)
+        low, high = rng.uniform(600, 1100), rng.uniform(1900, 3600)
+        at = rng.uniform(0, pace)
+        while at < length:
+            t = axis(0.06)
+            hand = band(rng.standard_normal(len(t)), low, high) * np.exp(-t * 95) * rng.uniform(0.5, 1)
+            i = int(at * SR)
+            out[i : i + len(t)] += hand[:, None] * [1 - side, side]
+            at += pace * rng.uniform(0.86, 1.14)
+    return out / np.sqrt(people) * ramp(n, 0.12, length * 0.4)[:, None]
+
+
+# Written for this scene: four calls that climb a step at a time, then ♭VI, ♭VII and home on the name.
+CALLS = [(-5, 0), (-3, 0, 4), (-1, 2, 7), (0, 4, 9)]
+HOME = (-12, 0, 4, 7, 12, 16)
+
+
+def superstar():
+    beats = json.loads((ROOT / "src/entrance/superstar/beats.json").read_text())
+    freeze, resume, capture, close, home = (beats[k] for k in ("freeze", "resume", "capture", "close", "home"))
+    mix = Mix(6.15)
+    # The projector stops dead with the picture and starts again with it.
+    mix.add(0, projector(5.5, ([0, 0.16, freeze - 0.02, freeze + 0.1, resume, resume + 0.16, close, 5.5], [6, 21, 21, 0, 0, 21, 21, 0])),
+            0.13, -0.25, 0.12)
+    mix.add(beats["drop"], velvet(0.5), 0.62, 0, 0.3)
+    mix.add(beats["floor"], timpani(0), 0.42, 0, 0.3)
+    mix.add(beats["bulbs"], click(0.6), 0.16, 0.4, 0.4)
+    mix.add(beats["open"], velvet(0.62, False), 0.5, 0, 0.3)
+    t = axis(0.5)
+    mix.add(beats["carpet"], band(rng.standard_normal(len(t)), 220, 1300) * (0.6 + 0.4 * np.sin(2 * np.pi * 17 * t)) * np.sin(np.pi * t / 0.5), 0.2, 0, 0.3)
+    for i, at in enumerate(beats["posts"]):
+        mix.add(at, click(0.7 + 0.12 * i), 0.13, -0.5 if i % 2 else 0.5, 0.4)
+
+    # Curtain up: a murmur that becomes a roar.
+    blend(mix, 0.9, shout(1.1, 16, 130, 360, 0.06, "o"), 0.1, 0.5)
+    for i, (at, chord) in enumerate(zip([beats["cross"], *beats["steps"]], CALLS, strict=True)):
+        fanfare(mix, at, chord, 0.13, 0.13 + 0.02 * i, 0.8 + 0.1 * i)
+        mix.add(at, timpani((0, 0, -5, 0)[i]), 0.2 + 0.08 * i, 0, 0.3)
+    leap, star = beats["leap"], beats["star"]
+    for i, at in enumerate(np.linspace(beats["steps"][-1] + 0.02, star, 14)[:-1]):
+        mix.add(at, tek(0.7), 0.05 + 0.018 * i, 0.12 * (-1) ** i, 0.2)
+    t = axis(0.3)
+    mix.add(leap - 0.03, band(rng.standard_normal(len(t)), 500, 4200) * np.sin(np.pi * t / 0.3) ** 2, 0.2, 0, 0.2)
+    mix.add(star, crash(), 0.34, 0.2, 0.3)
+    mix.add(star, timpani(0, 1.2), 0.62, 0, 0.3)
+    mix.add(star, sparkle(), 0.13, -0.4, 0.5)
+    fanfare(mix, star, HOME, 0.4, 0.3, 1.25)
+    blend(mix, star - 0.04, shout(1.15, 26, 150, 480), 0.32, 0.4)
+    mix.add(star + 0.14, zaghrouta(0.95, 1160), 0.09, 0.55, 0.5)
+    blend(mix, star, applause(freeze - star, 34), 0.8, 0.35)
+
+    mix.add(beats["bow"], boing(), 0.17, 0.1, 0.2)
+    mix.add(beats["shades"], click(0.72), 0.3, 0, 0.3)
+    mix.add(beats["shades"] + 0.03, sparkle(1.12), 0.09, 0.3, 0.5)
+    fanfare(mix, beats["shades"], (-16, -4, 0, 3, 8), 0.2, 0.25, 1.05)
+    mix.add(beats["shades"], timpani(-4), 0.45, 0, 0.3)
+    fanfare(mix, beats["sign"], (-14, -2, 2, 5, 10), 0.2, 0.26, 1.15)
+    mix.add(beats["sign"], timpani(-2), 0.5, 0, 0.3)
+    fanfare(mix, beats["name"], (*HOME, 19), freeze - beats["name"] - 0.05, 0.28, 1.35)
+    mix.add(beats["name"], crash(), 0.36, -0.2, 0.3)
+    mix.add(beats["name"], timpani(0, 1.2), 0.66, 0, 0.3)
+    mix.add(beats["name"] + 0.05, sparkle(0.89), 0.12, 0.2, 0.5)
+    for i, at in enumerate(beats["flashes"]):
+        mix.add(at - 0.02, shutter(), 0.26, (-0.7, 0.6, 0.2, -0.4)[i % 4], 0.3)
+        mix.add(at, flash(), 0.09, (-0.7, 0.6, 0.2, -0.4)[i % 4], 0.3)
+
+    # Frozen: one shutter and the room holds its breath.
+    mix.add(freeze, shutter(), 0.62, 0, 0.55)
+    t = axis(0.2)
+    mix.add(freeze, np.sin(2 * np.pi * np.cumsum(330 * (1 - t / 0.2) ** 1.5 + 40) / SR) * ramp(len(t), 0.004, 0.08), 0.2, 0, 0.2)
+    blend(mix, resume, applause(1.0, 40), 1.25, 0.35)
+    blend(mix, resume, shout(0.8, 22, 150, 460), 0.42, 0.4)
+    # The one that counts.
+    mix.add(capture - 0.17, click(0.6), 0.2, 0, 0.2)
+    mix.add(capture, shutter(1.2), 0.95, 0, 0.35)
+    mix.add(capture, flash(), 0.4, 0, 0.35)
+    mix.add(capture + 0.02, timpani(0), 0.4, 0, 0.3)
+    fanfare(mix, capture + 0.02, (0, 4, 7), 0.12, 0.17)
+    t = axis(0.26)
+    mix.add(capture + 0.12, band(rng.standard_normal(len(t)), 800, 3600) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 46 * t))) * ramp(len(t), 0.03, 0.06), 0.14, 0, 0.15)
+    mix.add(beats["stamp"], dum(1.1), 0.62, 0, 0.15)
+    mix.add(beats["stamp"] + 0.03, sparkle(1.12), 0.12, 0.2, 0.5)
+    fanfare(mix, beats["stamp"], (4, 7, 12), 0.1, 0.18)
+    mix.add(close, velvet(0.42), 0.4, 0, 0.25)
+    fanfare(mix, close + 0.12, HOME, 0.3, 0.27, 1.2)
+    mix.add(close + 0.12, timpani(0), 0.5, 0, 0.3)
+    mix.add(home, sparkle(1.33)[: int(0.45 * SR)] * ramp(int(0.45 * SR), 0.001, 0.25), 0.18, 0.35, 0.4)
+    mix.add(home, click(0.9), 0.15, 0.35, 0.3)
+    out = mix.render(decay=0.85, low=200, high=5200, predelay=0.016)
+    # Real quiet while the picture is frozen, not just less noise.
+    t = np.arange(len(out)) / SR
+    hush = np.interp(t, [0, freeze + 0.13, freeze + 0.24, resume - 0.03, resume + 0.02], [1, 1, 0.22, 0.22, 1])
+    out = np.stack([band(out[:, c], 52) for c in range(2)], 1) * hush[:, None]
+    out = np.tanh(out * 1.15) / 1.15
+    out *= ramp(len(out), 0.002, 0.3)[:, None]
+    save("entrance-superstar", out, -16.5, 0.8)
+
+
+# ── عريس الجنة ──────────────────────────────────────────────────────────────────
+def motorbike(length, revs, load):
+    """A 150 four-stroke with the baffle pulled out: one fat bang every second turn, and a tappet that wants attention."""
+    t = axis(length)
+    rate = np.interp(t, *revs) * (1 + 0.025 * np.sin(2 * np.pi * 2.7 * t) + 0.012 * np.sin(2 * np.pi * 7.1 * t))
+    phase = np.cumsum(rate) / SR
+    cycle = phase % 1
+    uneven = 0.8 + 0.2 * np.sin(2 * np.pi * phase * 0.5) + 0.08 * np.sin(2 * np.pi * phase * 0.23)
+    bang = np.exp(-cycle * 6) * uneven
+    x = bang * (np.sin(2 * np.pi * 92 * t) + 0.8 * np.sin(2 * np.pi * 171 * t) + rng.standard_normal(len(t)) * 0.7)
+    x += 0.5 * formants(buzz(rate, 60), ((160, 130, 1.0), (390, 210, 0.9), (840, 380, 0.5)))
+    pipe = formants(x, ((135, 120, 0.9), (340, 220, 1.0), (760, 380, 0.95), (1650, 900, 0.55)))
+    tappet = band(rng.standard_normal(len(t)), 2600, 6500) * np.exp(-((phase * 2) % 1) * 22) * 0.12
+    return (np.tanh(pipe * 1.5) + tappet) * np.interp(t, *load)
+
+
+def beep(length):
+    """The other horn: small, nasal, wired straight to the battery and far too pleased with itself."""
+    n = int((length + 0.03) * SR)
+    t = np.arange(n) / SR
+    pitch = (1 - 0.14 * np.exp(-t * 45)) * (1 + 0.012 * np.sin(2 * np.pi * 23 * t)) * np.where(t > length * 0.8, 0.965, 1)
+    x = np.tanh(1.6 * buzz(740 * pitch, 16)) + 0.8 * np.tanh(1.6 * buzz(988 * pitch, 13))
+    return formants(x, ((1500, 600, 1.0), (2500, 700, 0.8), (760, 300, 0.5))) * ramp(n, 0.003, 0.02)
+
+
+def meow():
+    """Not a purr."""
+    t = axis(0.36)
+    u = t / 0.36
+    pitch = 560 + 520 * np.sin(np.pi * u**0.6) + 40 * np.sin(2 * np.pi * 31 * t)
+    voice = np.tanh(1.8 * buzz(pitch, 18))
+    mouth = np.sin(np.pi * u) ** 0.7
+    return (formants(voice, ((1000, 300, 0.8), (2500, 500, 0.4))) * (1 - mouth) + formants(voice, ((1350, 400, 1.0), (2900, 700, 0.8))) * mouth) * ramp(len(t), 0.02, 0.1)
+
+
+def backfire(size=1.0):
+    t = axis(0.3)
+    boom = np.sin(2 * np.pi * np.cumsum(105 / size + 260 * np.exp(-t * 55)) / SR) * np.exp(-t * 24)
+    tube = np.sin(2 * np.pi * 315 / size * t) * np.exp(-t * 34) * 0.6
+    return np.tanh((boom + tube + band(rng.standard_normal(len(t)), 350, 3800) * np.exp(-t * 62)) * 1.4) * ramp(len(t), 0.0008, 0.08)
+
+
+def springs():
+    """Two shock absorbers that were not consulted."""
+    t = axis(0.6)
+    bounce = np.exp(-t * 7) * np.abs(np.sin(2 * np.pi * 4.6 * t))
+    f = 330 + 190 * np.sin(2 * np.pi * 9.2 * t) * np.exp(-t * 6)
+    squeak = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.76) / SR)
+    return squeak * bounce * ramp(len(t), 0.002, 0.15)
+
+
+def biker():
+    beats = json.loads((ROOT / "src/entrance/biker/beats.json").read_text())
+    go, gone, back, slam, skid, reveal, rear, launch, home = (beats[k] for k in ("pass", "gone", "back", "slam", "skid", "reveal", "rear", "launch", "home"))
+    hidden, one, two, last = beats["revs"]
+    mix = Mix(6.25)
+
+    def ride(at, x, gain, room, pan):
+        t = np.arange(len(x)) / SR
+        angle = (np.interp(t, *pan) + 1) * np.pi / 4
+        blend(mix, at, np.stack([x * np.cos(angle), x * np.sin(angle)], 1), gain, room)
+
+    # Somewhere down the street, then through the room right to left. The pitch drops as it goes by.
+    middle = (go + gone) / 2
+    ride(0, motorbike(1.3,
+            ([0, 0.3, go, middle - 0.03, middle + 0.05, gone, 1.3], [38, 52, 92, 118, 82, 72, 48]),
+            ([0, 0.3, go - 0.05, middle, gone, 1.05, 1.3], [0.05, 0.16, 0.42, 1.0, 0.4, 0.1, 0])), 0.6, 0.3,
+         ([0, go, middle, gone, 1.3], [0.7, 0.85, 0, -0.85, -0.9]))
+    t = axis(0.5)
+    ride(middle - 0.25, sum(band(rng.standard_normal(len(t)), f, f * 2.3) * np.exp(-((t - c) / 0.085) ** 2) for f, c in ((1900, 0.2), (900, 0.27), (380, 0.34))),
+         0.42, 0.2, ([0, 0.5], [0.8, -0.8]))
+    mix.add(0.04, rattle(9, 0.46), 0.18, 0.2, 0.3)
+    mix.add(beats["alarm"], meow(), 0.2, -0.2, 0.3)
+    mix.add(middle + 0.05, rattle(7, 0.24), 0.26, 0, 0.3)
+    # Behind the houses it turns round, and comes back on one wheel.
+    ride(hidden - 0.06, motorbike(slam - hidden + 0.1,
+            ([0, 0.1, 0.24, 0.5, 0.78, 0.9], [40, 96, 78, 104, 116, 62]),
+            ([0, 0.06, 0.2, 0.6, 0.84, 0.9], [0.1, 0.4, 0.35, 0.7, 0.75, 0])), 0.55, 0.22, ([0, 0.3, 0.8], [-0.8, -0.5, 0]))
+    for at, length in beats["horn"]:
+        far = at > home
+        mix.add(at, beep(length), 0.09 if far else 0.17, 0.4 if far else -0.2 if at < slam else 0.1, 0.3 if far else 0.18)
+
+    # Down it comes.
+    mix.add(slam, dum(1.3), 0.9, 0, 0.18)
+    mix.add(slam, clank(), 0.2, 0.2, 0.2)
+    mix.add(slam + 0.04, springs(), 0.17, -0.1, 0.15)
+    ride(slam, motorbike(launch - slam + 0.42,
+            ([0, 0.14, 0.5, 0.72, one - slam, one - slam + 0.1, one - slam + 0.24, two - slam, two - slam + 0.13, two - slam + 0.34, 1.9, last - slam, last - slam + 0.14, rear - slam, launch - slam, launch - slam + 0.42],
+             [58, 84, 74, 32, 30, 112, 52, 48, 128, 38, 31, 31, 96, 88, 118, 172]),
+            ([0, 0.14, 0.6, 0.76, one - slam, one - slam + 0.08, one - slam + 0.26, two - slam, two - slam + 0.1, two - slam + 0.4, 1.9, last - slam, last - slam + 0.12, launch - slam, launch - slam + 0.24, launch - slam + 0.42],
+             [0.3, 0.6, 0.4, 0.3, 0.3, 1.45, 0.5, 0.5, 1.5, 0.3, 0.25, 0.25, 0.85, 0.9, 0.85, 0])), 0.55, 0.16, ([0, launch - slam, launch - slam + 0.4], [0, 0, 0.45]))
+    mix.add(skid, screech(reveal - skid - 0.1), 0.2, 0, 0.25)
+    t = axis(0.8)
+    mix.add(skid + 0.08, band(rng.standard_normal(len(t)), 260, 1900) * np.sin(np.pi * t / 0.8) ** 1.5, 0.22, 0, 0.25)
+    t = axis(0.42)
+    mix.add(reveal - 0.1, band(rng.standard_normal(len(t)), 500, 3000) * np.sin(np.pi * t / 0.42) ** 2, 0.24, 0, 0.3)
+    # Two revs, two bursts, and the pipe has the last word each time.
+    for i, at in enumerate((one, two)):
+        mix.add(at + 0.03, backfire(1.1), 0.34, 0.4, 0.22)
+        for j, late in enumerate((0.19, 0.25, 0.34)[: 2 + i]):
+            mix.add(at + late, backfire(0.75 + 0.1 * j), 0.24 - 0.05 * j, 0.45, 0.22)
+
+    # The sign goes on in three slaps.
+    for i, at in enumerate(beats["words"]):
+        mix.add(at, dum(1.1 - 0.12 * i), 0.62, 0, 0.16)
+        mix.add(at, tek(), 0.5, 0.2, 0.2)
+    name = beats["name"]
+    mix.add(name, dum(1.35), 0.8, 0, 0.18)
+    mix.add(name, claps(12, 0.009), 0.5, -0.3, 0.25)
+    mix.add(name, claps(12, 0.009), 0.5, 0.3, 0.25)
+    mix.add(name, crash(), 0.24, 0.1, 0.3)
+    t = axis(0.24)
+    zap = np.tanh(3 * np.sin(2 * np.pi * np.cumsum(1500 * np.exp(-t * 9) + 160) / SR)) * (rng.uniform(0, 1, len(t)) > 0.3) * np.exp(-t * 12)
+    mix.add(name + 0.03, band(zap, 300, 5200), 0.14, 0.3, 0.3)
+    blend(mix, name + 0.02, shout(0.7, 18, 140, 430, 0.18), 0.27, 0.35)
+    mix.add(beats["shades"], click(0.72), 0.36, 0, 0.3)
+    mix.add(beats["shades"] + 0.05, sparkle(0.9), 0.11, 0.3, 0.5)
+    # A street beat under the pose, out of the way before the last rev.
+    for i in range(6):
+        mix.add(name + 0.13 * (i + 1), tek(0.8) if i % 3 else dum(), 0.34 if i % 3 else 0.5, 0.25 * (-1) ** i, 0.15)
+        mix.add(name + 0.13 * (i + 1), band(rng.standard_normal(int(0.04 * SR)), 6500, 13000) * np.exp(-axis(0.04) * 110), 0.1, -0.3, 0.05)
+
+    mix.add(rear, springs()[: int(0.3 * SR)] * ramp(int(0.3 * SR), 0.002, 0.1), 0.12, 0, 0.15)
+    mix.add(launch, backfire(1.25), 0.5, 0, 0.25)
+    t = axis(0.46)
+    ride(launch, sum(band(rng.standard_normal(len(t)), f, f * 2.3) * np.exp(-((t - c) / 0.1) ** 2) for f, c in ((500, 0.08), (1200, 0.2), (2400, 0.32))), 0.4, 0.2, ([0, 0.46], [0, 0.5]))
+    mix.add(launch + 0.04, screech(0.2), 0.12, 0, 0.2)
+    mix.add(home, pop(), 0.42, 0.35, 0.2)
+    out = mix.render(decay=0.5, low=230, high=4800, predelay=0.01)
+    out = np.stack([band(out[:, c], 55, 14000) for c in range(2)], 1)
+    out = np.tanh(out * 1.1) / 1.1
+    out *= ramp(len(out), 0.02, 0.25)[:, None]
+    save("entrance-biker", out, -16.5, 0.8)
+
+
+# The first three share one run of noise, so they are made together. The rest start their own.
+if not sys.argv[1:]:
+    zaffa()
+    silent()
+    tuktuk()
+for make in (superstar, biker):
+    if make.__name__ in (sys.argv[1:] or ["superstar", "biker"]):
+        rng = np.random.default_rng(1999)
+        make()
