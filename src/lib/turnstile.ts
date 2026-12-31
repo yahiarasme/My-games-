@@ -45,6 +45,17 @@ function loadScript(): Promise<TurnstileApi> {
  */
 export async function getCaptchaToken(): Promise<string | undefined> {
   if (!turnstileEnabled) return undefined
+  try {
+    return await fetchToken()
+  } catch {
+    // The widget could not run (blocked script, automated browser, timeout). Sign in without a
+    // token: if the server requires one it answers with a captcha error that we show, and if
+    // CAPTCHA is off in Supabase the guest still gets in.
+    return undefined
+  }
+}
+
+async function fetchToken(): Promise<string> {
   const api = await loadScript()
   const box = document.createElement('div')
   box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;'
