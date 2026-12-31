@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumber, normalizeDigits, parseAnswerNumber } from './numbers'
+import { formatNumber, isYearUnit, normalizeDigits, parseAnswerNumber } from './numbers'
 
 describe('normalizeDigits', () => {
   it('converts Arabic-Indic and Persian digits', () => {
@@ -34,5 +34,15 @@ describe('formatNumber', () => {
     expect(formatNumber(299792)).toBe('299,792')
     expect(formatNumber('1869')).toBe('1,869')
     expect(formatNumber(null)).toBe('—')
+  })
+
+  it('can drop grouping, and only calendar years do', () => {
+    expect(formatNumber(1969, { grouping: false })).toBe('1969')
+    expect(formatNumber(299792, { grouping: false })).toBe('299792')
+    expect(isYearUnit('سنة')).toBe(true)
+    expect(isYearUnit('سنة هجرية')).toBe(true)
+    expect(isYearUnit('سنّة')).toBe(false)
+    expect(isYearUnit('مليون سنة')).toBe(false)
+    expect(isYearUnit(undefined)).toBe(false)
   })
 })

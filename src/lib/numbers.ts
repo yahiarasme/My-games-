@@ -27,9 +27,15 @@ export function parseAnswerNumber(input: string): number | null {
 }
 
 const formatter = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 6 })
+const plainFormatter = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 6, useGrouping: false })
 
-export function formatNumber(value: number | string | null | undefined): string {
+/** Calendar years read as 1969, not 1,969. Other quantities keep their separators. */
+export function isYearUnit(unit: string | null | undefined): boolean {
+  return unit === 'سنة' || unit === 'سنة هجرية'
+}
+
+export function formatNumber(value: number | string | null | undefined, opts: { grouping?: boolean } = {}): string {
   if (value === null || value === undefined || value === '') return '—'
   const n = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(n) ? formatter.format(n) : String(value)
+  return Number.isFinite(n) ? (opts.grouping === false ? plainFormatter : formatter).format(n) : String(value)
 }
