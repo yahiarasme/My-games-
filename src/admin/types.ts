@@ -137,3 +137,11 @@ export interface ShopStats {
   items: ShopStatsItem[]
   daily: { day: string; sales: number; revenue: number }[]
 }
+
+export interface FakkaHealth {
+  last_run_at: string | null
+  monitor_stale: boolean
+  webhook_set: boolean
+  open: { kind: string; opened_at: string; last_seen_at: string; detail: Record<string, unknown> }[]
+  recent: { kind: string; opened_at: string; resolved_at: string }[]
+}
