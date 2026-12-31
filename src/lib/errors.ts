@@ -4,6 +4,7 @@ const MESSAGES: Record<string, string> = {
   profile_required: 'كمّل بروفايلك الأول.',
   invalid_name: 'اكتب اسم من حرف لـ ٢٤ حرف.',
   invalid_avatar: 'اختار شخصيتك الأول.',
+  captcha_failed: 'معرفناش نتأكد إنك مش روبوت. حدّث الصفحة وجرّب تاني.',
   rate_limited: 'واحدة واحدة! استنى دقيقة وجرّب تاني.',
   room_not_found: 'الكود مش مظبوط أو الأوضة اتقفلت. اتأكد من الكود مع صحابك.',
   removed_from_room: 'كبير القعدة خرّجك من الأوضة.',
@@ -74,6 +75,7 @@ export function toApiError(err: unknown): ApiError {
   const e = err as { message?: string; code?: string; name?: string } | null
   const message = e?.message ?? ''
   if (message in MESSAGES) return new ApiError(message)
+  if (/captcha/i.test(message)) return new ApiError('captcha_failed')
   if (
     (typeof navigator !== 'undefined' && !navigator.onLine) ||
     /fetch|network|load failed|timeout/i.test(message) ||

@@ -1,4 +1,5 @@
 import type { GameForm, LibraryPage } from '@/lib/types'
+import { getCaptchaToken } from '@/lib/turnstile'
 import { createClient } from '@supabase/supabase-js'
 import type {
   AdminQuestion,
@@ -28,6 +29,7 @@ const MESSAGES: Record<string, string> = {
   pack_in_use: 'الحزمة مرتبطة بلعبة. غيّر مصدر أسئلة اللعبة أولًا.',
   admin_only: 'هذا الحساب ليس مشرفًا.',
   not_authenticated: 'سجّل الدخول أولًا.',
+  captcha_failed: 'تعذّر التحقق الأمني. حدّث الصفحة وجرّب مرة أخرى.',
   question_in_use: 'هذا السؤال لُعب من قبل فلا يمكن حذفه. أرشفه بدلًا من ذلك.',
   already_exists: 'الاسم مستخدم بالفعل.',
   not_found: 'العنصر غير موجود. ربما حُذف.',
@@ -53,6 +55,7 @@ function toAdminError(err: unknown): AdminError {
   const m = (err as { message?: string } | null)?.message ?? ''
   if ((err as { code?: string })?.code === '23503') return new AdminError('pack_in_use')
   if (m in MESSAGES) return new AdminError(m)
+  if (/captcha/i.test(m)) return new AdminError('captcha_failed')
   if (/invalid login credentials/i.test(m)) return new AdminError('invalid_login')
   if (/fetch|network|load failed/i.test(m)) return new AdminError('network')
   return new AdminError('unknown')
@@ -70,7 +73,9 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export const adminApi = {
   async signIn(email: string, password: string) {
-    const { error } = await adminSupabase.auth.signInWithPassword({ email, password })
+    let captchaToken: string | undefined
+    try { captchaToken = await getCaptchaToken() } catch (err) { throw toAdminError(err) }
+    const { error } = await adminSupabase.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined })
     if (error) throw toAdminError(error)
   },
   signOut: () => adminSupabase.auth.signOut(),
