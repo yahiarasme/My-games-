@@ -9,6 +9,7 @@ import { adminApi, adminSupabase } from './adminApi'
 import { ImportExport } from './ImportExport'
 import { OverviewScreen } from './OverviewScreen'
 import { Games } from './Games'
+import { FakkaHealthBanner } from './FakkaHealth'
 import { Catalog } from './Catalog'
 import { ShopStatsView } from './ShopStats'
 import { ClientErrorsView } from './ClientErrors'
@@ -197,6 +198,7 @@ function Dashboard({ email }: { email: string | null }) {
         </nav>
       </header>
 
+      <FakkaHealthBanner />
       <main className="pt-2">
         {tab === 'overview' && <OverviewScreen onOpen={openQuestions} onImport={() => setTab('import')} />}
         {tab === 'questions' && (

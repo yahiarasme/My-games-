@@ -7,6 +7,7 @@ import type {
   CatalogRow,
   ShopStats,
   ClientError,
+  FakkaHealth,
   PackRow,
   QuestionFilters,
   QuestionInput,
@@ -90,6 +91,7 @@ export const adminApi = {
     rpc<string>('admin_save_pack', { p_pack: p }),
   deletePack: (id: string) => rpc<void>('admin_delete_pack', { p_id: id }),
   listCatalog: () => rpc<CatalogRow[]>('admin_list_catalog'),
+  fakkaHealth: () => rpc<FakkaHealth>('admin_fakka_health'),
   shopStats: (days: number) => rpc<ShopStats>('admin_shop_stats', { p_days: days }),
   clientErrors: (days: number) => rpc<{ days: number; errors: ClientError[] }>('admin_client_errors', { p_days: days }),
   resolveClientError: (fingerprint: string, resolved: boolean) =>
