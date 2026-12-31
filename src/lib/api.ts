@@ -1,5 +1,6 @@
 import { rememberJoin } from '@/entrance/arrivals'
 import { ApiError, toApiError } from './errors'
+import { reportError } from './errorLog'
 import { ensureSession, isConfigured, supabase } from './supabase'
 import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
@@ -18,7 +19,10 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     if (error) throw error
     return data as T
   } catch (err) {
-    throw toApiError(err)
+    const api = toApiError(err)
+    // A code we have no sentence for is a bug or a missing message: tell us, with the function that failed.
+    if (api.code === 'unknown') reportError('api', err, fn)
+    throw api
   }
 }
 

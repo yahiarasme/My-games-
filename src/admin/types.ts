@@ -137,3 +137,18 @@ export interface ShopStats {
   items: ShopStatsItem[]
   daily: { day: string; sales: number; revenue: number }[]
 }
+
+export interface ClientError {
+  fingerprint: string
+  source: 'window' | 'promise' | 'react' | 'api'
+  message: string
+  stack: string | null
+  route: string | null
+  build: string | null
+  user_agent: string | null
+  first_at: string
+  last_at: string
+  hits: number
+  players: number
+  resolved: boolean
+}
