@@ -145,3 +145,18 @@ export interface FakkaHealth {
   open: { kind: string; opened_at: string; last_seen_at: string; detail: Record<string, unknown> }[]
   recent: { kind: string; opened_at: string; resolved_at: string }[]
 }
+
+export interface ClientError {
+  fingerprint: string
+  source: 'window' | 'promise' | 'react' | 'api'
+  message: string
+  stack: string | null
+  route: string | null
+  build: string | null
+  user_agent: string | null
+  first_at: string
+  last_at: string
+  hits: number
+  players: number
+  resolved: boolean
+}

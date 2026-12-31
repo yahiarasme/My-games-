@@ -130,7 +130,8 @@ declare bad text;
 begin
   select string_agg(p.oid::regprocedure::text, ', ') into bad
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname in ('public', 'app_private') and has_function_privilege('anon', p.oid, 'EXECUTE');
+   where n.nspname in ('public', 'app_private') and has_function_privilege('anon', p.oid, 'EXECUTE')
+     and p.proname <> 'log_client_error'; -- on purpose: a sign-in that fails must still be reported
   perform tests.ok(bad is null, 'surface: anon executes no function (' || coalesce(bad, 'none') || ')');
 
   select string_agg(p.oid::regprocedure::text, ', ') into bad
