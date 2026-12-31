@@ -104,6 +104,8 @@ echo "== titles"
 run -f supabase/tests/titles.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 echo "== admin catalog (#106, #107)"
 run -f supabase/tests/admin_catalog.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+echo "== Fakka monitor"
+run -f supabase/tests/fakka_monitor.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 if [[ ${1:-} == --fakka ]]; then echo "ALL FAKKA TESTS PASSED"; exit 0; fi
 
 echo "== concurrency: 20 players submit at once, each retrying twice"
