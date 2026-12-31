@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>اختبار Turnstile</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:460px;margin:24px auto;padding:0 16px;line-height:1.7}
+.box{border:1px solid #ccc;border-radius:12px;padding:12px;margin:14px 0}
+pre{background:#f4f4f4;padding:8px;border-radius:8px;white-space:pre-wrap;direction:ltr;text-align:left;font-size:12px}
+button{padding:8px 14px;font-size:15px}
+</style>
+</head>
+<body>
+<h2>اختبار Turnstile</h2>
+<p>صفحة اختبار منفصلة عن اللعبة. لا بتدخّل ولا بتحفظ أي حاجة. افتحها في متصفحك العادي (مش جوه تطبيق Claude) واضغط كل زرار، وابعتلي النتيجة اللي بتظهر تحت كل مربع.</p>
+<div id="tests"></div>
+<p>المتصفح: <code id="ua" dir="ltr"></code></p>
+<script>
+var SITEKEY = '0x4AAAAAAHLT5Y1doMIXnfGW';
+var cases = [
+  {name: '١) Managed عادي (يظهر دايماً)', opts: {appearance: 'always'}},
+  {name: '٢) زي اللعبة (يظهر لو محتاج بس)', opts: {appearance: 'interaction-only', retry: 'auto'}}
+];
+document.getElementById('ua').textContent = navigator.userAgent;
+function log(el, msg){ el.textContent += new Date().toLocaleTimeString() + '  ' + msg + '\n'; }
+function load(cb){
+  var s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+  s.onload = cb;
+  s.onerror = function(){ document.getElementById('tests').textContent = 'سكريبت Cloudflare ماتحمّلش (محجوب؟)'; };
+  document.head.appendChild(s);
+}
+load(function(){
+  var root = document.getElementById('tests');
+  cases.forEach(function(c){
+    var box = document.createElement('div'); box.className = 'box';
+    var h = document.createElement('b'); h.textContent = c.name;
+    var btn = document.createElement('button'); btn.textContent = 'شغّل';
+    var mount = document.createElement('div');
+    var out = document.createElement('pre');
+    box.append(h, document.createElement('br'), btn, mount, out); root.appendChild(box);
+    btn.onclick = function(){
+      out.textContent = ''; mount.innerHTML = '';
+      var t0 = Date.now();
+      log(out, 'بدأ');
+      var o = Object.assign({sitekey: SITEKEY,
+        callback: function(tok){ log(out, 'نجح بعد ' + (Date.now()-t0) + 'ms (token ' + tok.length + ' حرف)'); },
+        'error-callback': function(code){ log(out, 'فشل: كود ' + code); },
+        'timeout-callback': function(){ log(out, 'انتهت المهلة'); },
+        'before-interactive-callback': function(){ log(out, 'محتاج ضغطة منك'); }
+      }, c.opts);
+      window.turnstile.render(mount, o);
+    };
+  });
+});
+</script>
+</body>
+</html>
