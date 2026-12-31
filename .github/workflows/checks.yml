@@ -1,9 +1,15 @@
 name: Test and build
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+
+# A newer push to the same branch or PR replaces the run that is still going.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,3 +31,30 @@ jobs:
           # Never put the service-role key or database password here.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://nzmryulximnxdwycojig.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_2UKtpMnCnL7T2hRIBtCa5w_gopw9tcP' }}
+
+  # Runs every migration in order on a throwaway PostgreSQL 16, then the SQL test suites
+  # (scripts/test-db.sh). It never touches the live Supabase project.
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/test-db.sh | tee db-tests.log
+      - name: Fail unless the suite reached its last line
+        run: grep -q "ALL DATABASE TESTS PASSED" db-tests.log
