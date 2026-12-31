@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { PlayerAvatar } from '@/components/PlayerAvatar'
 import { Button } from '@/components/ui/button'
 import { useAction } from '@/hooks/useAction'
-import { type PendingMessage, useRoomChat } from '@/hooks/useRoomChat'
+import { type ChatLive, type PendingMessage, useRoomChat } from '@/hooks/useRoomChat'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatNumber } from '@/lib/numbers'
@@ -101,11 +101,12 @@ function useDraggable(drop: number) {
  * Shown in the lobby, on the waiting page after answering, on the reveal/scoreboard and after
  * the game, so it never covers a question the player is still answering. Muting here is local to this phone (no badge); the host's mute is server-side.
  */
-export function RoomChat({ snap }: { snap: RoomSnapshot }) {
+export function RoomChat({ snap, live }: { snap: RoomSnapshot; live: ChatLive }) {
   const { room, me } = snap
   const waiting = room.phase === 'ANSWERING' && !!snap.round?.my_submission
   const visible = waiting || (CHAT_PHASES as readonly string[]).includes(room.phase)
-  const { chat, pending, send, retry, discard, refresh } = useRoomChat(room.id, `${room.phase}:${room.state_version}`)
+  const { chat, pending, send, retry, discard, refresh } = useRoomChat(
+    room.id, `${room.phase}:${room.session_number}:${snap.round?.id ?? ''}:${waiting}`, visible, live)
   // Remember where the sheet was opened, so a question in between closes it for good.
   // Waiting and the reveal of the same round count as one place: a message being typed survives.
   const here = `${waiting ? 'REVEAL' : room.phase}:${room.session_number}:${snap.round?.id ?? ''}`
