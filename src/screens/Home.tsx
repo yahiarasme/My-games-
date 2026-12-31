@@ -56,7 +56,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
           <button onClick={() => navigate('/profile')} aria-label={'بروفايلي، ' + profile.display_name} className="justify-self-start rounded-full ring-2 ring-ink">
             <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="row" /></AvatarFrame>
           </button>
-          <Brand />
+          <Brand compact />
           <div className="justify-self-end"><WalletBalance /></div>
         </header>
         <div className="flex flex-1 flex-col justify-center gap-4 py-2">
