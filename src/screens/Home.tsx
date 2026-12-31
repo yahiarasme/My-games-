@@ -53,8 +53,8 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
     return (
       <Screen brand="home">
         <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
-          <button onClick={() => navigate('/profile')} aria-label={'بروفايلي، ' + profile.display_name} className="justify-self-start rounded-full">
-            <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" /></AvatarFrame>
+          <button onClick={() => navigate('/profile')} aria-label={'بروفايلي، ' + profile.display_name} className="justify-self-start rounded-full ring-2 ring-ink">
+            <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="row" /></AvatarFrame>
           </button>
           <Brand />
           <div className="justify-self-end"><WalletBalance /></div>
