@@ -25,8 +25,10 @@ end; $$;
 grant execute on all functions in schema tests to anon, authenticated;
 set client_min_messages = notice;
 
-\set adm '''a1000000-0000-0000-0000-0000000000a1'''
-\set own '''a2000000-0000-0000-0000-0000000000a2'''
+-- Everything below is rolled back so later suites on the same database are untouched.
+begin;
+\set adm '''a4000000-0000-0000-0000-0000000000a4'''
+\set own '''a5000000-0000-0000-0000-0000000000a5'''
 insert into public.player_profiles(id, display_name, avatar) values (:adm,'مشرف','🦊'),(:own,'مالك','🐼');
 insert into app_private.admins(user_id, email) values (:adm, 'monitor-admin@example.com');
 select app_private.post_ledger_entry(:own, 'ad', 'mon-fund', 40) is not null as x \gset
@@ -84,4 +86,6 @@ create or replace view app_private.pending_match_rewards as
   select null::uuid profile_id, null::uuid room_id, 0 session_number, now() - interval '20 minutes' completed_at,
          0::bigint rank, 'x' policy_version, null::uuid interval_id;
 select tests.ok((select kind from app_private.fakka_findings()) = 'reward_stuck', 'old pending reward: reward_stuck');
+reset role;
+rollback;
 select 'PASSED' as result;
