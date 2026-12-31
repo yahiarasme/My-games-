@@ -52,14 +52,12 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
   if (mode === 'home')
     return (
       <Screen brand="home">
-        <header className="flex items-center justify-between gap-2 pt-1">
-          <Brand compact />
-          <div className="flex-1" />
-          <WalletBalance />
-          <button onClick={() => navigate('/profile')} aria-label="بروفايلي" className="flex min-w-0 items-center gap-2 rounded-2xl bg-surface p-1 pe-3 ring-2 ring-ink">
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
+          <button onClick={() => navigate('/profile')} aria-label={'بروفايلي، ' + profile.display_name} className="justify-self-start rounded-full">
             <AvatarFrame frameId={myFrame}><PlayerAvatar avatar={profile.avatar} seed={profile.id} size="sm" /></AvatarFrame>
-            <span className="max-w-28 truncate text-[13px] font-semibold">{profile.display_name}</span>
           </button>
+          <Brand />
+          <div className="justify-self-end"><WalletBalance /></div>
         </header>
         <div className="flex flex-1 flex-col justify-center gap-4 py-2">
           <Friends />
