@@ -85,7 +85,7 @@ export function Inventory() {
         </ul>
       )}
       {entrances.length > 0 && <>
-        <h2 className="pt-2 text-lg font-extrabold">دخلة اللمّة</h2>
+        <h2 className="pt-2 text-lg font-extrabold">دخلة قشطة</h2>
         <ul className="flex flex-col gap-3">
           {entrances.map(id => {
             const on = s.shop.entrance === id

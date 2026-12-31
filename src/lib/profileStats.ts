@@ -67,7 +67,7 @@ export const TRACKS: readonly TrackDef[] = [
     goal: t => `اطلع ضمن أول 3 ${timesCount(t)}`, left: r => `فاضلك تطلع المنصة ${timesCount(r)}` },
   { id: 'streak', title: 'نار مولّعة', cumulative: false, thresholds: [2, 3, 5, 8], value: s => s.best_win_streak,
     goal: t => `اكسب ${matchCount(t)} ورا بعض` },
-  { id: 'crowd', title: 'سيد اللمّة', cumulative: false, thresholds: [4, 6, 10, 15], value: s => s.biggest_room,
+  { id: 'crowd', title: 'سيد قشطة', cumulative: false, thresholds: [4, 6, 10, 15], value: s => s.biggest_room,
     goal: t => `العب في قعدة فيها ${playersCount(t)} أو أكتر` },
 ]
 

@@ -7,9 +7,9 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
-      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "qeshta_e2e"), "-tAc"]
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
-OUT = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+OUT = os.environ.get("E2E_SHOTS", "/tmp/qeshta-shots")
 os.makedirs(OUT, exist_ok=True)
 BASE = "http://localhost:5173"
 
@@ -35,13 +35,13 @@ with sync_playwright() as p:
         page.get_by_label("كلمة المرور").fill("correct-horse")
         page.get_by_role("button", name="دخول").click()
 
-    login("player@lamma.test")
+    login("player@qeshta.test")
     expect(page.get_by_text("هذا الحساب ليس مشرفًا")).to_be_visible()
     assert sql("select count(*) from app_private.admin_audit where action = 'catalog.update'") == "0"
     ok("a non-admin gets no catalog")
     page.get_by_role("button", name="تسجيل الخروج").click()
 
-    login("admin@lamma.test")
+    login("admin@qeshta.test")
     page.get_by_role("button", name="الكشك", exact=True).click()
     expect(page.get_by_role("heading", name="الكشك")).to_be_visible()
     expect(page.get_by_role("button", name="تعديل")).to_have_count(int(sql("select count(*) from catalog_items")))

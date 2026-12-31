@@ -138,7 +138,7 @@ function Act({ sku, name, wait, sound, done }: { sku: string; name: string; wait
           <svg className="cel z-20" aria-hidden><scene.Front /></svg>
         </>
       )}
-      <p role="status" className="sr-only" style={{ visibility: 'visible' }}>{name} كسب اللمّة، {def?.name}</p>
+      <p role="status" className="sr-only" style={{ visibility: 'visible' }}>{name} كسب قشطة، {def?.name}</p>
     </div>
   )
 }

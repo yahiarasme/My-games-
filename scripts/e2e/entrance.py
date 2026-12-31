@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright, expect
 
 base = "http://127.0.0.1:5173"
 def sql(q):
-    return subprocess.check_output(["psql", "-d", os.getenv('E2E_DB','lamma_e2e'), "-tAc", q], text=True).strip()
+    return subprocess.check_output(["psql", "-d", os.getenv('E2E_DB','qeshta_e2e'), "-tAc", q], text=True).strip()
 
 sql('update app_private.shop_rollout set enabled = true')
 with sync_playwright() as p:

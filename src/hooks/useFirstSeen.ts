@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { carryOverStorageKey } from '@/lib/legacyStorage'
 
-const KEY = 'lamma-seen'
+const KEY = 'qeshta-seen'
+carryOverStorageKey('lamma-seen', KEY, sessionStorage)
 
 function read(): Set<string> {
   try {

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { getCaptchaToken } from './turnstile'
+import { carryOverStorageKey } from './legacyStorage'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -10,8 +11,10 @@ export const isConfigured = Boolean(url && anonKey)
 const callbackParams = new URLSearchParams(window.location.hash.slice(1) || window.location.search)
 export const oauthCallbackError = callbackParams.get('error_code') || callbackParams.get('error')
 
+carryOverStorageKey('lamma-auth', 'qeshta-auth')
+
 export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
-  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, storageKey: 'lamma-auth' },
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, storageKey: 'qeshta-auth' },
   realtime: { params: { eventsPerSecond: 5 } },
 })
 
