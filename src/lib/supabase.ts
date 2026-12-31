@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { getCaptchaToken } from './turnstile'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -26,7 +27,8 @@ export function ensureSession(): Promise<void> {
     const { data, error: sessionError } = await supabase.auth.getSession()
     if (sessionError) throw sessionError
     if (data.session) return
-    const { error } = await supabase.auth.signInAnonymously()
+    const captchaToken = await getCaptchaToken()
+    const { error } = await supabase.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined)
     if (error) throw error
   })().finally(() => { sessionPromise = null })
   return sessionPromise
