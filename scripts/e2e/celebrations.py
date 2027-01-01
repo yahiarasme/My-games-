@@ -282,7 +282,7 @@ with sync_playwright() as p:
         host.screenshot(path=f"{shots}/celebrations-king-room.png")
         host.wait_for_function("shows.length === 1 && shows[0].to", timeout=15000)
         seen = shows(host)[0]
-        assert seen["sku"] == KING and seen["name"] == "هند" and seen["said"].startswith("هند كسب اللمّة"), seen
+        assert seen["sku"] == KING and seen["name"] == "هند" and seen["said"].startswith("هند كسب قشطة"), seen
         length = seen["to"] - seen["from"]
         assert LENGTH[KING] + 500 <= length <= LENGTH[KING] + 1700, length
         host.screenshot(path=f"{shots}/celebrations-after-king.png")

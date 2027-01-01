@@ -173,7 +173,7 @@ with sync_playwright() as p:
         ok("buy and equip each, one at a time, 500 each from the server")
 
         buyer.goto(base + "/shop/inventory")
-        rows = buyer.locator("h2:has-text('دخلة اللمّة') + ul > li")
+        rows = buyer.locator("h2:has-text('دخلة قشطة') + ul > li")
         expect(rows).to_have_count(5)
         for name, sku in (("الزفّة البلدي", ZAFFA), ("نجم الشباك", STAR), ("عريس الجنة", BIKER), ("في صمت", SILENT)):
             rows.filter(has_text=name).get_by_role("button", name="شغّل " + name).click()
