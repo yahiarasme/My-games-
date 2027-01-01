@@ -1,3 +1,5 @@
+import { carryOverStorageKey } from './legacyStorage'
+
 export const AVATAR_LABELS = {
   cream: 'قشطة', falafel: 'طعمية', tea: 'شاي صعيدي', eggplant: 'عريس الجنة', bean: 'فولة',
   jug: 'قلة', tuktuk: 'توكتوك', koshari: 'كشري', bread: 'عيش بلدي', fish: 'سمكة',
@@ -24,7 +26,8 @@ export interface PlayerProfile {
 }
 
 export interface LocalIdentity { name: string; avatar: string }
-const KEY = 'lamma-identity'
+const KEY = 'qeshta-identity'
+carryOverStorageKey('lamma-identity', KEY)
 
 /** Legacy local identity is only a form prefill, never authorization. */
 export function loadIdentity(): LocalIdentity {

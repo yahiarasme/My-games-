@@ -11,7 +11,7 @@ import { Banner, Field, Segmented, Select, StatusChip, TextArea, TextInput } fro
 
 const empty: GameForm = {
   name: '',
-  author: 'لَمّة',
+  author: 'قشطة',
   description: '',
   cover: null,
   status: 'draft',

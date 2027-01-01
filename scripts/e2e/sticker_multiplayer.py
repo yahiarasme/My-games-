@@ -13,9 +13,9 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
-      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "qeshta_e2e"), "-tAc"]
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
-OUT = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+OUT = os.environ.get("E2E_SHOTS", "/tmp/qeshta-shots")
 os.makedirs(OUT, exist_ok=True)
 BASE = "http://localhost:5173"
 API = "http://localhost:54321/rest/v1/rpc/"
@@ -107,7 +107,7 @@ with sync_playwright() as p:
         """The same request a modified client could send, with this player's own session. Returns the error code or 'ok'."""
         return page.evaluate("""async ([url, body]) => {
           const r = await fetch(url, { method: 'POST', body, headers: { 'content-type': 'application/json',
-            authorization: 'Bearer ' + JSON.parse(localStorage['lamma-auth']).access_token } })
+            authorization: 'Bearer ' + JSON.parse(localStorage['qeshta-auth']).access_token } })
           return r.ok ? 'ok' : (await r.json()).message }""", [API + fn, json.dumps(args)])
 
     def cues(page):
@@ -228,12 +228,12 @@ with sync_playwright() as p:
     admin = context("admin", 390)
     sql("insert into player_profiles(id, display_name, avatar) values ('aaaaaaaa-0000-4000-8000-000000000001', 'مشرف', '🦊')")
     admin.goto(f"{BASE}/admin")
-    admin.get_by_label("البريد الإلكتروني").fill("admin@lamma.test")
+    admin.get_by_label("البريد الإلكتروني").fill("admin@qeshta.test")
     admin.get_by_label("كلمة المرور").fill("correct-horse")
     admin.get_by_role("button", name="دخول").click()
     expect(admin.get_by_role("button", name="الكشك", exact=True)).to_be_visible()
     # The panel and the game keep separate sessions; play with the admin's account.
-    admin.evaluate("localStorage['lamma-auth'] = localStorage['lamma-admin-auth']")
+    admin.evaluate("localStorage['qeshta-auth'] = localStorage['qeshta-admin-auth']")
     shelf(admin)
     for kind in ("chicken", "cat", "croc"):
         buy(admin, kind, None)
@@ -379,7 +379,7 @@ with sync_playwright() as p:
         expect(page.locator(".reaction-chip")).to_have_count(0)
     assert send(c, "b", "pro") == "invalid_phase"
     snap = c.evaluate("""async ([url, code]) => {
-      return (await fetch(url, { method: 'POST', body: JSON.stringify({ p_code: code }), headers: { authorization: 'Bearer ' + JSON.parse(localStorage['lamma-auth']).access_token } })).text() }""", [API + "get_room_snapshot", code])
+      return (await fetch(url, { method: 'POST', body: JSON.stringify({ p_code: code }), headers: { authorization: 'Bearer ' + JSON.parse(localStorage['qeshta-auth']).access_token } })).text() }""", [API + "get_room_snapshot", code])
     assert "live_answers" not in snap and "reactions" not in snap
     ok("waiting: a premium reaction reaches B, who owns nothing, with one animation and one sound; players still answering see, hear and send nothing")
 

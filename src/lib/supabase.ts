@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { getCaptchaToken } from './turnstile'
+import { mirroredAuthStorage } from './legacyStorage'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -11,7 +12,7 @@ const callbackParams = new URLSearchParams(window.location.hash.slice(1) || wind
 export const oauthCallbackError = callbackParams.get('error_code') || callbackParams.get('error')
 
 export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
-  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, storageKey: 'lamma-auth' },
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, storageKey: 'qeshta-auth', storage: mirroredAuthStorage('qeshta-', 'lamma-') },
   realtime: { params: { eventsPerSecond: 5 } },
 })
 

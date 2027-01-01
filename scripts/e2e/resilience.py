@@ -8,9 +8,9 @@ import time
 
 import os
 PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
-      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "qeshta_e2e"), "-tAc"]
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
-SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/qeshta-shots")
 os.makedirs(SHOTS_DIR, exist_ok=True)
 from playwright.sync_api import expect, sync_playwright
 
@@ -161,7 +161,7 @@ with sync_playwright() as p:
 
     # D) Answer sent on a very slow link that lands after deadline + grace.
     # The request itself reaches the server 4 s later; the deadline is 1 s away (+1 s grace).
-    open(os.environ.get("E2E_DELAY_FILE", "/tmp/lamma-delay-submit-ms"), "w").write("4000")
+    open(os.environ.get("E2E_DELAY_FILE", "/tmp/qeshta-delay-submit-ms"), "w").write("4000")
     sql(f"update rounds set deadline_at = now() + interval '1 second' from rooms m where m.id = rounds.room_id and m.code='{code}' and round_number=3")
     g2.locator("#answer").fill("9")
     g2.get_by_role("button", name="ابعت").click()
@@ -171,7 +171,7 @@ with sync_playwright() as p:
            .or_(g2.get_by_text("لسه مش متأكدين إن إجابتك وصلت", exact=False))
            .or_(g2.locator('li[aria-current="true"]').get_by_text("مجاوبش"))).to_be_visible(timeout=30_000)
     g2.screenshot(path=f"{SHOTS_DIR}/r-late.png")
-    os.remove(os.environ.get("E2E_DELAY_FILE", "/tmp/lamma-delay-submit-ms"))
+    os.remove(os.environ.get("E2E_DELAY_FILE", "/tmp/qeshta-delay-submit-ms"))
     late = sql(f"select count(*) from submissions s join rounds r on r.id=s.round_id join rooms m on m.id=r.room_id where m.code='{code}' and r.round_number=3 and s.raw_answer='9'")
     assert late == "0", late
     ok("answer arriving after deadline + 1 s grace is rejected and the player is told why")

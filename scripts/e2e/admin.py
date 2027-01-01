@@ -7,9 +7,9 @@ import time
 
 import os
 PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
-      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "qeshta_e2e"), "-tAc"]
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
-SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/lamma-shots")
+SHOTS_DIR = os.environ.get("E2E_SHOTS", "/tmp/qeshta-shots")
 os.makedirs(SHOTS_DIR, exist_ok=True)
 from playwright.sync_api import expect, sync_playwright
 
@@ -52,21 +52,21 @@ with sync_playwright() as p:
     # Login
     admin.goto(f"{BASE}/admin")
     expect(admin.get_by_role("heading", name="لوحة الإدارة")).to_be_visible()
-    admin.get_by_label("البريد الإلكتروني").fill("admin@lamma.test")
+    admin.get_by_label("البريد الإلكتروني").fill("admin@qeshta.test")
     admin.get_by_label("كلمة المرور").fill("wrong")
     admin.get_by_role("button", name="دخول").click()
     expect(admin.get_by_text("البريد أو كلمة المرور غير صحيحة")).to_be_visible()
     ok("wrong password shows an error")
 
     # A signed-in non-admin is refused.
-    admin.get_by_label("البريد الإلكتروني").fill("player@lamma.test")
+    admin.get_by_label("البريد الإلكتروني").fill("player@qeshta.test")
     admin.get_by_label("كلمة المرور").fill("correct-horse")
     admin.get_by_role("button", name="دخول").click()
     expect(admin.get_by_text("هذا الحساب ليس مشرفًا")).to_be_visible()
     ok("non-admin account is refused")
     admin.get_by_role("button", name="تسجيل الخروج").click()
 
-    admin.get_by_label("البريد الإلكتروني").fill("admin@lamma.test")
+    admin.get_by_label("البريد الإلكتروني").fill("admin@qeshta.test")
     admin.get_by_label("كلمة المرور").fill("correct-horse")
     admin.get_by_role("button", name="دخول").click()
     expect(admin.get_by_role("button", name="نظرة عامة")).to_be_visible()
@@ -284,7 +284,7 @@ with sync_playwright() as p:
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ar", is_mobile=True, has_touch=True)
     m = mctx.new_page()
     m.goto(f"{BASE}/admin")
-    m.get_by_label("البريد الإلكتروني").fill("admin@lamma.test")
+    m.get_by_label("البريد الإلكتروني").fill("admin@qeshta.test")
     m.get_by_label("كلمة المرور").fill("correct-horse")
     m.get_by_role("button", name="دخول").click()
     m.get_by_role("button", name="الأسئلة").click()

@@ -10,7 +10,7 @@ import sys
 from playwright.sync_api import sync_playwright, expect
 
 base = os.getenv("E2E_BASE", "http://127.0.0.1:5173")
-shots = os.getenv("E2E_SHOTS", "/tmp/lamma-shots")
+shots = os.getenv("E2E_SHOTS", "/tmp/qeshta-shots")
 os.makedirs(shots, exist_ok=True)
 TUK, ZAFFA, SILENT, STAR, BIKER = "entrance-tuktuk", "entrance-zaffa", "entrance-silent", "entrance-superstar", "entrance-biker"
 LENGTH = {TUK: 5150, ZAFFA: 5500, SILENT: 5000, STAR: 5900, BIKER: 6000}
@@ -20,7 +20,7 @@ LONG, LONG2 = "عبد الرحمن المنشاوي بك", "عبد الحميد 
 
 
 def sql(q):
-    return subprocess.check_output(["psql", "-d", os.getenv("E2E_DB", "lamma_e2e"), "-tAc", q], text=True).strip()
+    return subprocess.check_output(["psql", "-d", os.getenv("E2E_DB", "qeshta_e2e"), "-tAc", q], text=True).strip()
 
 
 def ok(label):
@@ -173,7 +173,7 @@ with sync_playwright() as p:
         ok("buy and equip each, one at a time, 500 each from the server")
 
         buyer.goto(base + "/shop/inventory")
-        rows = buyer.locator("h2:has-text('دخلة اللمّة') + ul > li")
+        rows = buyer.locator("h2:has-text('دخلة قشطة') + ul > li")
         expect(rows).to_have_count(5)
         for name, sku in (("الزفّة البلدي", ZAFFA), ("نجم الشباك", STAR), ("عريس الجنة", BIKER), ("في صمت", SILENT)):
             rows.filter(has_text=name).get_by_role("button", name="شغّل " + name).click()

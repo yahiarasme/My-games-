@@ -76,7 +76,7 @@ function Importer({ onDone }: { onDone: () => void }) {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">استيراد أسئلة من CSV</h2>
-        <Button size="sm" variant="secondary" onClick={() => download('lamma-questions-template.csv', TEMPLATE_CSV)}>
+        <Button size="sm" variant="secondary" onClick={() => download('qeshta-questions-template.csv', TEMPLATE_CSV)}>
           <Download className="size-4" aria-hidden /> تنزيل القالب
         </Button>
       </div>
@@ -179,7 +179,7 @@ function Exporter() {
     setError(null)
     try {
       const { rows } = await adminApi.listQuestions({ game_type: game || undefined, status: status || undefined }, 5000, 0)
-      download(`lamma-questions-${new Date().toISOString().slice(0, 10)}.csv`, questionsToCsv(rows))
+      download(`qeshta-questions-${new Date().toISOString().slice(0, 10)}.csv`, questionsToCsv(rows))
     } catch (e) {
       setError((e as Error).message)
     } finally {

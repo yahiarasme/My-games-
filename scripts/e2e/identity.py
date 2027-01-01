@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.getenv("BASE", "http://localhost:5173")
-SHOTS = Path(os.getenv("E2E_SHOTS", "/tmp/lamma-shots"))
+SHOTS = Path(os.getenv("E2E_SHOTS", "/tmp/qeshta-shots"))
 SHOTS.mkdir(parents=True, exist_ok=True)
 VIEW = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar")
 with sync_playwright() as p:
@@ -69,17 +69,17 @@ with sync_playwright() as p:
     print("PASS: one-time setup, all 20 avatars, profile edit, persisted session, invite auto-join, code reconnect")
     # The local stand-in simulates Google PKCE exchange, never contacts Google.
     host.goto(BASE + "/profile/edit")
-    before = host.evaluate("JSON.parse(localStorage.getItem('lamma-auth')).user.id")
+    before = host.evaluate("JSON.parse(localStorage.getItem('qeshta-auth')).user.id")
     host.get_by_role("button", name="اربط حساب Google").click()
     expect(host.get_by_text("حساب مسجّل")).to_be_visible(timeout=15000)
-    after = host.evaluate("JSON.parse(localStorage.getItem('lamma-auth')).user.id")
+    after = host.evaluate("JSON.parse(localStorage.getItem('qeshta-auth')).user.id")
     assert before == after, "link must preserve the guest UUID"
     expect(host.get_by_placeholder("مثلًا: يحيى")).to_have_value("يحيى الجديد")
     returning = browser.new_page(**VIEW)
     returning.goto(BASE)
     returning.get_by_role("button", name="دخول بـ Google").click()
     expect(returning.get_by_role("button", name="بروفايلي")).to_contain_text("يحيى الجديد", timeout=15000)
-    assert returning.evaluate("JSON.parse(localStorage.getItem('lamma-auth')).user.id") == before
+    assert returning.evaluate("JSON.parse(localStorage.getItem('qeshta-auth')).user.id") == before
     returning.get_by_role("button", name="بروفايلي").click()
     returning.get_by_role("button", name="تعديل").click()
     returning.get_by_role("button", name="تسجيل الخروج").click()
@@ -87,10 +87,10 @@ with sync_playwright() as p:
     guest.goto(BASE)
     guest.get_by_role("button",name="بروفايلي").click()
     guest.get_by_role("button", name="تعديل").click()
-    guest_id = guest.evaluate("JSON.parse(localStorage.getItem('lamma-auth')).user.id")
+    guest_id = guest.evaluate("JSON.parse(localStorage.getItem('qeshta-auth')).user.id")
     guest.get_by_role("button", name="اربط حساب Google").click()
     expect(guest.get_by_role("alert")).to_contain_text("معرفناش نربط حساب Google")
-    assert guest.evaluate("JSON.parse(localStorage.getItem('lamma-auth')).user.id") == guest_id
+    assert guest.evaluate("JSON.parse(localStorage.getItem('qeshta-auth')).user.id") == guest_id
     expect(guest.get_by_placeholder("مثلًا: يحيى")).to_have_value("سارة")
     print("PASS: simulated PKCE Google linking retains uid, another browser signs in, logout, conflict preserves guest")
     browser.close()

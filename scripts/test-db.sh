@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Pass --fakka to run just the economy suites.
-DB="lamma_test_$$"
+DB="qeshta_test_$$"
 psql -q -d postgres -c "create database $DB" >/dev/null
 trap 'psql -q -d postgres -c "drop database if exists $DB with (force)" >/dev/null' EXIT
 

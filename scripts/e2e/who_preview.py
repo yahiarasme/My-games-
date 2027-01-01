@@ -105,7 +105,7 @@ with sync_playwright() as playwright:
         is_mobile=True,has_touch=True,device_scale_factor=int(os.getenv('SCALE','1')),service_workers='block')
     page.route('**/*',intercept)
     page.route_web_socket('**/*',lambda ws: None)
-    page.add_init_script("""localStorage.setItem('lamma-auth',JSON.stringify({access_token:'preview',refresh_token:'demo',expires_at:Math.floor(Date.now()/1000)+10000,token_type:'bearer',user:{id:'guest',is_anonymous:true}}))""")
+    page.add_init_script("""localStorage.setItem('qeshta-auth',JSON.stringify({access_token:'preview',refresh_token:'demo',expires_at:Math.floor(Date.now()/1000)+10000,token_type:'bearer',user:{id:'guest',is_anonymous:true}}))""")
     page.set_default_timeout(3600)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))

@@ -156,7 +156,7 @@ type Tab = 'frame' | 'title' | 'reaction' | 'entrance' | 'celebration'
 const TABS: { id: Tab; label: string }[] = [{ id: 'frame', label: 'إطارات' }, { id: 'title', label: 'ألقاب' }, { id: 'reaction', label: 'الاستيكرات' }, { id: 'entrance', label: 'الدخلات' }, { id: 'celebration', label: 'الاحتفالات' }]
 const TAB_NOTE: Record<Tab, string> = {
   celebration: 'لما تكسب، خلّي الشلة كلها تفتكرها.',
-  entrance: 'اختار دخلة تظهر للشلة أول ما تدخل اللمّة.',
+  entrance: 'اختار دخلة تظهر للشلة أول ما تدخل قشطة.',
   frame: 'إطارات لصورتك. بتشتريها مرة وتفضل ملكك، ومبتأثّرش على اللعب أو النتيجة.',
   title: 'بيظهر مع اسمك قدّام الكل، وبيفضل ملكك.',
   reaction: 'ستيكرات متحرّكة بتبعتها على إجابات صحابك، والكل بيشوفها. بتشتريها مرة وتفضل ملكك.',
