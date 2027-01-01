@@ -1,6 +1,6 @@
 import { LegalFooter } from '@/components/LegalFooter'
 import { useState } from 'react'
-import { ArrowRight, Check, LogOut } from 'lucide-react'
+import { ArrowRight, Check, LogOut, Trash2 } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { IdentityFields } from '@/components/IdentityFields'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -60,6 +60,18 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     }
   }
 
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  async function deleteAccount() {
+    if (busy) return
+    setBusy(true); setError(null)
+    try {
+      await api.deleteMyAccount()
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      clearOAuthDraft()
+      onSignedOut()
+    } catch (e) { setError(errorMessage(e)); setBusy(false); setConfirmDelete(false) }
+  }
+
   async function signOut() {
     if (busy) return
     setBusy(true); setError(null)
@@ -98,6 +110,14 @@ export function Profile({ profile, isGuest, onSaved, onSignedOut, invite = false
     </Card> : <Card className="flex flex-col gap-2">
       <p className="flex items-center gap-2 text-sm font-semibold"><Check className="text-success" size={18}/> حساب مسجّل</p>
       <Button variant="ghost" disabled={busy} onClick={signOut}><LogOut size={18}/> تسجيل الخروج</Button>
+      {confirmDelete ? <div className="flex flex-col gap-2 rounded-xl bg-error/10 p-3">
+        <p className="text-sm font-semibold">متأكد؟ الحساب ده هيتمسح نهائي بالفكّة والمشتريات والنتايج. وبعدها تقدر تربط حساب Google ده بأي حساب تاني.</p>
+        <Button block variant="secondary" disabled={busy} onClick={() => void deleteAccount()}><Trash2 size={18}/> {busy ? 'لحظة…' : 'أيوه، امسح الحساب'}</Button>
+        <Button block variant="ghost" disabled={busy} onClick={() => setConfirmDelete(false)}>لأ، خليه</Button>
+      </div> : <>
+        <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 size={18}/> مسح الحساب</Button>
+        <p className="text-xs text-ink-soft">ربطت Google بحساب غلط؟ امسحه من هنا، وبعدها اربط Google بالحساب الصح.</p>
+      </>}
     </Card>}
     <LegalFooter />
   </Screen>
