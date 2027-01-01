@@ -76,8 +76,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export const adminApi = {
   async signIn(email: string, password: string) {
-    let captchaToken: string | undefined
-    try { captchaToken = await getCaptchaToken() } catch (err) { throw toAdminError(err) }
+    const captchaToken = await getCaptchaToken()
     const { error } = await adminSupabase.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined })
     if (error) throw toAdminError(error)
   },

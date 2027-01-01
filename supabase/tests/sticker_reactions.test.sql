@@ -16,6 +16,8 @@ create or replace function tests.sr_reactions(p_round uuid, p_target uuid) retur
    where ar.round_id = p_round and ar.target_id = p_target $$;
 create or replace function tests.sr_version(p_room uuid) returns bigint language sql security definer as $$
   select state_version from public.rooms where id = p_room $$;
+create or replace function tests.sr_soft(p_room uuid) returns bigint language sql security definer as $$
+  select soft_version from public.rooms where id = p_room $$;
 create or replace function tests.sr_deadline(p_round uuid) returns void language sql security definer as $$
   update public.rounds set deadline_at = clock_timestamp() - interval '5 seconds' where id = p_round $$;
 create or replace function tests.sr_shop(p_on boolean) returns void language sql security definer as $$
@@ -101,6 +103,7 @@ begin
   perform tests.ok(tests.sr_reactions(rd, me1) = 'ل2:doubt', 'reactions: a stale screen cannot send a replaced free sticker');
   perform public.set_answer_reaction(rd, me2, null);
   perform tests.ok(tests.sr_reactions(rd, me2) = '' and tests.sr_version(rid) = v + 1, 'reactions: an unworn reaction can be removed, and the room is notified');
+  perform tests.ok(tests.sr_soft(rid) > 0 and tests.sr_soft(rid) < tests.sr_version(rid), 'reactions: they raise soft_version, answers and phases do not');
   perform tests.expect_error(format(react, rd, me2, 'laugh'), 'sticker_not_equipped');
   perform public.set_answer_reaction(rd, me2, 'cat');
   perform public.replace_sticker(2, 'laugh', 'cat');
