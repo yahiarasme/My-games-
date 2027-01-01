@@ -12,8 +12,8 @@ const POLL_TICK_MS = 3_000
 const SAFETY_POLL_MS = 10_000
 // Sticker reactions are "soft" changes (rooms.soft_version). They are batched so a burst of them cannot queue in
 // front of someone's answer: one refetch per window, with jitter so phones do not all ask at the same instant.
-const SOFT_DELAY_MS = 900
-const SOFT_JITTER_MS = 500
+const SOFT_DELAY_MS = 500
+const SOFT_JITTER_MS = 400
 
 /**
  * Keeps an authoritative snapshot of one room (plan.md §6):
@@ -121,9 +121,13 @@ export function useRoom(code: string) {
         const chat = Number(row.chat_version)
         if (Number.isFinite(chat)) setChatVersion(v => Math.max(v, chat))
         const next = Number(row.state_version)
-        if (next && next <= version.current) return
         const soft = Number((payload.new as { soft_version?: number }).soft_version)
         const hard = next - soft
+        // Track the hard counter even when this phone is already up to date, so a later sticker is not mistaken for a hard change.
+        if (next && next <= version.current) {
+          if (Number.isFinite(hard)) hardSeen.current = Math.max(hardSeen.current, hard)
+          return
+        }
         if (!Number.isFinite(hard)) {
           void refresh() // old row shape: treat everything as hard
         } else if (hard > hardSeen.current) {

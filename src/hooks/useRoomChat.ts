@@ -26,8 +26,8 @@ export interface ChatLive {
 }
 
 // Other people's chat is batched: one fetch per window, later still right after an answer or phase change.
-const CHAT_DELAY_MS = 600
-const CHAT_JITTER_MS = 500
+const CHAT_DELAY_MS = 300
+const CHAT_JITTER_MS = 400
 const PRIORITY_QUIET_MS = 1_200
 
 /**
