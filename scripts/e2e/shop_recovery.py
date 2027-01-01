@@ -12,7 +12,7 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 PG = ["psql", "-h", os.environ.get("PGHOST", "/tmp/pg"), "-p", os.environ.get("PGPORT", "54329"),
-      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "lamma_e2e"), "-tAc"]
+      "-U", os.environ.get("PGUSER", "postgres"), "-d", os.environ.get("E2E_DB", "qeshta_e2e"), "-tAc"]
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 BASE = "http://localhost:5173"
 

@@ -47,7 +47,7 @@ export function LobbyPreview({
             <div className="min-w-0">
               <h1 className="truncate text-xl font-bold">{name}</h1>
               <span className="mt-2 inline-block rounded-full bg-reward px-3 py-1 text-sm font-bold text-ink">
-                نجم اللمّة
+                نجم قشطة
               </span>
             </div>
           </div>

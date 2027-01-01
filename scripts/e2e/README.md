@@ -36,5 +36,5 @@ for t in identity game resilience admin unique wager keyboard profile chat autos
 - `admin_catalog.py`: Fakka admin catalog (the الكشك tab): a non-admin is refused, bad prices are blocked, a price change bumps the version and is audited, a frame can be retired, and the shop switch is never touched.
 - `admin.py`: admin login, editor for all 3 games, categories, packs, CSV import errors/commit, export, lobby filters.
 
-Test logins: `admin@lamma.test` / `player@lamma.test`, password `correct-horse` (stand-in only).
-Screenshots go to `$E2E_SHOTS` (default `/tmp/lamma-shots`). Never point the stand-in at a real project.
+Test logins: `admin@qeshta.test` / `player@qeshta.test`, password `correct-horse` (stand-in only).
+Screenshots go to `$E2E_SHOTS` (default `/tmp/qeshta-shots`). Never point the stand-in at a real project.

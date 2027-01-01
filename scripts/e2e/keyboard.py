@@ -5,7 +5,7 @@ import subprocess
 from playwright.sync_api import expect, sync_playwright
 
 # A full 20-question pack with predictable free-text answers.
-subprocess.run(["psql", "-v", "ON_ERROR_STOP=1", "-d", os.getenv("E2E_DB", "lamma_e2e"), "-c", """
+subprocess.run(["psql", "-v", "ON_ERROR_STOP=1", "-d", os.getenv("E2E_DB", "qeshta_e2e"), "-c", """
 update questions set status='draft' where game_type='unique_answer';
 with extras as (
   insert into questions(game_type, prompt, difficulty, status)

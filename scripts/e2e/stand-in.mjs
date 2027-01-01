@@ -33,13 +33,13 @@ const ALLOWED = new Set([
   'can_use_test_bots', 'get_room_chat', 'send_chat_message', 'delete_chat_message', 'set_chat_muted', 'set_chat_enabled',
 ])
 // Test-only email/password users (admin allowlisting happens in the database).
-const USERS = { 'admin@lamma.test': { id: 'aaaaaaaa-0000-4000-8000-000000000001', password: 'correct-horse' },
-                'player@lamma.test': { id: 'bbbbbbbb-0000-4000-8000-000000000002', password: 'correct-horse' } }
+const USERS = { 'admin@qeshta.test': { id: 'aaaaaaaa-0000-4000-8000-000000000001', password: 'correct-horse' },
+                'player@qeshta.test': { id: 'bbbbbbbb-0000-4000-8000-000000000002', password: 'correct-horse' } }
 const pool = new pg.Pool({
   host: process.env.PGHOST ?? '/tmp/pg', port: Number(process.env.PGPORT ?? 54329),
-  user: process.env.PGUSER ?? 'postgres', database: process.env.E2E_DB ?? 'lamma_e2e',
+  user: process.env.PGUSER ?? 'postgres', database: process.env.E2E_DB ?? 'qeshta_e2e',
 })
-const DELAY_FILE = process.env.E2E_DELAY_FILE ?? '/tmp/lamma-delay-submit-ms'
+const DELAY_FILE = process.env.E2E_DELAY_FILE ?? '/tmp/qeshta-delay-submit-ms'
 
 pool.on('error', (e) => console.error('pool error (ignored):', e.message))
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')

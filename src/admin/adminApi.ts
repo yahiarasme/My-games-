@@ -1,6 +1,7 @@
 import type { GameForm, LibraryPage } from '@/lib/types'
 import { getCaptchaToken } from '@/lib/turnstile'
 import { createClient } from '@supabase/supabase-js'
+import { mirroredAuthStorage } from '@/lib/legacyStorage'
 import type {
   AdminQuestion,
   ImportResult,
@@ -24,7 +25,7 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
  * never replaces a player's anonymous game identity in the same browser.
  */
 export const adminSupabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'not-configured', {
-  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lamma-admin-auth' },
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'qeshta-admin-auth', storage: mirroredAuthStorage('qeshta-', 'lamma-') },
 })
 
 const MESSAGES: Record<string, string> = {
