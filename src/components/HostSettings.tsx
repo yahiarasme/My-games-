@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Crown, Settings, UserMinus, X } from 'lucide-react'
+import { Crown, DoorClosed, Settings, UserMinus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
 import { PlayerAvatar } from '@/components/PlayerAvatar'
@@ -64,6 +64,34 @@ export function PlayersManager({ snap, refresh }: { snap: RoomSnapshot; refresh:
         })}
       </ul>
       <p className="text-xs text-ink-soft">اللي تخرّجه يقدر يرجع بنفس الكود من غير موافقتك.</p>
+    </section>
+  )
+}
+
+/** Host only: ends the room for everyone. Asks for a second tap first. */
+export function CloseRoom({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
+  const [sure, setSure] = useState(false)
+  const { busy, error, run } = useAction(refresh)
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="close-room">
+      <h2 id="close-room" className="font-bold">قفل الأوضة</h2>
+      {error && <p role="alert" className="text-center text-sm text-error">{error}</p>}
+      {sure ? (
+        <>
+          <p className="text-sm">الأوضة هتتقفل لكل اللاعبين والكود مش هيشتغل تاني. متأكد؟</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="ghost" className="flex-1" disabled={busy} onClick={() => setSure(false)}>لأ، خليها</Button>
+            <Button size="sm" variant="dark" className="flex-1" disabled={busy}
+              onClick={() => run(async () => { await api.closeRoom(snap.room.id) })}>
+              {busy ? 'لحظة…' : 'أيوه، اقفلها'}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <Button size="sm" variant="secondary" onClick={() => setSure(true)}>
+          <DoorClosed className="size-4" aria-hidden /> اقفل الأوضة
+        </Button>
+      )}
     </section>
   )
 }
@@ -134,6 +162,7 @@ export function HostBar({ snap, refresh }: { snap: RoomSnapshot; refresh: () => 
                 <p className="text-xs text-ink-soft">🔒 الأسئلة والوقت بيتغيروا قبل ما الجيم يبدأ بس.</p>
               </section>
               <PlayersManager snap={snap} refresh={refresh} />
+              <CloseRoom snap={snap} refresh={refresh} />
             </motion.section>
           </div>
         )}

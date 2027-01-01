@@ -109,6 +109,7 @@ export const api = {
   /** Host only. */
   removePlayer: (roomId: string, playerId: string) => rpc<void>('remove_player', { p_room_id: roomId, p_player_id: playerId }),
   /** Host only: hands the room to another player. */
+  closeRoom: (roomId: string) => rpc<void>('close_room', { p_room_id: roomId }),
   transferHost: (roomId: string, playerId: string) => rpc<void>('transfer_host', { p_room_id: roomId, p_player_id: playerId }),
   /** Advisory only: tells the host a player left the screen or pasted while answering. */
   reportIncident: (roundId: string, kind: IncidentKind) => rpc<void>('report_incident', { p_round_id: roundId, p_kind: kind }),
