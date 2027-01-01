@@ -21,7 +21,14 @@ export interface ChatLive {
   chatVersion: number
   /** True while the room channel is subscribed. */
   realtime: boolean
+  /** Time of the last answer/phase change; other people's chat waits a moment after it. */
+  priorityAt?: { current: number }
 }
+
+// Other people's chat is batched: one fetch per window, later still right after an answer or phase change.
+const CHAT_DELAY_MS = 600
+const CHAT_JITTER_MS = 500
+const PRIORITY_QUIET_MS = 1_200
 
 /**
  * Room chat (plan.md §8). Chat does not move the room's state_version; it bumps
@@ -86,9 +93,21 @@ export function useRoomChat(roomId: string, phaseKey: string, enabled: boolean, 
   useEffect(() => { void refresh() }, [phaseKey, enabled, live.realtime, refresh])
 
   // A chat message was sent or removed: the room channel carried a newer chat_version.
+  const chatTimer = useRef<number | undefined>(undefined)
+  const priorityRef = useRef(live.priorityAt)
+  priorityRef.current = live.priorityAt
   useEffect(() => {
-    if (version.current >= 0 && live.chatVersion > version.current) void refresh()
+    if (version.current < 0 || live.chatVersion <= version.current) return
+    if (chatTimer.current !== undefined) return
+    const sincePriority = Date.now() - (priorityRef.current?.current ?? 0)
+    const wait = CHAT_DELAY_MS + Math.random() * CHAT_JITTER_MS
+      + (sincePriority < PRIORITY_QUIET_MS ? PRIORITY_QUIET_MS - sincePriority : 0)
+    chatTimer.current = window.setTimeout(() => {
+      chatTimer.current = undefined
+      void refresh()
+    }, wait)
   }, [live.chatVersion, refresh])
+  useEffect(() => () => window.clearTimeout(chatTimer.current), [])
 
   useEffect(() => {
     const tick = window.setInterval(() => {
