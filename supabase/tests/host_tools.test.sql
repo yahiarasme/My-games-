@@ -177,4 +177,29 @@ end;
 $$;
 
 reset role;
+-- Transfer host (migration 075)
+do $$
+declare room jsonb; rid uuid; rcode text; snap jsonb;
+begin
+  room := tests.host_room(2); rid := (room ->> 'room_id')::uuid; rcode := room ->> 'code';
+  perform tests.login(tests.u(2));
+  perform tests.expect_error(format('select public.transfer_host(%L, %L)', rid, tests.pid(1)), 'host_only');
+  perform tests.login(tests.u(1));
+  perform tests.expect_error(format('select public.transfer_host(%L, %L)', rid, tests.pid(1)), 'already_host');
+  perform tests.expect_error(format('select public.transfer_host(%L, %L)', rid, gen_random_uuid()), 'player_not_found');
+  perform public.transfer_host(rid, tests.pid(2));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok((snap -> 'me' ->> 'is_host')::boolean = false and snap -> 'room' ->> 'host_player_id' = tests.pid(2)::text,
+                   'transfer: old host is a normal player, new host is set');
+  perform tests.login(tests.u(2));
+  snap := public.get_room_snapshot(rcode);
+  perform tests.ok((snap -> 'me' ->> 'is_host')::boolean, 'transfer: new host sees host powers');
+  perform tests.login(tests.u(1));
+  perform tests.expect_error(format('select public.transfer_host(%L, %L)', rid, tests.pid(1)), 'host_only');
+end $$;
+
+-- Keep the join rate limit from carrying over into the next suite.
+reset role;
+delete from public.join_attempts;
+
 select 'HOST TOOLS PASSED';
