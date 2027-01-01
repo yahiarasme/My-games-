@@ -32,7 +32,7 @@ function Rejoin({ code, refresh }: { code: string; refresh: () => Promise<void> 
 }
 
 export function RoomPage({ code }: { code: string }) {
-  const { snapshot, fatal, connection, onlinePlayers, refresh, chatVersion, realtime } = useRoom(code)
+  const { snapshot, fatal, connection, onlinePlayers, refresh, chatVersion, realtime, priorityAt } = useRoom(code)
   const route = useRoute()
   useBotDriver(snapshot, refresh)
 
@@ -91,7 +91,7 @@ export function RoomPage({ code }: { code: string }) {
       <RoomSound key={snapshot.me.role} snap={snapshot} online={connection === 'connected'}>
         {body}
       </RoomSound>
-      {!(route.name === 'room' && route.settings) && <RoomChat key={room.id} snap={snapshot} live={{ chatVersion, realtime }} />}
+      {!(route.name === 'room' && route.settings) && <RoomChat key={room.id} snap={snapshot} live={{ chatVersion, realtime, priorityAt }} />}
     </>
   )
 }
