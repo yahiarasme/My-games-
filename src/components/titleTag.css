@@ -5,6 +5,7 @@
 }
 .title-tag:is([data-title="title-mahadesh"],[data-title="title-lasaa"]) {--phase:-.87s}
 .title-tag:is([data-title="title-prince"],[data-title="title-hazz"]) {--phase:-1.64s}
+.title-tag[data-title="title-girl"] {--phase:-1.1s}
 .tt-plate {
   position:relative;isolation:isolate;display:block;min-width:0;max-width:100%;
   overflow:hidden;border-radius:.65em;border:0;padding:.15em .78em .18em;
@@ -33,6 +34,8 @@
 .tt-champ {--edge-light:#ffb09a;--edge-glow:#ff6a4d;--edge-period:1.8s}
 .tt-night {--edge-light:#8ea6ff;--edge-glow:#6b84ff;--edge-period:4.2s}
 .tt-luck {--edge-light:#a9ffb9;--edge-glow:#6dee8b;--edge-period:3s}
+.tt-queen {--edge-light:#ffe37a;--edge-glow:#ffb21f;--edge-period:3.4s}
+.tt-girl {--edge-light:#fff;--edge-glow:#ff8fc3;--edge-period:2.6s}
 
 /* Backlit amber centre, rolling fire confined to the lower edge. */
 .tt-fire .tt-plate {background:linear-gradient(#ff8a2b,#ffca50 32%,#ffda68 62%,#ff8a20);box-shadow:inset 0 0 .28em #ff5624}
@@ -120,6 +123,31 @@
 @keyframes tt-face {0%{opacity:0}7%{opacity:1}36%,100%{opacity:0}}
 @keyframes tt-six {0%{opacity:1}7%{opacity:0}36%,100%{opacity:1}}
 @keyframes tt-win {0%,42%,78%,100%{opacity:0;transform:scale(.8)}50%,64%{opacity:1;transform:none}}
+
+/* A royal plum plate with a moving sheen; the crown is set on, then a star flashes on it. */
+.tt-queen .tt-plate {color:#fff4c2;background:linear-gradient(#a2135c,#5d0f55 55%,#8d1769);box-shadow:inset 0 1px 0 #ff9fd0,inset 0 -.2em .35em #3a0a3a}
+.tt-queen .tt-reflection {opacity:.5;animation-duration:3.4s}
+.tt-queen .tt-text {text-shadow:0 .06em .1em #2e0630,0 0 .3em #ff4fa366}
+.tt-royal {animation:tt-bob 3.4s ease-in-out infinite;animation-delay:var(--phase)}
+.tt-wear {animation:tt-wear 3.4s ease-in-out infinite;animation-delay:var(--phase)}
+.tt-jewel {animation:tt-jewel 1.7s ease-in-out infinite}
+.tt-shine {transform-origin:center;animation:tt-shine 3.4s ease-out infinite;animation-delay:var(--phase)}
+@keyframes tt-bob {0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8%) rotate(4deg)}}
+@keyframes tt-wear {0%,100%{transform:none}10%{transform:translateY(-22%) rotate(-8deg)}22%{transform:translateY(3%) scale(1.04,.94)}30%{transform:none}}
+@keyframes tt-jewel {0%,100%{opacity:.65}50%{opacity:1;fill:#ff8ab5}}
+@keyframes tt-shine {0%,28%,62%,100%{opacity:0;transform:scale(.3) rotate(0)}40%{opacity:1;transform:scale(1.1) rotate(45deg)}52%{opacity:.6;transform:scale(.8) rotate(90deg)}}
+
+/* Soft pink candy plate, a bow that ties itself and hearts drifting up. */
+.tt-girl .tt-plate {color:#7a0f4d;background:linear-gradient(#ffe0ef,#ffb3d6 58%,#ff9cc9);box-shadow:inset 0 1px 0 #fff,inset 0 -.2em .35em #f06aa8}
+.tt-girl .tt-reflection {opacity:.55}
+.tt-girl .tt-text {text-shadow:0 1px 0 #ffffffb0;letter-spacing:.02em}
+.tt-heart {position:absolute;bottom:-.4em;width:.6em;height:.6em;opacity:0;animation:tt-rise 3.6s ease-in infinite}
+.tt-heart-a {right:12%;animation-delay:-.4s}
+.tt-heart-b {right:46%;width:.45em;height:.45em;animation-delay:-1.6s}
+.tt-heart-c {right:72%;animation-delay:-2.7s}
+.tt-tie {animation:tt-tie 3.6s ease-in-out infinite;animation-delay:var(--phase)}
+@keyframes tt-rise {0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:.85}70%{opacity:.6}100%{opacity:0;transform:translateY(-1.7em) translateX(.2em) scale(1.05) rotate(14deg)}}
+@keyframes tt-tie {0%,100%{transform:rotate(-6deg) scale(1)}12%{transform:rotate(0) scale(.75,1.1)}24%{transform:rotate(7deg) scale(1.12,.92)}36%{transform:rotate(-3deg) scale(1)}60%{transform:rotate(5deg) scale(1.04)}}
 
 /* A perimeter highlight follows the rounded inside edge. */
 .tt-volt .tt-plate {color:white;background:linear-gradient(#6d3df0,#3c1a9e);box-shadow:inset 0 0 .14em #79efff}

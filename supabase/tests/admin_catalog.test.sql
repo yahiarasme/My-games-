@@ -59,7 +59,7 @@ select public.equip_item('frame', 'frame-tea') is not null as x \gset
 -- Admin reads the catalog with ownership counts ----------------------------------------------------
 select tests.login(:adm);
 select public.admin_list_catalog() as cat \gset
-select tests.ok(jsonb_array_length(:'cat'::jsonb) = 32, 'admin sees all six frames, nine titles, six reactions, five entrances and six celebrations');
+select tests.ok(jsonb_array_length(:'cat'::jsonb) = 34, 'admin sees all six frames, eleven titles, six reactions, five entrances and six celebrations');
 select tests.ok((select (e ->> 'owners')::int from jsonb_array_elements(:'cat'::jsonb) e where e ->> 'sku' = 'frame-tea') = :owners0 + 1
             and (select (e ->> 'equipped')::int from jsonb_array_elements(:'cat'::jsonb) e where e ->> 'sku' = 'frame-tea') = :equipped0 + 1,
   'ownership and equipped counts are reported');
@@ -145,7 +145,7 @@ select tests.ok((select (e ->> 'paid_sales')::int from jsonb_array_elements(:'st
             and (select (e ->> 'revenue')::bigint from jsonb_array_elements(:'st'::jsonb -> 'items') e where e ->> 'sku' = 'frame-nile')
               = (select coalesce(sum(-delta), 0) from public.wallet_ledger where kind = 'purchase' and delta < 0 and sku = 'frame-nile'),
   'per-item sales and revenue match the ledger');
-select tests.ok(jsonb_array_length(:'st'::jsonb -> 'items') = 32 and jsonb_array_length(:'st'::jsonb -> 'daily') = 14,
+select tests.ok(jsonb_array_length(:'st'::jsonb -> 'items') = 34 and jsonb_array_length(:'st'::jsonb -> 'daily') = 14,
   'every catalog item and fourteen days are reported');
 select tests.ok((select sum((e ->> 'sales')::int) from jsonb_array_elements(:'st'::jsonb -> 'daily') e)
               = (select count(*) from public.wallet_ledger where kind = 'purchase' and delta < 0 and (event_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 13),
