@@ -94,9 +94,46 @@ function Luck() {
   </>
 }
 
-const FX = { fire: Fire, champ: Champ, night: Night, volt: Volt, luck: Luck, gold: Gold }
+function Queen() {
+  return <>
+    <i className="tt-reflection" />
+    <i className="tt-glint" />
+    <i className="tt-glint tt-late" />
+    <i className="tt-gold-star tt-star-a" /><i className="tt-gold-star tt-star-b" /><i className="tt-gold-star tt-star-c" />
+    <svg className="tt-prop tt-royal" viewBox="0 0 40 40">
+      <g className="tt-wear">
+        <path d="M5 32 3 12 13 21 20 6 27 21 37 12 35 32Z" fill="#ffd23f" stroke="#c98a00" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M5 32H35V36Q20 39 5 36Z" fill="#f3a90f" />
+        <path d="M9 17 13 24M31 17 27 24" fill="none" stroke="#fff3b0" strokeWidth="1.8" strokeLinecap="round" />
+        <circle className="tt-jewel" cx="20" cy="28" r="3" fill="#ff3d81" />
+        <circle cx="3" cy="11" r="2.4" fill="#fff6c9" /><circle cx="20" cy="5" r="2.6" fill="#fff6c9" /><circle cx="37" cy="11" r="2.4" fill="#fff6c9" />
+      </g>
+      <path className="tt-shine" d="M33 2V9M29.500 5.500H36.500" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  </>
+}
+
+const HEART = 'M10 17C2 11 1 6 4 3 7 1 9.500 3 10 5 10.500 3 13 1 16 3 19 6 18 11 10 17Z'
+function Girl() {
+  return <>
+    <i className="tt-reflection" />
+    {['a', 'b', 'c'].map(n => <svg key={n} className={`tt-heart tt-heart-${n}`} viewBox="0 0 20 20"><path d={HEART} fill="#ff5fa8" /></svg>)}
+    <i className="tt-gold-star tt-star-a" /><i className="tt-gold-star tt-star-b" />
+    <svg className="tt-prop tt-bow" viewBox="0 0 40 40">
+      <g className="tt-tie">
+        <path d="M20 20C13 9 3 8 3 16 3 25 13 26 20 20Z" fill="#ff5fa8" stroke="#c21f72" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M20 20C27 9 37 8 37 16 37 25 27 26 20 20Z" fill="#ff5fa8" stroke="#c21f72" strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M20 20 9 30M20 20 31 30" fill="none" stroke="#ff8fc3" strokeWidth="5" strokeLinecap="round" />
+        <path d="M9 13C11 12 13 12 15 14M25 14C27 12 29 12 31 13" fill="none" stroke="#ffd0e8" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="20" cy="20" r="4" fill="#e6368f" stroke="#c21f72" strokeWidth="1.2" />
+      </g>
+    </svg>
+  </>
+}
+
+const FX = { fire: Fire, champ: Champ, night: Night, volt: Volt, luck: Luck, queen: Queen, girl: Girl, gold: Gold }
 /** Styles with a drawing at the end of the plate. */
-const PROP = new Set(['champ', 'night', 'volt', 'luck'])
+const PROP = new Set(['champ', 'night', 'volt', 'luck', 'queen', 'girl'])
 
 /** `compact` leaves the drawing out where the words need all the width. */
 export function TitleTag({ title, className, compact }: { title: WornTitle; className?: string; compact?: boolean }) {

@@ -45,17 +45,17 @@ update app_private.shop_rollout set enabled = true;
 
 -- Catalog ------------------------------------------------------------------------------------
 select tests.ok((select count(*) filter (where slot = 'frame') = 6 and count(*) filter (where slot = 'frame' and price = 75) = 4 and count(*) filter (where slot = 'frame' and price = 200) = 2
-                      and count(*) filter (where slot = 'title') = 9 and count(*) filter (where slot = 'title' and price = 50 and active) = 5
+                      and count(*) filter (where slot = 'title') = 11 and count(*) filter (where slot = 'title' and price = 50 and active) = 7
                       and count(*) filter (where slot = 'reaction' and price = 100) = 6 from public.catalog_items),
-                'six approved frames (four at 75, two at 200) and five titles on sale at 50, four retired');
+                'six approved frames (four at 75, two at 200) and seven titles on sale at 50, four retired');
 select tests.ok((select array_agg(sku order by sort_order) = array['frame-tea','frame-nile','frame-falafel','frame-lantern','frame-sun','frame-spark'] from public.catalog_items where slot = 'frame'), 'catalog ids preserved');
 select tests.ok((select name = 'إطار الفرح' and price = 200 and version = 1 from public.catalog_items where sku = 'frame-spark'), 'the wedding frame has its new name and old quote');
 set role authenticated;
 select tests.login(null);
 select tests.expect_error($$select public.list_catalog()$$, 'not_authenticated');
 select tests.login(:ua);
-select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 28
-                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, twenty-eight items on sale, nothing equipped');
+select tests.ok((public.list_catalog() ->> 'balance')::int = 0 and jsonb_array_length(public.list_catalog() -> 'items') = 30
+                and public.list_catalog() -> 'equipped' -> 'frame' = 'null'::jsonb, 'new player: zero balance, thirty items on sale, nothing equipped');
 select tests.ok(not exists (select 1 from jsonb_array_elements(public.list_catalog() -> 'items') i where (i ->> 'owned')::boolean), 'nothing owned at start');
 reset role;
 select tests.ok(not exists (select 1 from public.wallets where profile_id = :ua), 'reading the catalog creates no wallet');
