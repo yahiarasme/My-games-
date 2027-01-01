@@ -45,9 +45,9 @@ update app_private.shop_rollout set enabled = true;
 
 -- Catalog ------------------------------------------------------------------------------------
 select tests.ok((select count(*) filter (where slot = 'frame') = 6 and count(*) filter (where slot = 'frame' and price = 75) = 4 and count(*) filter (where slot = 'frame' and price = 200) = 2
-                      and count(*) filter (where slot = 'title') = 9 and count(*) filter (where slot = 'title' and price = 50 and active) = 5
+                      and count(*) filter (where slot = 'title') = 11 and count(*) filter (where slot = 'title' and price = 50 and active) = 7
                       and count(*) filter (where slot = 'reaction' and price = 100) = 6 from public.catalog_items),
-                'six approved frames (four at 75, two at 200) and five titles on sale at 50, four retired');
+                'six approved frames (four at 75, two at 200) and seven titles on sale at 50, four retired');
 select tests.ok((select array_agg(sku order by sort_order) = array['frame-tea','frame-nile','frame-falafel','frame-lantern','frame-sun','frame-spark'] from public.catalog_items where slot = 'frame'), 'catalog ids preserved');
 select tests.ok((select name = 'إطار الفرح' and price = 200 and version = 1 from public.catalog_items where sku = 'frame-spark'), 'the wedding frame has its new name and old quote');
 set role authenticated;
