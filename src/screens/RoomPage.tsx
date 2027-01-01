@@ -77,7 +77,7 @@ export function RoomPage({ code }: { code: string }) {
     <Screen>
       <Card className="mt-16 flex flex-col items-center gap-4 text-center">
         <h1 className="text-xl font-bold">الأوضة دي اتقفلت</h1>
-        <p className="text-ink-soft">الأوضة بتتقفل لوحدها لو عدّى ربع ساعة من غير ما حد يلعب أو يكتب فيها.</p>
+        <p className="text-ink-soft">كبير القعدة قفلها، أو اتقفلت لوحدها لأن ربع ساعة عدّى من غير ما حد يلعب أو يكتب فيها.</p>
         <Button className="w-full" onClick={() => navigate('/')}>ارجع للرئيسية</Button>
       </Card>
     </Screen>

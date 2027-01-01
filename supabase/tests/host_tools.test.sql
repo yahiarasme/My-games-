@@ -198,6 +198,21 @@ begin
   perform tests.expect_error(format('select public.transfer_host(%L, %L)', rid, tests.pid(1)), 'host_only');
 end $$;
 
+-- Host closes the room (migration 082).
+do $$
+declare room jsonb; rid uuid; rcode text; snap jsonb;
+begin
+  room := tests.host_room(2); rid := (room ->> 'room_id')::uuid; rcode := room ->> 'code';
+  perform tests.login(tests.u(2));
+  perform tests.expect_error(format('select public.close_room(%L)', rid), 'host_only');
+  perform tests.login(tests.u(1));
+  perform public.close_room(rid);
+  perform tests.ok((select phase from public.rooms where id = rid) = 'EXPIRED', 'close: room is expired');
+  perform public.close_room(rid);
+  perform tests.login(tests.u(3));
+  perform tests.expect_error(format('select public.join_room(%L, %L, %L)', rcode, 'متأخر', '🐼'), 'room_not_found');
+end $$;
+
 -- Keep the join rate limit from carrying over into the next suite.
 reset role;
 delete from public.join_attempts;

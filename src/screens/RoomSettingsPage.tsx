@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { GameOptionsForm } from '@/components/GameOptionsForm'
 import { GameInfo, GameLibrary } from '@/components/GameLibrary'
-import { PlayersManager, TestBots } from '@/components/HostSettings'
+import { CloseRoom, PlayersManager, TestBots } from '@/components/HostSettings'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -104,6 +104,7 @@ export function RoomSettingsPage({ snap, refresh }: { snap: RoomSnapshot; refres
       <GameOptionsForm who={room.game_type === 'who_am_i'} count={settings.library_count ?? 10} options={draft} onChange={setDraft} disabled={busy} />
       <TestBots snap={snap} refresh={refresh} />
       <PlayersManager snap={snap} refresh={refresh} />
+      <CloseRoom snap={snap} refresh={refresh} />
     </Screen>
   )
 }
