@@ -23,6 +23,9 @@ export function useRoom(code: string) {
   const [fatal, setFatal] = useState<ApiError | null>(null)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [onlinePlayers, setOnlinePlayers] = useState<ReadonlySet<string>>(new Set())
+  // Chat rides on the same Realtime channel (rooms.chat_version) so a phone holds one subscription, not two.
+  const [chatVersion, setChatVersion] = useState(0)
+  const [realtime, setRealtime] = useState(false)
 
   const version = useRef(0)
   const inflight = useRef<Promise<void> | null>(null)
@@ -105,7 +108,10 @@ export function useRoom(code: string) {
     const channel = supabase.channel(`room:${roomId}`, { config: { presence: { key: playerId } } })
     channel
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, (payload) => {
-        const next = Number((payload.new as { state_version?: number }).state_version)
+        const row = payload.new as { state_version?: number; chat_version?: number }
+        const chat = Number(row.chat_version)
+        if (Number.isFinite(chat)) setChatVersion(v => Math.max(v, chat))
+        const next = Number(row.state_version)
         if (!next || next > version.current) void refresh()
       })
       .on('presence', { event: 'sync' }, () => {
@@ -113,6 +119,7 @@ export function useRoom(code: string) {
       })
       .subscribe((status) => {
         realtimeOk.current = status === 'SUBSCRIBED'
+        setRealtime(status === 'SUBSCRIBED')
         if (status === 'SUBSCRIBED') {
           void channel.track({ since: Date.now() })
           void refresh() // catch anything missed while (re)subscribing
@@ -120,6 +127,7 @@ export function useRoom(code: string) {
       })
     return () => {
       realtimeOk.current = false
+      setRealtime(false)
       void supabase.removeChannel(channel)
     }
   }, [roomId, playerId, refresh])
@@ -170,5 +178,5 @@ export function useRoom(code: string) {
     return () => window.clearTimeout(t)
   }, [wagerDeadline, refresh, snapshot?.room.state_version])
 
-  return { snapshot, fatal, connection, onlinePlayers, refresh }
+  return { snapshot, fatal, connection, onlinePlayers, refresh, chatVersion, realtime }
 }
