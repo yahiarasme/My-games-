@@ -50,6 +50,7 @@ export const api = {
   /** Public profile of a player in the same room. Addressed by room membership id; never by auth id. */
   roomPlayerProfile: (roomId: string, playerId: string) =>
     rpc<RoomPlayerProfile>('get_room_player_profile', { p_room_id: roomId, p_player_id: playerId }),
+  deleteMyAccount: () => rpc<void>('delete_my_account', {}),
   saveProfile: (name: string, avatar: string) => rpc<PlayerProfile>('save_player_profile', { p_display_name: name, p_avatar: avatar }),
   createRoom: (id: string, options: GameOptions) =>
     rpc<JoinResult>('host_profile_game', {
