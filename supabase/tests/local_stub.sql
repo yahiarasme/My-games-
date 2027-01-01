@@ -7,6 +7,7 @@ end $$;
 
 create schema if not exists auth;
 grant usage on schema auth to anon, authenticated;
+create table if not exists auth.users (id uuid primary key, email text, is_anonymous boolean not null default false);
 grant usage on schema public to anon, authenticated;
 
 -- Supabase's auth.uid() reads the JWT `sub` claim from request settings.

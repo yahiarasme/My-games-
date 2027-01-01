@@ -31,6 +31,7 @@ const when = (iso: string) =>
 
 function describe(e: WalletEntry) {
   if (e.kind === 'purchase') return { icon: Gift, title: isCelebrationId(e.sku) ? 'اشتريت احتفال' : isTitleId(e.sku) ? ['اشتريت لقب', getTitle(e.sku)?.name].filter(Boolean).join(' ') : 'اشتريت ' + (getFrame(e.sku)?.name ?? 'إطار') }
+  if (e.kind === 'correction') return { icon: Gift, title: 'هدية من قشطة' }
   if (e.kind === 'ad') return { icon: CirclePlay, title: e.components.double ? 'ضاعفت المكافأة' : 'اتفرّجت على إعلان' }
   return { icon: Gamepad2, title: Number(e.components.welcome) > 0 ? 'أول ماتش' : 'مكافأة ماتش' }
 }
