@@ -8,9 +8,10 @@ import { useAction } from '@/hooks/useAction'
 import { api } from '@/lib/api'
 import type { RoomSnapshot } from '@/lib/types'
 
-/** Host only: remove players (asks for a second tap). */
+/** Host only: hand the room to someone else or remove players (each asks for a second tap). */
 export function PlayersManager({ snap, refresh }: { snap: RoomSnapshot; refresh: () => Promise<void> }) {
   const [confirm, setConfirm] = useState<string | null>(null)
+  const [handOver, setHandOver] = useState<string | null>(null)
   const { busy, error, run } = useAction(refresh)
   const { room, players } = snap
   return (
@@ -38,11 +39,25 @@ export function PlayersManager({ snap, refresh }: { snap: RoomSnapshot; refresh:
                     أيوه، خرّج
                   </Button>
                 </span>
+              ) : handOver === p.id ? (
+                <span className="flex gap-1">
+                  <Button size="sm" variant="ghost" className="px-3" disabled={busy} onClick={() => setHandOver(null)}>لأ</Button>
+                  <Button size="sm" variant="dark" className="px-3" disabled={busy}
+                    onClick={() => run(async () => { await api.transferHost(room.id, p.id); setHandOver(null) })}>
+                    أيوه، سلّمه
+                  </Button>
+                </span>
               ) : (
-                <Button size="sm" variant="secondary" className="px-3" aria-label={`خرّج ${p.display_name} من الأوضة`}
-                  onClick={() => setConfirm(p.id)}>
-                  <UserMinus className="size-4" aria-hidden /> خرّج
-                </Button>
+                <span className="flex gap-1">
+                  <Button size="sm" variant="secondary" className="px-3" aria-label={`خلّي ${p.display_name} كبير القعدة`}
+                    onClick={() => { setConfirm(null); setHandOver(p.id) }}>
+                    <Crown className="size-4" aria-hidden /> سلّمه
+                  </Button>
+                  <Button size="sm" variant="secondary" className="px-3" aria-label={`خرّج ${p.display_name} من الأوضة`}
+                    onClick={() => { setHandOver(null); setConfirm(p.id) }}>
+                    <UserMinus className="size-4" aria-hidden /> خرّج
+                  </Button>
+                </span>
               )}
             </li>
           )
