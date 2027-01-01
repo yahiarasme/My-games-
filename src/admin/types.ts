@@ -160,3 +160,25 @@ export interface ClientError {
   players: number
   resolved: boolean
 }
+
+export interface GiftPlayer {
+  id: string
+  display_name: string
+  avatar: string
+  created_at: string
+  is_guest: boolean
+  email: string | null
+  balance: number
+  matches: number
+  last_active: string | null
+}
+
+export interface GiftRow {
+  receipt_id: string
+  profile_id: string
+  display_name: string | null
+  avatar: string | null
+  amount: number
+  reason: string | null
+  event_at: string
+}

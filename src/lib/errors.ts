@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   not_a_member: 'إنت لسه مدخلتش الأوضة دي.',
   host_only: 'دي بتاعة كبير القعدة بس.',
   admin_only: 'دي للأدمن والمختبرين بس.',
+  invalid_amount: 'المبلغ لازم يكون من ١ لـ ٢٠٠ فكّة.',
   already_host: 'إنت كبير القعدة أصلاً.',
   cannot_remove_self: 'مينفعش تشيل نفسك من الأوضة.',
   player_not_found: 'اللاعب ده مبقاش في الأوضة.',
