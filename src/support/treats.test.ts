@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { noteCode, peopleLabel, readDraft, saveDraft } from './treats'
+import { instapayLink, peopleLabel, readDraft, saveDraft } from './treats'
 
 describe('support', () => {
   beforeEach(() => {
@@ -9,7 +9,10 @@ describe('support', () => {
   it('counts people in Arabic', () => {
     expect([1, 2, 3, 12].map(peopleLabel)).toEqual(['واحد عزم', 'اتنين عزموا', '٣ عزموا', '١٢ واحد عزموا'])
   })
-  it('makes a short note code', () => expect(noteCode('7f3a1111-0000')).toBe('7F3A'))
+  it('finds the InstaPay link in the shared text, and only that', () => {
+    expect(instapayLink('https://ipn.eg/S/some.one/instapay/2DcFGv\nClick the link to send money to\nsome.one@instapay')).toBe('https://ipn.eg/S/some.one/instapay/2DcFGv')
+    for (const bad of [undefined, '', 'someone@instapay', 'http://ipn.eg/S/a/instapay/1', 'https://ipn.eg.evil.com/S/a/instapay/1', 'javascript:alert(1)']) expect(instapayLink(bad)).toBeNull()
+  })
   it('keeps the draft and drops a broken one', () => {
     saveDraft({ id: 'abcd', treat: 'tea' })
     expect(readDraft()).toEqual({ id: 'abcd', treat: 'tea' })
