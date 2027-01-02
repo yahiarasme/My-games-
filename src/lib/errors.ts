@@ -55,6 +55,8 @@ const MESSAGES: Record<string, string> = {
   ad_limit: 'خلّصت إعلانات النهارده.',
   ad_unverified: 'لسه بنراجع الإعلان.',
   already_doubled: 'المكافأة دي اتضاعفت قبل كده.',
+  support_disabled: 'العزومات مقفولة دلوقتي.',
+  support_pending: 'عندك ٣ عزومات لسه بنتأكد منها. استنى واحدة توصل.',
   message_not_found: 'الرسالة دي اتمسحت.',
   network: 'النت بيقطّع. اتأكد من الاتصال وجرّب تاني.',
   not_configured: 'اللعبة لسه مش متوصّلة بقاعدة البيانات.',

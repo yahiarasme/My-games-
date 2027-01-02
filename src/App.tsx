@@ -15,6 +15,7 @@ import { FAKKA_ON } from '@/economy/fakka'
 const AdminApp = lazy(() => import('@/admin/AdminApp'))
 // The shop, its frame art and the sticker sheet are fetched when someone opens الكشك, not on every visit.
 const ShopPage = lazy(() => import('@/screens/ShopPage').then((m) => ({ default: m.ShopPage })))
+const SupportPage = lazy(() => import('@/support/SupportPage').then((m) => ({ default: m.SupportPage })))
 
 export default function App() {
   const route = useRoute()
@@ -41,6 +42,8 @@ export default function App() {
         <ProfileGate key={route.name} edit={route.name === 'profile-edit'} onEditSaved={() => navigate('/profile')}>
           {(profile, { isGuest }) => route.name === 'profile' || route.name === 'profile-games' || route.name === 'profile-edit'
             ? <ProfileHub details={route.name === 'profile-games'} profile={profile} isGuest={isGuest}/>
+            : route.name === 'support'
+            ? <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">بنحمّل…</p>}><SupportPage name={profile.display_name}/></Suspense>
             : (route.name === 'shop' || route.name === 'inventory') && FAKKA_ON
               ? <Suspense fallback={<p className="grid min-h-dvh place-items-center text-ink-soft">بنحمّل…</p>}><ShopPage view={route.name} profile={profile} isGuest={isGuest}/></Suspense>
               : <Home mode={route.name === 'shop' || route.name === 'inventory' ? 'home' : route.name} profile={profile}/>}

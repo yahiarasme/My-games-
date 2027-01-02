@@ -12,6 +12,7 @@ import { Games } from './Games'
 import { FakkaHealthBanner } from './FakkaHealth'
 import { Catalog } from './Catalog'
 import { GiftsView } from './Gifts'
+import { SupportView } from './Support'
 import { ShopStatsView } from './ShopStats'
 import { ClientErrorsView } from './ClientErrors'
 import { Packs } from './Packs'
@@ -19,7 +20,7 @@ import { Questions } from './Questions'
 import type { QuestionFilters } from './types'
 import { Banner, Field, TextInput } from './ui'
 
-export type Tab = 'games' | 'overview' | 'questions' | 'packs' | 'shop' | 'shopstats' | 'gifts' | 'errors' | 'import'
+export type Tab = 'games' | 'overview' | 'questions' | 'packs' | 'shop' | 'shopstats' | 'gifts' | 'support' | 'errors' | 'import'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -29,6 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'shop', label: 'الكشك' },
   { id: 'shopstats', label: 'إحصائيات الكشك' },
   { id: 'gifts', label: 'هدايا الفكّة' },
+  { id: 'support', label: 'العزومات' },
   { id: 'errors', label: 'أخطاء اللاعبين' },
   { id: 'import', label: 'استيراد وتصدير' },
 ]
@@ -216,6 +218,7 @@ function Dashboard({ email }: { email: string | null }) {
         {tab === 'shop' && <Catalog />}
         {tab === 'shopstats' && <ShopStatsView />}
         {tab === 'gifts' && <GiftsView />}
+        {tab === 'support' && <SupportView />}
         {tab === 'errors' && <ClientErrorsView />}
         {tab === 'import' && <ImportExport onDone={() => openQuestions({})} />}
       </main>

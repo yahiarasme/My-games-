@@ -2,6 +2,7 @@ import { rememberJoin } from '@/entrance/arrivals'
 import { ApiError, toApiError } from './errors'
 import { reportError } from './errorLog'
 import { ensureSession, isConfigured, supabase } from './supabase'
+import type { SupportState, TreatId } from '@/support/treats'
 import type { PlayerProfile } from './identity'
 import type { ProfileStats, RoomPlayerProfile } from './profileStats'
 import type { ChatState, Difficulty, GameCard, GameOptions, GameTypeId, IncidentKind, LibraryPage, JoinResult, ReactionKind, RoomSnapshot, SubmitReceipt } from './types'
@@ -43,6 +44,9 @@ export const api = {
   adAttempt: (id: string) => rpc<AdAttempt>('get_ad_attempt', { p_attempt: id }),
   confirmAd: (id: string) => rpc<AdAttempt>('confirm_ad', { p_attempt: id }),
   cancelAd: (id: string) => rpc<AdAttempt>('cancel_ad', { p_attempt: id }),
+  support: () => rpc<SupportState>('get_support', {}),
+  sendSupport: (id: string, treat: TreatId) => rpc<void>('send_support', { p_id: id, p_treat: treat }),
+  ackSupportThanks: (id: string) => rpc<void>('ack_support_thanks', { p_id: id }),
   library: (search: string, offset: number) => rpc<LibraryPage>('list_library', { p_search: search, p_offset: offset }),
   gameCard: (gameId: string) => rpc<GameCard | { id?: undefined; cover: string | null }>('library_cover', { p_game_id: gameId }),
   profile: () => rpc<PlayerProfile | null>('get_player_profile', {}),

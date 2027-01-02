@@ -1,3 +1,4 @@
+import { SupportEntry } from '@/support/SupportEntry'
 import { LegalFooter } from '@/components/LegalFooter'
 import { ArrowLeft, ArrowRight, Crown, Ticket } from 'lucide-react'
 import { GameInfo, GameLibrary } from '@/components/GameLibrary'
@@ -90,6 +91,7 @@ export function Home({ mode, profile }: { mode: 'home' | 'host' | 'join'; profil
             </button>
           ))}
         </div>
+        <SupportEntry name={profile.display_name} />
         <LegalFooter compact />
       </Screen>
     )

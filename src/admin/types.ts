@@ -1,3 +1,4 @@
+import type { TreatId } from '@/support/treats'
 import type { GameTypeId } from '@/lib/types'
 
 export type QuestionStatus = 'draft' | 'published' | 'archived'
@@ -171,6 +172,25 @@ export interface GiftPlayer {
   balance: number
   matches: number
   last_active: string | null
+}
+
+export interface SupportTransfer {
+  id: string
+  treat: TreatId
+  amount: number
+  status: 'pending' | 'confirmed' | 'rejected'
+  created_at: string
+  decided_at: string | null
+  display_name: string | null
+}
+
+export interface AdminSupport {
+  enabled: boolean
+  pay_to: string
+  goal: number | null
+  raised: number
+  supporters: number
+  transfers: SupportTransfer[]
 }
 
 export interface GiftRow {
