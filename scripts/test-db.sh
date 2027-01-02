@@ -42,6 +42,9 @@ run -f supabase/tests/common.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PA
 echo "== client errors"
 run -f supabase/tests/client_errors.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 
+echo "== support the owner"
+run -f supabase/tests/support.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
+
 echo "== test bots"
 run -f supabase/tests/test_bots.test.sql 2>&1 | sed -n 's/^psql:.*NOTICE:  //p; /PASSED/p; /FAIL/p; /ERROR/p'
 

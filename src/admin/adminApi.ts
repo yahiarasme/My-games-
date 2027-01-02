@@ -12,6 +12,7 @@ import type {
   FakkaHealth,
   GiftPlayer,
   GiftRow,
+  AdminSupport,
   PackRow,
   QuestionFilters,
   QuestionInput,
@@ -107,6 +108,10 @@ export const adminApi = {
       p_profile: g.profile, p_amount: g.amount, p_reason: g.reason, p_request_id: g.requestId,
     }),
   listGifts: () => rpc<GiftRow[]>('admin_list_gifts'),
+  support: () => rpc<AdminSupport>('admin_support'),
+  saveSupport: (s: { enabled: boolean; payTo: string; goal: number | null }) =>
+    rpc<void>('admin_save_support', { p_enabled: s.enabled, p_pay_to: s.payTo, p_goal: s.goal }),
+  decideSupport: (id: string, confirm: boolean) => rpc<void>('admin_decide_support', { p_id: id, p_confirm: confirm }),
   fakkaHealth: () => rpc<FakkaHealth>('admin_fakka_health'),
   shopStats: (days: number) => rpc<ShopStats>('admin_shop_stats', { p_days: days }),
   clientErrors: (days: number) => rpc<{ days: number; errors: ClientError[] }>('admin_client_errors', { p_days: days }),
