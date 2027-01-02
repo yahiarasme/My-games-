@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { digits } from '@/economy/ui/digits'
-import { noteCode, TREATS } from '@/support/treats'
+import { instapayLink, TREATS } from '@/support/treats'
 import { adminApi } from './adminApi'
 import type { AdminSupport, SupportTransfer } from './types'
 import { Banner, Empty, Field, TextInput } from './ui'
@@ -34,7 +34,8 @@ export function SupportView() {
     setBusy(true); setError(null); setDone(null)
     try { await work(); await load(); setDone(message) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
-  const save = (enabled: boolean) => run(() => adminApi.saveSupport({ enabled, payTo, goal: goal.trim() ? Number(goal) : null }),
+  const link = instapayLink(payTo)
+  const save = (enabled: boolean) => run(() => adminApi.saveSupport({ enabled, payTo: link ?? '', goal: goal.trim() ? Number(goal) : null }),
     enabled ? 'اتحفظ، والعزومات ظاهرة للاعبين.' : 'اتحفظ، والعزومات مخفية عن اللاعبين.')
   const goalBad = goal.trim() !== '' && !(Number.isInteger(Number(goal)) && Number(goal) >= 1 && Number(goal) <= 1_000_000)
 
@@ -50,15 +51,16 @@ export function SupportView() {
       {done && <Banner tone="success">{done}</Banner>}
       <Card className="flex flex-col gap-3">
         <p className="font-bold">{data.enabled ? 'ظاهرة للاعبين' : 'مخفية عن اللاعبين'}</p>
-        <Field label="بيانات التحويل اللي اللاعب هيشوفها (InstaPay أو رقم محفظة)">
-          <TextInput value={payTo} maxLength={120} onChange={(e) => setPayTo(e.target.value)} />
+        <Field label="لينك الدفع بتاعك من InstaPay" hint="من تطبيق InstaPay اعمل مشاركة للينك الدفع والصقه هنا زي ما هو. اللاعب بيدوس عليه يفتح التطبيق على اسمك."
+          error={payTo.trim() && !link ? 'ده مش لينك InstaPay. لازم يبدأ بـ https://ipn.eg/S/' : undefined}>
+          <TextInput dir="ltr" value={payTo} onChange={(e) => setPayTo(e.target.value)} />
         </Field>
         <Field label="هدف الشهر بالجنيه" hint="سيبه فاضي لو مش عاوز شريط الجمعية يظهر." error={goalBad ? 'اكتب رقم صحيح من ١ لمليون.' : undefined}>
           <TextInput type="number" inputMode="numeric" min={1} value={goal} onChange={(e) => setGoal(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy || goalBad || !payTo.trim()} onClick={() => void save(true)} className={`${button} bg-ink text-white`}>{data.enabled ? 'احفظ' : 'احفظ وأظهرها للاعبين'}</button>
-          <button type="button" disabled={busy || goalBad} onClick={() => void save(false)} className={`${button} ring-1 ring-line`}>{data.enabled ? 'اخفيها' : 'احفظ من غير ما تظهر'}</button>
+          <button type="button" disabled={busy || goalBad || !link} onClick={() => void save(true)} className={`${button} bg-ink text-white`}>{data.enabled ? 'احفظ' : 'احفظ وأظهرها للاعبين'}</button>
+          <button type="button" disabled={busy || goalBad || (!!payTo.trim() && !link)} onClick={() => void save(false)} className={`${button} ring-1 ring-line`}>{data.enabled ? 'اخفيها' : 'احفظ من غير ما تظهر'}</button>
         </div>
       </Card>
       <h2 className="font-bold">التحويلات</h2>
@@ -68,7 +70,7 @@ export function SupportView() {
             <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface p-3 ring-1 ring-line">
               <img src={TREATS[t.treat].art} alt="" width={44} height={44} />
               <span className="flex min-w-40 flex-1 flex-col">
-                <strong>{digits(t.amount)} جنيه · {t.display_name ?? 'حساب محذوف'} <bdi className="num">{noteCode(t.id)}</bdi></strong>
+                <strong>{digits(t.amount)} جنيه · {t.display_name ?? 'حساب محذوف'}</strong>
                 <span className="text-xs text-ink-soft">{TREATS[t.treat].name} · {when(t.created_at)} · {STATUS[t.status]}</span>
               </span>
               {t.status !== 'confirmed' && <button type="button" disabled={busy} onClick={() => void decide(t, true)} className={`${button} bg-ink text-white`}>وصلت</button>}

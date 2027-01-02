@@ -26,8 +26,13 @@ export const TREATS: Record<TreatId, { name: string; note: string; thanks: strin
   calf: { name: 'ادبحله عجل', note: 'عزومة الكبار', thanks: 'العجل وصل، والمنطقة كلها بتدعيلك!', art: calf },
 }
 
-/** Short code for the transfer note, so two players with one name can be told apart. */
-export const noteCode = (id: string) => id.slice(0, 4).toUpperCase()
+/**
+ * The owner's own InstaPay payment link, found inside whatever the app's share button copied. Opening it on a phone opens
+ * InstaPay with the receiver filled in; the amount is not part of the link. Nothing else is ever opened from here.
+ */
+export function instapayLink(text: string | undefined): string | null {
+  return text?.match(/https:\/\/ipn\.eg\/S\/[A-Za-z0-9._-]+\/instapay\/[A-Za-z0-9]+/)?.[0] ?? null
+}
 
 export function peopleLabel(n: number): string {
   if (n === 1) return 'واحد عزم'
@@ -38,7 +43,7 @@ export function peopleLabel(n: number): string {
 const DRAFT = 'qeshta-support-draft'
 export interface Draft { id: string; treat: TreatId }
 
-/** Paying means leaving for the bank app; the phone may drop this tab meanwhile, so the chosen treat and its code are kept. */
+/** Paying means leaving for InstaPay; the phone may drop this tab meanwhile, so the treat sent is kept until the player answers. */
 export function readDraft(): Draft | null {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT) ?? 'null') as Draft | null

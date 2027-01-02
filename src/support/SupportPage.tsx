@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Copy } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Screen } from '@/components/Screen'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import happy from './art/happy.svg'
 import icon from './art/icon.svg'
 import sleepy from './art/sleepy.svg'
 import { Thanks } from './Thanks'
-import { noteCode, peopleLabel, readDraft, saveDraft, TREATS, type Draft, type SupportState, type TreatId } from './treats'
+import { instapayLink, peopleLabel, readDraft, saveDraft, TREATS, type Draft, type SupportState, type TreatId } from './treats'
 
 function Owner({ art = sleepy, children }: { art?: string; children: ReactNode }) {
   return (
@@ -40,34 +40,16 @@ function Progress({ state }: { state: SupportState }) {
   )
 }
 
-function Step({ n, children }: { n: number; children: ReactNode }) {
+/** A real link, not a script: phones hand ipn.eg links to InstaPay only when the player's own tap follows one. */
+function PayLink({ href, onClick, secondary = false, children }: { href: string; onClick?: () => void; secondary?: boolean; children: ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-2xl bg-white p-3 text-sm leading-7 ring-2 ring-line">
-      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">{digits(n)}</span>
-      <div className="min-w-0 flex-1">{children}</div>
-    </li>
+    <a href={href} rel="noreferrer" onClick={onClick}
+      className={cn('press flex min-h-14 w-full items-center justify-center rounded-2xl px-4 text-center text-lg font-semibold',
+        secondary ? 'bg-surface text-ink ring-1 ring-control' : 'action-primary bg-primary text-ink')}>{children}</a>
   )
 }
 
-function CopyText({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const t = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(t)
-  }, [copied])
-  return (
-    <span className="mt-1 flex items-center justify-between gap-2 rounded-xl bg-bg ps-3">
-      <bdi className="min-w-0 text-base font-bold break-words select-all">{text}</bdi>
-      <Button variant="ghost" size="sm" aria-label={label} className="shrink-0"
-        onClick={() => { void navigator.clipboard?.writeText(text).then(() => setCopied(true)).catch(() => {}) }}>
-        {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}<span aria-live="polite">{copied ? 'اتنسخ' : 'انسخ'}</span>
-      </Button>
-    </span>
-  )
-}
-
-/** «اعزم صاحب اللعبة»: pick a treat, pay by transfer outside the app, say so. The owner confirms by hand. */
+/** «اعزم صاحب اللعبة»: pick a treat, one tap opens InstaPay, and on the way back the player says it was sent. The owner confirms by hand. */
 export function SupportPage({ name }: { name: string }) {
   const [state, setState] = useState<SupportState | null>(null)
   const [draft, setDraftState] = useState<Draft | null>(readDraft)
@@ -125,32 +107,51 @@ export function SupportPage({ name }: { name: string }) {
     </Screen>
   )
 
+  const link = instapayLink(state.pay_to)
+
   if (draft) {
     const treat = TREATS[draft.treat]
+    const amount = digits(amountOf(draft.treat))
     return (
-      <Screen brand="profile" footer={<Button block disabled={busy} onClick={() => void send()}>{busy ? 'لحظة…' : 'حوّلت'}</Button>}>
-        <header className="flex items-center gap-2 pt-1">
-          <Button variant="ghost" size="icon" aria-label="غيّر العزومة" disabled={busy} onClick={() => setDraft(null)}><ArrowRight size={20} /></Button>
-          <h1 className="text-2xl font-extrabold">{treat.name}</h1>
-        </header>
-        <div className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-2 ring-line">
-          <img src={treat.art} alt="" aria-hidden="true" width={72} height={72} />
-          <p><strong className="text-xl">{digits(amountOf(draft.treat))} جنيه</strong><br /><span className="text-sm text-ink-soft">{treat.note}</span></p>
+      <Screen brand="profile" footer={(
+        <div className="flex flex-col gap-3">
+          <Button block disabled={busy} onClick={() => void send()}>{busy ? 'لحظة…' : 'أيوه، بعت'}</Button>
+          {link && <PayLink href={link} secondary>افتح InstaPay تاني</PayLink>}
+          <Button variant="ghost" size="md" block disabled={busy} onClick={() => setDraft(null)}>لأ، مبعتش</Button>
         </div>
-        <ol className="flex flex-col gap-3">
-          <Step n={1}>حوّل المبلغ على:<CopyText text={state.pay_to ?? ''} label="انسخ بيانات التحويل" /></Step>
-          <Step n={2}>اكتب ده في ملاحظة التحويل عشان نعرف إنها منك:<CopyText text={`${name} ${noteCode(draft.id)}`} label="انسخ الملاحظة" /></Step>
-          <Step n={3}>ارجع هنا ودوس «حوّلت».</Step>
-        </ol>
-        <Owner>براجع التحويلات بنفسي، فممكن آخد شوية وقت.</Owner>
-        {alert}
+      )}>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <img src={treat.art} alt="" aria-hidden="true" width={140} height={140} />
+          <h1 className="text-2xl font-extrabold">بعت الـ{amount} جنيه؟</h1>
+          <p className="leading-relaxed text-ink-soft">{treat.name} على InstaPay. قولنا لما تبعت عشان صاحب اللعبة يشكرك.</p>
+          {alert}
+        </div>
         {thanks}
       </Screen>
     )
   }
 
+  if (!link) return (
+    <Screen brand="profile" footer={home}>
+      <div className="mt-16"><Owner>العزومات واقفة شوية. جرّب تاني بعدين، وتسلم على نيتك!</Owner></div>
+      {thanks}
+    </Screen>
+  )
+
+  // The question for the way back is drawn a moment later, so the tapped link is still on the page while the phone follows it.
+  const leave = () => {
+    const d = { id: crypto.randomUUID(), treat: picked }
+    saveDraft(d)
+    setTimeout(() => setDraft(d), 600)
+  }
+
   return (
-    <Screen brand="profile" footer={<Button block onClick={() => setDraft({ id: crypto.randomUUID(), treat: picked })}>اعزمه بـ {digits(amountOf(picked))} جنيه</Button>}>
+    <Screen brand="profile" footer={(
+      <div className="flex flex-col gap-2">
+        <p className="text-center text-sm">هيفتحلك InstaPay، اكتب المبلغ <b>{digits(amountOf(picked))} جنيه</b></p>
+        <PayLink href={link} onClick={leave}>ابعت على InstaPay</PayLink>
+      </div>
+    )}>
       <header className="flex items-center gap-2 pt-1">
         <Button variant="ghost" size="icon" aria-label="رجوع للرئيسية" onClick={() => navigate('/')}><ArrowRight size={20} /></Button>
         <img src={icon} alt="" aria-hidden="true" width={40} height={40} />
